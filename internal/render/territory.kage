@@ -1,0 +1,50 @@
+//kage:unit pixels
+
+// Shader das zonas seguras. A imagem de origem é um campo de controle de
+// baixa resolução (canal R = governo, G = rebeldes, já suavizado). O shader
+// interpola o campo, acha a curva de nível 0,5 (a fronteira) e desenha:
+// preenchimento translúcido dentro, mais forte junto à borda, e uma linha
+// de largura constante em pixels de tela, em qualquer zoom.
+package main
+
+var GovColor vec4
+var RebColor vec4
+var TexelsPerPixel float // texels do campo por pixel de tela
+var LineWidth float      // largura da linha da fronteira, em pixels de tela
+var FillAlpha float      // opacidade do preenchimento no interior
+var Highlight vec2       // realce por facção (0 ou 1): R = governo, G = rebeldes
+
+// sample faz interpolação bilinear manual do campo.
+func sample(p vec2) vec2 {
+	q := p - 0.5
+	b := floor(q) + 0.5
+	f := q - floor(q)
+	a := imageSrc0At(b).rg
+	c := imageSrc0At(b + vec2(1, 0)).rg
+	d := imageSrc0At(b + vec2(0, 1)).rg
+	e := imageSrc0At(b + vec2(1, 1)).rg
+	return mix(mix(a, c, f.x), mix(d, e, f.x), f.y)
+}
+
+// layer compõe uma facção sobre a cor acumulada (alfa pré-multiplicado).
+func layer(out vec4, v float, g vec2, col vec4, hl float) vec4 {
+	// gradiente por pixel de tela → distância aproximada até a fronteira, em pixels
+	grad := length(g)*0.5*TexelsPerPixel + 0.00001
+	d := (v - 0.5) / grad
+	inside := clamp(d+0.5, 0, 1)
+	glow := clamp(1-d/28, 0, 1) // interior mais forte perto da borda
+	fill := inside * (FillAlpha + 0.14*glow + 0.08*hl)
+	line := clamp(LineWidth+hl-abs(d)+0.5, 0, 1)
+	a := max(fill, line*0.95)
+	return out*(1-a) + vec4(col.rgb*a, a)
+}
+
+func Fragment(dst vec4, src vec2, color vec4) vec4 {
+	c := sample(src)
+	gx := sample(src+vec2(1, 0)) - sample(src-vec2(1, 0))
+	gy := sample(src+vec2(0, 1)) - sample(src-vec2(0, 1))
+	out := vec4(0)
+	out = layer(out, c.r, vec2(gx.r, gy.r), GovColor, Highlight.x)
+	out = layer(out, c.g, vec2(gx.g, gy.g), RebColor, Highlight.y)
+	return out
+}
