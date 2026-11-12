@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="FacilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="1_yaxyf"]
+[ext_resource type="Script" path="res://src/definitions/facility_effect.gd" id="2_62elv"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/farm_0.png" id="3_xmlfl"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/farm_1.png" id="4_pym2m"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/farm_2.png" id="5_cbh7s"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/farm_3.png" id="6_0mukq"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/farm_4.png" id="7_ptbqy"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/farm_5.png" id="8_6fqt1"]
+[ext_resource type="Script" path="res://src/definitions/facility_definition.gd" id="9_50ydv"]
+
+[sub_resource type="Resource" id="Resource_8agb7"]
+script = ExtResource("1_yaxyf")
+materials = 40.0
+fuel = 10.0
+
+[sub_resource type="Resource" id="Resource_kdn6q"]
+script = ExtResource("2_62elv")
+stat = &"production_food"
+label = "Alimentos produzidos por dia"
+per_level = 3.0
+
+[sub_resource type="Resource" id="Resource_jlgh0"]
+script = ExtResource("1_yaxyf")
+fuel = 0.5
+
+[resource]
+script = ExtResource("9_50ydv")
+id = &"farm"
+display_name = "Horta"
+description = "Cultiva alimentos dentro da base. Cada nível amplia os canteiros e a produção."
+base_cost = SubResource("Resource_8agb7")
+upkeep_per_level = SubResource("Resource_jlgh0")
+effects = Array[ExtResource("2_62elv")]([SubResource("Resource_kdn6q")])
+level_textures = Array[Texture2D]([ExtResource("3_xmlfl"), ExtResource("4_pym2m"), ExtResource("5_cbh7s"), ExtResource("6_0mukq"), ExtResource("7_ptbqy"), ExtResource("8_6fqt1")])

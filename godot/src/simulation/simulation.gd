@@ -1,0 +1,92 @@
+class_name Simulation
+extends RefCounted
+## Coordena a passagem do tempo e aplica os comandos (ADR-019, ADR-023, ADR-024).
+##
+## Não é um Node: pode ser criada e avançada em testes sem cena. Dentro do tick,
+## as regras são chamadas diretamente, em ordem fixa. Os sinais servem só para
+## avisar a apresentação.
+
+## Emitido depois de cada hora simulada.
+signal hour_passed(hour: int)
+## Emitido quando um novo dia começa (meia-noite), com o número do novo dia.
+signal day_passed(day: int)
+## O estado mudou (tick ou comando): a interface deve se atualizar.
+signal changed
+## Um acontecimento foi registrado.
+signal event_logged(entry: GameLog.Entry)
+## Uma expedição espera a decisão do jogador (Q3: a interface pausa o tempo).
+signal decision_required(expedition_id: int)
+
+var state: GameState
+var data: GameData
+
+
+func _init(initial_state: GameState, game_data: GameData) -> void:
+	state = initial_state
+	data = game_data
+
+
+## Avança 1 hora de jogo. Ordem: base (a mesma do Go, internal/sim/tick.go:
+## economia → obras → recrutamento → treinamento → sobreviventes → fome → oficina)
+## → expedições. Próxima fase: mundo (diário).
+func tick() -> void:
+	var logged: int = state.events.entries.size()
+	state.hour += 1
+	var shortage: int = EconomyRules.apply_hour(state, data)
+	var food_out: bool = (shortage & EconomyRules.FOOD_OUT) != 0
+	var ammo_out: bool = (shortage & EconomyRules.AMMO_OUT) != 0
+	ConstructionRules.tick(state, data)
+	PersonnelRules.tick_recruitment(state)
+	PersonnelRules.tick_training(state, data, ammo_out)
+	PopulationRules.tick_refugees(state, data, food_out)
+	PopulationRules.tick_famine(state, data, food_out)
+	PersonnelRules.tick_workshop(state, data)
+	var waiting: Array[int] = _pending_ids()
+	ExpeditionRules.tick_all(state, data)
+	_emit_new_events(logged)
+	hour_passed.emit(state.hour)
+	if state.hour_of_day() == 0:
+		day_passed.emit(state.day())
+	changed.emit()
+	for id: int in _pending_ids():
+		if not id in waiting:
+			decision_required.emit(id)
+
+
+## Avança várias horas (testes e a opção --hours).
+func advance_hours(hours: int) -> void:
+	for _i: int in hours:
+		tick()
+
+
+## Valida e executa o comando. Devolve "" se executou, ou o motivo da recusa.
+func apply(command: Command) -> String:
+	var reason: String = command.validate(state, data)
+	if reason != "":
+		return reason
+	var logged: int = state.events.entries.size()
+	var waiting: Array[int] = _pending_ids()
+	command.apply(state, data)
+	_emit_new_events(logged)
+	changed.emit()
+	for id: int in _pending_ids():
+		if not id in waiting:
+			decision_required.emit(id)
+	return ""
+
+
+## Há alguma expedição esperando decisão?
+func has_pending_decision() -> bool:
+	return not ExpeditionQueries.pending(state).is_empty()
+
+
+func _pending_ids() -> Array[int]:
+	var ids: Array[int] = []
+	for e: ExpeditionState in ExpeditionQueries.pending(state):
+		ids.append(e.id)
+	return ids
+
+
+func _emit_new_events(from_index: int) -> void:
+	for i: int in range(from_index, state.events.entries.size()):
+		event_logged.emit(state.events.entries[i])

@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="FacilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="1_5ihxg"]
+[ext_resource type="Script" path="res://src/definitions/facility_effect.gd" id="2_8se31"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/shelter_0.png" id="3_yer6w"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/shelter_1.png" id="4_xr5ru"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/shelter_2.png" id="5_ls7d6"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/shelter_3.png" id="6_lvdcs"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/shelter_4.png" id="7_p3fjs"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/shelter_5.png" id="8_8noqj"]
+[ext_resource type="Script" path="res://src/definitions/facility_definition.gd" id="9_byixi"]
+
+[sub_resource type="Resource" id="Resource_oobae"]
+script = ExtResource("1_5ihxg")
+food = 20.0
+materials = 40.0
+medicine = 5.0
+
+[sub_resource type="Resource" id="Resource_ac3ot"]
+script = ExtResource("2_8se31")
+stat = &"housing_capacity"
+label = "Capacidade de sobreviventes"
+base = 100.0
+per_level = 100.0
+
+[sub_resource type="Resource" id="Resource_1hd32"]
+script = ExtResource("2_8se31")
+stat = &"contagion_protection"
+label = "Proteção contra contágio"
+per_level = 0.08
+format = 1
+
+[sub_resource type="Resource" id="Resource_qw6aq"]
+script = ExtResource("1_5ihxg")
+food = 1.0
+medicine = 0.5
+
+[resource]
+script = ExtResource("9_byixi")
+id = &"shelter"
+display_name = "Abrigo"
+description = "Abriga os sobreviventes da base. Níveis maiores comportam mais gente e reduzem o contágio."
+base_cost = SubResource("Resource_oobae")
+upkeep_per_level = SubResource("Resource_qw6aq")
+effects = Array[ExtResource("2_8se31")]([SubResource("Resource_ac3ot"), SubResource("Resource_1hd32")])
+level_textures = Array[Texture2D]([ExtResource("3_yer6w"), ExtResource("4_xr5ru"), ExtResource("5_ls7d6"), ExtResource("6_lvdcs"), ExtResource("7_p3fjs"), ExtResource("8_8noqj")])

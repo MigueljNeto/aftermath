@@ -1,0 +1,88 @@
+class_name BalanceConfig
+extends Resource
+## Números de balanceamento (DEFINIÇÃO: não muda durante a partida).
+## Cada valor indica sua origem no projeto Go (internal/sim/balance.go, salvo
+## indicação). Valores sem origem no Go só entram depois de aprovados
+## (docs/migracao-godot.md, seção 10).
+
+@export_group("Tempo")
+## Hora do dia em que a partida começa (dia 1). Go: StartHour.
+@export_range(0, 23) var start_hour: int = 8
+
+@export_group("Economia")
+## Armazém sem centro logístico, por recurso. Go: BaseStorage.
+@export var base_storage: float = 500.0
+## Consumo diário por sobrevivente. Go: CivilianUpkeep.
+@export var civilian_upkeep: ResourceAmounts
+## Consumo diário por soldado. Go: SoldierUpkeep.
+@export var soldier_upkeep: ResourceAmounts
+
+@export_group("Obras")
+## Subir do nível L para L+1 leva isto × max(L, 1) horas. Go: BuildHoursPerLevel.
+@export var build_hours_per_level: int = 24
+
+@export_group("Recrutamento e treino")
+## Go: RecruitBatch, RecruitHours, RecruitCost. A fila do quartel comporta
+## tantos lotes quanto o nível do quartel (Go: MaxRecruitQueue).
+@export var recruit_batch: int = 5
+@export var recruit_hours: int = 24
+@export var recruit_cost: ResourceAmounts
+## Ganho diário de treino sem bônus do quartel. Go: TrainingPerDay.
+@export var training_per_day: float = 0.10
+## Munição por soldado em treinamento, por dia. Go: TrainingAmmoPerDay.
+@export var training_ammo_per_day: float = 0.10
+## Materiais por soldado equipado pela oficina. Go: MaterialsPerEquip (facilities_ext.go).
+@export var materials_per_equip: float = 2.0
+
+@export_group("Mapa global")
+## Velocidade de viagem, em tiles da cidade do Go por hora. Go: UnitSpeed = 2,5.
+@export var travel_speed: float = 2.5
+
+@export_group("Combate (Go: internal/sim/balance.go)")
+## Abates por soldado por hora, com eficácia 1. Go: KillsPerSoldier.
+@export var kills_per_soldier: float = 1.0
+## Soldados perdidos por infectado excedente, por hora, fora das zonas. Go: FieldLossRate.
+@export var field_loss_rate: float = 0.004
+## Munição por abate. Go: AmmoPerKill.
+@export var ammo_per_kill: float = 0.05
+## Eficácia sem munição. Go: NoAmmoEfficiency.
+@export var no_ammo_efficiency: float = 0.3
+## Com até tantos infectados na célula, não há combate. Go: ClaimClearBelow.
+@export var clear_below: float = 3.0
+## Baixas causadas por ponto de força humana, por hora. Go: HumanKillRate.
+@export var human_kill_rate: float = 0.05
+## Fração das baixas salva pelo atendimento, e medicamentos por soldado salvo. Go: MedicalSave, MedicinePerSoldier.
+@export var medical_save: float = 0.35
+@export var medicine_per_soldier: float = 2.0
+## Combustível por soldado por hora em movimento. Go: FuelPerSoldierH.
+@export var fuel_per_soldier_hour: float = 0.01
+## Munição por soldado do jogador por hora de combate contra humanos. Go: AmmoPerFightHour.
+@export var ammo_per_fight_hour: float = 0.05
+## Grupo rebelde de uma emboscada (Go: RebelRaidMin) e sua preparação (Go: cenário).
+@export var rebel_group: int = 10
+@export var rebel_training: float = 0.2
+@export var rebel_equipment: float = 0.3
+
+@export_group("Expedições")
+## Menor grupo. Go: MinPatrol.
+@export var min_expedition: int = 5
+## Aprovado em 2026-11-09 (docs/proposta-expedicoes-fase4.md):
+## multiplicador das perdas por desgaste na viagem (os combates de acontecimentos são integrais).
+@export var travel_attrition: float = 0.5
+## Carga por soldado (soma de todos os recursos; suprimentos não ocupam carga).
+@export var carry_per_soldier: float = 10.0
+## Horas de coleta padrão no destino.
+@export var collect_hours: int = 6
+## Margem da sugestão de suprimentos.
+@export var supply_margin: float = 0.5
+## Chance de acontecimento ao iniciar um trecho, por perigo (Baixa, Moderada, Alta, Crítica).
+@export var travel_event_chance: Array[float] = [0.1, 0.2, 0.3, 0.4]
+## Área de uma célula de infestação do Go (4 × 4 tiles), para a densidade das regiões.
+@export var cell_tiles: int = 16
+
+@export_group("População")
+## A cada intervalo sem comida morre esta fração (mínimo 1). Go: FamineIntervalHours, FamineLoss.
+@export var famine_interval_hours: int = 24
+@export var famine_loss: float = 0.05
+## Chega 1 sobrevivente por intervalo, se houver vaga no abrigo. Go: RefugeeIntervalHours.
+@export var refugee_interval_hours: int = 12

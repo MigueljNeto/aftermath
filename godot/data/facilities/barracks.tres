@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="FacilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="1_3bxfa"]
+[ext_resource type="Script" path="res://src/definitions/facility_effect.gd" id="2_17mmt"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/barracks_0.png" id="3_idl3b"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/barracks_1.png" id="4_cubx2"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/barracks_2.png" id="5_8m5wt"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/barracks_3.png" id="6_1upjg"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/barracks_4.png" id="7_4qdyy"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/barracks_5.png" id="8_nwexa"]
+[ext_resource type="Script" path="res://src/definitions/facility_definition.gd" id="9_ofnd5"]
+
+[sub_resource type="Resource" id="Resource_vctly"]
+script = ExtResource("1_3bxfa")
+materials = 50.0
+fuel = 15.0
+ammo = 10.0
+
+[sub_resource type="Resource" id="Resource_hqb7b"]
+script = ExtResource("2_17mmt")
+stat = &"soldier_capacity"
+label = "Capacidade de soldados"
+base = 20.0
+per_level = 20.0
+
+[sub_resource type="Resource" id="Resource_324ia"]
+script = ExtResource("2_17mmt")
+stat = &"training_bonus"
+label = "Bônus de treinamento"
+per_level = 0.1
+format = 1
+
+[sub_resource type="Resource" id="Resource_4b8k7"]
+script = ExtResource("1_3bxfa")
+food = 1.0
+ammo = 1.0
+
+[resource]
+script = ExtResource("9_ofnd5")
+id = &"barracks"
+display_name = "Quartel"
+description = "Recruta, treina e abriga soldados. Níveis maiores comportam mais tropas e treinam melhor."
+base_cost = SubResource("Resource_vctly")
+upkeep_per_level = SubResource("Resource_4b8k7")
+effects = Array[ExtResource("2_17mmt")]([SubResource("Resource_hqb7b"), SubResource("Resource_324ia")])
+level_textures = Array[Texture2D]([ExtResource("3_idl3b"), ExtResource("4_cubx2"), ExtResource("5_8m5wt"), ExtResource("6_1upjg"), ExtResource("7_4qdyy"), ExtResource("8_nwexa")])

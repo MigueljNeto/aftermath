@@ -3,6 +3,34 @@
 Registro curto das decisões que moldam o projeto. Cada entrada diz o que foi
 decidido, por quê e o que fica para depois.
 
+## Situação das decisões (atualizada em 2026-11-09)
+
+Em 2026-11-09 o projeto passou a ser migrado para **Godot 4 + GDScript** (ADR-017) e
+mudou de conceito: de **cidade simulada** para **base fixa + mapa global de regiões +
+expedições** (ADR-018). As ADRs 001–016 continuam abaixo **sem alteração**, como
+histórico, e seguem descrevendo corretamente o código Go, que é preservado como
+referência. A tabela diz o que cada uma significa para o projeto Godot.
+Detalhes em `docs/migracao-godot.md`.
+
+| ADR | Situação no projeto Godot | Por |
+|---|---|---|
+| 001 Go + Ebitengine | **Substituída** | ADR-017 |
+| 002 Camadas em uma direção | **Substituída** (o princípio é mantido: regras sem apresentação) | ADR-019 |
+| 003 Cidade procedural pré-renderizada | **Substituída** (não há mais mapa urbano) | ADR-018 |
+| 004 Câmera | **Substituída** (`Camera2D`) | ADR-017 |
+| 005 Validação visual automatizada | **Mantida**, adaptada (argumentos de linha de comando do Godot) | ADR-017 |
+| 006 Bairros: estático em `world`, dinâmico em `sim` | **Substituída**: o princípio estático × dinâmico continua; bairros dão lugar a regiões | ADR-019, ADR-021 |
+| 007 Modos de mapa e interface por ações | **Parcialmente mantida**: ações → comandos; modos de mapa passam ao mapa global | ADR-021, ADR-024 |
+| 008 Economia, instalações e comandos | **Mantida e adaptada**; "layout medido = desenhado" substituído por nós `Control` | ADR-020, ADR-024 |
+| 009 Tempo e simulação | **Mantida** (tick de 1 h, `Clock`, velocidades) | ADR-023 |
+| 010 Território por tile e zonas orgânicas | **Substituída** (controle por região) | ADR-021 |
+| 011 Infectados e soldados em pontos | **Substituída** (infecção por região; soldados individuais, proposta) | ADR-021, ADR-022 |
+| 012 Seleção de unidades, grupos e zonas | **Substituída** (seleção por tela: instalação, região, local, expedição) | ADR-018 |
+| 013 Mundo vivo | **Adaptada** (regras reaproveitadas no mundo, na defesa da base e nos encontros; pós-MVP) | ADR-021, ADR-022 |
+| 014 Guerra entre facções | **Adaptada** (emboscadas em expedições, incursões à base; pós-MVP) | ADR-021, ADR-022 |
+| 015 Contágio e atendimento médico | **Mantida** (base) e estendida (feridos em expedições) | ADR-020, ADR-022 |
+| 016 Oficina, Pesquisa, Logística, Fortificações | **Mantida**; "construir" vira "restaurar" (pendente) | ADR-020 |
+
 ## ADR-001 — Go + Ebitengine v2.10, sem outras dependências
 
 - **Decisão:** Go 1.27 e `github.com/hajimehoshi/ebiten/v2` v2.10.6 (última estável),
@@ -339,3 +367,307 @@ um `rand.Rand` semeado no cenário). Números em `balance.go`.
 
 - A captura com `import` no XWayland às vezes devolve um quadro antigo da janela.
   Para validar o visual, prefira `-screenshot` (lê o quadro direto do jogo).
+
+---
+
+# Migração para Godot 4 (a partir de 2026-11-09)
+
+As decisões abaixo valem para o projeto Godot (`godot/`). **Confirmada** = aprovada pelo
+responsável pelo projeto; **Proposta** = aguarda aprovação. A análise completa, as
+alternativas e as questões de design (Q1–Q14) estão em `docs/migracao-godot.md`.
+
+**2026-11-09:** o responsável aprovou **Q2–Q14** conforme proposto. Os pontos "Pendente"
+das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. **Q1**
+(origem da produção da base) continua pendente.
+
+## ADR-017 — Godot 4 + GDScript (Confirmada)
+
+- **Decisão:** o jogo passa a ser desenvolvido em Godot 4.x (estável atual: 4.7) com
+  GDScript de **tipagem estática**, em pixel art top-down com tiles de referência de
+  32×32. O projeto fica em `godot/`, no mesmo repositório.
+- **Substitui:** ADR-001 (Go + Ebitengine) e ADR-004 (câmera própria → `Camera2D`).
+- **Mantém:** ADR-005 (validação por linha de comando e captura de tela).
+- **Consequência:** o código Go é preservado, sem alterações, como referência executável
+  e especificação (126 testes) até a migração ser validada. Não será movido para
+  `legacy-go/` sem uma decisão própria.
+
+## ADR-018 — Novo conceito: base fixa, mapa global de regiões e expedições (Confirmada)
+
+- **Decisão:** o jogador administra uma **base fixa** que evolui por melhorias, explora
+  um **mapa estratégico de regiões** e envia **expedições automáticas** que apresentam
+  acontecimentos com decisões. O controle tático direto fica para o futuro.
+- **Substitui:** o conceito de cidade simulada (ADR-003, 006, 010, 011, 012).
+- **Mantém:** as decisões narrativas (governo autoritário azul, rebeldes vermelhos em
+  conflito e atrás de recursos, origem da infecção desconhecida) e a hostilidade
+  permanente de ADR-014.
+- **Consequência:** perdem finalidade o território por tile, o gerador de cidade (que
+  pode servir a mapas táticos no futuro), o mapa pintado na CPU e o movimento livre de
+  unidades. As demais regras são reaproveitadas (mapeamento em `migracao-godot.md`, §7).
+
+## ADR-019 — Definição × Estado × Regras × Apresentação (Proposta)
+
+- **Definições** (`Resource`, `.tres`): imutáveis durante a partida, editadas no
+  inspetor, referenciadas por **ID estável**.
+- **Estado** (`RefCounted`): tudo que muda e se salva; `to_dict()`/`from_dict()` em cada
+  classe. Um `GameState` **fino** agrega estados por domínio (Base, World, Expedition,
+  Research, Log, RNG), em vez de um objeto único como o `sim.State` do Go.
+- **Regras** (`RefCounted`): por domínio, testáveis sem cena.
+- **Apresentação** (`Node`): só lê o estado, ouve sinais e envia comandos. Nenhum
+  elemento da simulação é `Node`.
+- **Substitui:** ADR-002 na forma; o princípio (regras independentes da apresentação) se
+  mantém.
+
+## ADR-020 — Instalações evolutivas da base (Proposta)
+
+- **Uma instalação = um `FacilityState`** (nível, obra, condição) + uma
+  `FacilityDefinition` com uma lista de níveis (`FacilityLevel`: custo, manutenção,
+  horas de obra, efeitos e visual). Uma melhoria **nunca** cria uma instalação nova.
+- **Números iniciais do Go** (ADR-008/016): custo `BaseCost × L`, manutenção
+  `Upkeep × L`, obra `24 h × L`; capacidades, proteção, oficina, logística e pesquisa como
+  em `balance.go` e `facilities_ext.go`.
+- **Visual:** `FacilityView` em um ponto fixo da base; textura **ou** cena por nível;
+  obras, danificada e em ruínas como **sobreposições** reutilizáveis.
+- **Aprovado (Q4, Q6), texto original abaixo:** instalações que no Go começavam inexistentes passam a nível 0 inoperante
+  ("restaurar")? (Q4) O que causa danos? (Q6)
+
+## ADR-021 — Mundo como dados: regiões, locais e rotas (Proposta)
+
+- **Regiões, tipos de local, locais e rotas são definições** (`WorldDefinition`), não
+  cenas. O mapa global desenha polígonos, linhas e ícones a partir delas.
+- **Rotas como grafo** com distância e perigo por trecho; caminho por Dijkstra; posição
+  da expedição = trecho + progresso.
+- **Controle territorial e infecção por região**, substituindo o território por tile
+  (ADR-010) e a infestação por célula (ADR-011). O modelo de espalhamento e atração de
+  ADR-013 (conservação do total) passa ao grafo de regiões vizinhas; os números serão
+  recalibrados.
+- **Regiões dormentes** guardam `last_updated_hour` desde já, para permitir atualização
+  sob demanda quando a escala exigir.
+- **Facções:** controle + influência por região; regras rebeldes de ADR-013/014 adaptadas
+  à escala de região (pós-MVP).
+
+## ADR-022 — Expedições, acontecimentos e resolução de encontros (Proposta)
+
+- **`ExpeditionState`** com fases (preparando, ida, no destino, volta, retornou,
+  fracassou, perdida), integrantes, suprimentos, rota, progresso, **RNG próprio**, log,
+  acontecimento pendente e relatório.
+- **Acontecimentos dirigidos por dados:** `EventDefinition` → `EventOption` →
+  `EventOutcome` → `Effect` (subclasses tipadas de `Resource`). Decisões ficam pendentes
+  no estado da expedição e são resolvidas pelo comando `ChooseEventOption`.
+- **Resolução atrás de uma interface:** `EncounterResolver.resolve(EncounterSpec) →
+  EncounterResult`. Hoje há o `AutoResolver`, que usa as fórmulas do Go (eficácia por
+  treino e equipamento, combate em campo, combate entre humanos, atendimento médico).
+  No futuro, um `TacticalResolver` pode abrir uma cena tática e devolver o mesmo
+  resultado.
+- **Soldados individuais** (`SoldierState`), Q2 **aprovada**: necessários para registrar
+  integrantes e perdas, gerenciar soldados e permitir o tático. **Civis continuam
+  agregados; não se cria `Person`.**
+
+## ADR-023 — Tempo (Proposta; mantém ADR-009)
+
+- O tick continua sendo de 1 h de jogo, com o `Clock` do Go (pausa; 2, 6 e 24 h/s;
+  começa pausado; teto de 48 ticks por quadro).
+- **Cadência:** base e expedições a cada hora; mundo (infecção, facções, hordas) uma vez
+  por dia.
+- **Determinismo:** ordem fixa dentro do tick; RNG semeado por domínio e por expedição,
+  com estado salvo.
+- **Aprovado (Q3):** decisões pausam o tempo automaticamente.
+
+## ADR-024 — Comunicação entre sistemas (Proposta; mantém ADR-007/008)
+
+- **Interface → simulação:** só por comandos (`validate` → `apply`). A UI usa `validate`
+  para desabilitar botões e explicar o motivo.
+- **Dentro do tick:** chamadas diretas em ordem fixa (sem sinais, por determinismo).
+- **Simulação → apresentação:** sinais (`hour_passed`, `decision_required`,
+  `expedition_finished`…).
+- **Sem autoload:** o `GameSession` vive em `Main`; as telas (Base, Mapa global, Central
+  de operações) são filhas e recebem a sessão por injeção. A troca de tela não troca a
+  cena raiz.
+
+## ADR-025 — Persistência em JSON versionado (Proposta)
+
+- `GameState.to_dict()` → JSON em `user://saves/`, com `save_version` e migrações passo a
+  passo.
+- **Descartados:** `ResourceSaver` para o estado (acopla o save a caminhos e classes;
+  `.tres` pode embutir scripts) e `store_var` (opaco, difícil de migrar).
+- **Testes obrigatórios:** ida e volta por classe de estado; "salvar no meio" (N + M horas
+  seguidas = N horas, salvar, carregar, M horas).
+- O contrato de serialização existe **desde a Fase 1**; slots e salvamento automático
+  ficam para o polimento.
+
+## ADR-026 — Fase 0: ambiente, testes e pipeline do Tiled (Confirmada: Q12 e Q14)
+
+- **Ambiente:** Godot 4.7.2 e Tiled 1.12.2 (pacotes do Manjaro).
+- **Testes: gdUnit4 6.2.3** (Q12), com a versão fixada em `godot/addons/gdUnit4`.
+  `godot/tools/run_tests.sh` importa os recursos e roda os testes sem janela; o código de
+  saída é diferente de zero em caso de falha.
+- **Tipagem estática obrigatória:** `untyped_declaration` é erro; os acessos inseguros
+  eram avisos e passaram a erro na Fase 1 (ADR-027); os addons ficam fora das
+  verificações.
+- **Layout da base: Tiled + YATI 2.2.9** (Q14, decidido por spike). O exportador `tscn`
+  do próprio Tiled foi **descartado**: gera o nó `TileMap` (obsoleto) e perde a camada de
+  objetos. O YATI gera `TileMapLayer`, converte propriedades de tile com prefixo `data_`
+  em *custom data*, instancia cenas a partir de objetos de classe `instance` (`res_path`)
+  e reimporta ao salvar o `.tmx`.
+- **Convenções:**
+  - os mapas ficam dentro de `godot/maps/base/`;
+  - cada slot de instalação é um objeto `instance` com as propriedades `res_path`
+    (`FacilityView`) e `facility_id`;
+  - a simulação não lê o mapa da base.
+- **Alternativa se o YATI deixar de ser mantido:** as cenas já importadas continuam
+  válidas, e a base passa a ser editada no editor de `TileMapLayer` do Godot.
+- Detalhes e tabela comparativa: `docs/migracao-godot.md`, seção 14.
+
+## ADR-027 — Fase 1: fundação e convenções de código (Confirmada pela execução da Fase 1)
+
+- **Entregue:** `ResourceType`/`ResourceBag`, `GameClock` (porte de `sim/clock.go`),
+  `SimRng`, `BalanceConfig`, `GameState`, `Simulation` (tick de 1 h com os sinais
+  `hour_passed`/`day_passed`), `SaveService`, `GameSession`, cena principal com o painel
+  de tempo e `CommandLineOptions`. São 45 testes. Detalhes em `docs/migracao-godot.md`,
+  seção 15.
+- **Acessos inseguros a `Variant` são erro**, não aviso. Motivo: o runner de testes
+  esconde a saída da importação, e ao promover os avisos apareceram 30+ conversões
+  inseguras que passavam despercebidas.
+  - Padrão obrigatório para dados vindos de JSON ou dicionários: conferir o tipo com
+    `is` e atribuir a uma variável tipada (`var n: float = valor`). A conversão de `int`
+    para `float` é aceita.
+  - Um teste (`tests/content/test_scripts_compile.gd`) compila todo script de `src/` e
+    `scenes/`, para que um script que nenhum teste carrega também seja verificado.
+- **Serialização:** cada classe de estado tem `to_dict()`/`from_dict()`.
+  - `from_dict` valida tudo e devolve `null` com `push_error` se os dados forem
+    inválidos.
+  - Números do JSON chegam como `float` e são convertidos explicitamente.
+  - Inteiros de 64 bits (o estado do RNG) são salvos como **texto**.
+  - O envelope do save é `{save_version, state}`; versões futuras são recusadas.
+- **`GameClock` é estado da sessão**, não da partida: não é salvo. Uma partida carregada
+  começa pausada, como uma partida nova (comportamento do Go, ADR-009).
+- **Organização dos testes:**
+  - `tests/unit/` espelha `src/`;
+  - `tests/integration/` cobre cenas e sessão;
+  - `tests/content/` faz verificações do projeto (scripts e, no futuro, as definições
+    `.tres`).
+
+## ADR-028 — Fase 2a: base, instalações evolutivas e floats exatos no save (Confirmada pela execução)
+
+- **Efeitos de instalação são lineares:** `FacilityEffect` = `base + per_level × nível`,
+  e vale zero no nível 0. Todos os efeitos do Go têm essa forma (capacidades, bônus de
+  treino, proteção, oficina, armazém, racionamento), então nada precisou ser inventado.
+  Os IDs de efeito que as regras consultam ficam em `FacilityEffect.KNOWN_STATS`, e um
+  teste de conteúdo recusa IDs desconhecidos.
+- **Uma instalação = um `FacilityState`** (ADR-020 aplicada). Restaurar é melhorar a
+  partir do nível 0, com custo `BaseCost` e 24 h, como o `BuildFacility` do Go (Q4). Não
+  existe um comando separado de construção.
+- **O visual por nível vem da definição** (`level_textures`, índice = nível). A
+  `FacilityView` mostra a imagem do nível e uma barra durante a obra. A arte é
+  provisória, gerada por `godot/tools/placeholder_art.py`.
+- **Soldados individuais (Q2):** treino e equipamento por soldado, com as taxas do Go. Na
+  fome, a quantidade de mortos é a do Go, e quais morrem é sorteado com o RNG da partida.
+- **Produção da base = 0 até a Q1.** O saldo e a interface mostram a linha de produção
+  zerada.
+- **Floats do estado são gravados com os bits exatos** (`StateIO.encode_float`, texto
+  `"bits:<int64>"`). Isso complementa a ADR-025.
+  - Motivo, medido no Godot 4.7: imprimir um double em texto e lê-lo de volta muda o
+    valor em 34% dos casos com JSON (mesmo com `full_precision`) e em 49% com
+    `var_to_str`. Isso quebrava o teste "salvar no meio".
+  - Na leitura, números comuns também são aceitos.
+  - O `SaveService` também grava com `full_precision`.
+- **Interface:** painéis e vistas se marcam como "sujos" no sinal `changed` e se
+  atualizam uma vez por quadro, porque na velocidade 3 há até 48 ticks por quadro. Os
+  botões de comando usam `GameSession.check` (o `validate` do comando) para habilitar e
+  explicar o motivo.
+- **Mapa da base:** 40×23 tiles (1280×736 px), editado no Tiled. Cada instalação é um
+  objeto `instance` com `facility_id` (ADR-026), e um teste garante que o mapa e o
+  cenário têm as mesmas instalações.
+
+## ADR-029 — Q1: origem da produção da base, opção (d) (Confirmada em 2026-11-09)
+
+- **Contexto:** no Go, toda a produção vinha do território (`economy.go`: `Yield` do
+  bairro × fração controlada). Com a base fixa (ADR-018), essa fonte deixou de existir, e
+  a base só consumia.
+- **Decisão (d), combinação:**
+  1. **Produção do posto:** 4 alimentos, 6 materiais, 8 combustível, 2 medicamentos e
+     10 munição por dia (`ScenarioDefinition.base_production`). É a produção inicial da
+     base do jogador no Go, medida numa cópia do projeto e arredondada. O déficit de
+     comida (≈ −6/dia) continua de propósito.
+  2. **Instalações produtoras:** efeito `production_<recurso>` por nível. A primeira é a
+     **Horta** (nova; números aprovados): +3 alimentos/dia por nível, nível máximo 5,
+     restaurar = 40 materiais + 10 combustível, manutenção de 0,5 combustível/dia por
+     nível.
+  3. **Expedições** como fonte principal (Fase 4).
+  4. **Regiões controladas** rendem depois (Q11, pós-MVP).
+- **Verificado:** em 30 dias sem ações, a comida acaba no dia 19 (no Go, ~dia 23, com
+  território e infecção). Com a Horta no nível 2, não há fome.
+- **Consequência:** outros números de produção (novas instalações, regiões) não têm
+  origem no Go e precisam ser aprovados antes de entrar nos dados.
+
+## ADR-030 — Fase 3: mapa global como dados (Confirmada pela execução)
+
+- **Conteúdo:** `docs/proposta-mundo-fase3.md` (aprovado em 2026-11-09). É a cidade do Go
+  como mapa estratégico: 6 regiões (os bairros), 9 locais, 11 rotas e infecção,
+  infectados, sobreviventes e facções do cenário do Go. Os recursos dos locais são
+  10 dias do rendimento do bairro, e o conhecimento inicial é só a base.
+- **A duração da rota é derivada, não guardada:** distância em linha reta entre os
+  locais ÷ `BalanceConfig.travel_speed` (2,5 tiles/h, `UnitSpeed` do Go), arredondada.
+  Um teste confere as 11 durações contra a tabela aprovada.
+- **O perigo da rota** é o maior nível de infecção (limiares do Go) das regiões que ela
+  toca.
+- **Visibilidade:** uma rota aparece quando uma das pontas foi descoberta, e a outra
+  ponta aparece como "?". O caminho para planejar usa só rotas visíveis.
+- **Revelação:** explorar um local o descobre e marca a região e as vizinhas como
+  avistadas; com todos os locais descobertos, a região fica explorada.
+  `WorldState.version` muda a cada revelação.
+- **O mapa é desenhado a partir dos dados** (`WorldMapScreen._draw`), sem uma cena por
+  região. Os marcadores de local são provisórios (cor e letra na definição do tipo).
+- **Telas:** Base e Mapa global são filhas de `Main` e trocam por visibilidade e câmera
+  (abas ou Tab), sem trocar a cena raiz (ADR-024). Cada tela tem seu painel, que fecha
+  na troca.
+- **Sem dupla contagem:** a população da base fica no `BaseState`; a região Base Militar
+  tem 0 sobreviventes dispersos.
+
+## ADR-031 — Fase 4a: expedições e acontecimentos como dados (Confirmada pela execução)
+
+- **Conteúdo:** `docs/proposta-expedicoes-fase4.md` (aprovada em 2026-11-09).
+- **Regras do Go reaproveitadas:**
+  - eficácia;
+  - combate de campo por hora (desgaste na viagem × 0,5 aprovado);
+  - munição por abate;
+  - eficácia sem munição;
+  - combate humano simultâneo com recuo ao perder metade;
+  - atendimento (35%, 2 medicamentos);
+  - combustível por soldado-hora e metade da velocidade sem combustível;
+  - sustento, fome e grupo mínimo de 5.
+
+  Os números ficam no `BalanceConfig`, com a origem anotada.
+- **Acontecimentos são `.tres` tipados** (Q8): `EventDefinition` → `EventOption` →
+  `EventEffect`. São 14 subclasses de efeito, cada uma com `apply(ctx)` e `describe()`.
+  Uma opção pode exigir suprimentos e pode "decidir a coleta". Se não decidir, com o
+  objetivo Recolher, há coleta padrão de 6 h.
+- **Uma expedição tem RNG próprio**, semeado pelo RNG da partida no envio. Assim,
+  sorteios (acontecimento por trecho, mortes, achados) não dependem da ordem das outras
+  expedições, e o save é exato.
+- **Soldados mudam de dono:** saem de `BaseState.soldiers` para `ExpeditionState.members`
+  e voltam na entrega. Na volta, `members` é esvaziado e os integrantes ficam por ID no
+  relatório. Nenhum objeto de estado pode estar em dois lugares, porque o save os
+  separaria.
+- **Decisões pausam:** uma expedição com acontecimento pendente não avança (as outras
+  sim). `Simulation.decision_required` faz a `GameSession` pausar o relógio (Q3).
+- **Regras sem dependência da interface:** a formatação de quantidades
+  (`ResourceBag.describe`) saiu da UI (`Fmt.cost` delega para ela).
+- **Achado de balanceamento**, sem mudança: combates integrais de acontecimento são
+  letais para grupos pequenos e novos. A 4b deve mostrar as baixas estimadas por opção.
+
+## ADR-032 — Fase 4b-1: interface das expedições e baixas estimadas (Confirmada pela execução)
+
+- **Entrega dividida:** 4b-1 (MVP jogável: planejamento pelo mapa, diálogo de decisão,
+  marcadores, relatório simples) e 4b-2 (Central de Operações). Ver
+  `docs/migracao-godot.md`, seção 20.
+- **Baixas estimadas por opção (`OptionEstimate`)** aplicam a opção numa cópia da
+  partida (`GameState.from_dict(to_dict())`), com as regras reais; chance pelo valor
+  esperado; esperas com o desgaste da viagem. Uma só fonte de verdade: a estimativa não
+  duplica fórmulas de combate.
+- **Q3 reforçada na sessão:** com decisão pendente, `GameSession` recusa despausar.
+- **Diálogos montados em código** (`ModalFrame`): a cena `.tscn` só tem a raiz com o
+  script; o conteúdo é dinâmico (opções, soldados).
+- **Telas só leem estado e enviam comandos existentes** (`LaunchExpeditionCommand`,
+  `ChooseEventOptionCommand`, `RecallExpeditionCommand`); os motivos de recusa vêm de
+  `validate`.
+

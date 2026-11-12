@@ -1,0 +1,83 @@
+class_name CommandLineOptions
+extends RefCounted
+## Opções passadas depois de `--` na linha de comando, para validação
+## automatizada (ADR-005), como as flags do projeto Go:
+##   --seed N           semente da partida (padrão 2026, como no Go)
+##   --upgrade ID       ordena a melhoria/restauração da instalação ID antes de simular
+##   --recruit          ordena um recrutamento antes de simular
+##   --hours N          simula N horas antes de mostrar
+##   --speed S          velocidade inicial (0 = pausado)
+##   --select ID        abre o painel da instalação ID
+##   --screen NOME      tela inicial: base ou map
+##   --explore ID       revela o local ID no mapa global (repetível)
+##   --reveal-all       revela todo o mapa global
+##   --select-map ID    seleciona a região ou o local ID no mapa global
+##   --launch ID        envia uma expedição (Recolher, os mais preparados, suprimentos
+##                      sugeridos) ao local ID antes de simular (repetível)
+##   --choose N         durante --hours, responde aos acontecimentos com a opção N
+##                      (começando em 0; a próxima disponível se N não puder)
+##   --plan ID          abre a janela de planejamento de expedição para o local ID
+##   --screenshot ARQ   salva a tela em ARQ (PNG) após alguns quadros e encerra
+
+const DEFAULT_SEED: int = 2026
+
+var seed_value: int = DEFAULT_SEED
+var hours: int = 0
+var speed: int = 0
+var screenshot: String = ""
+var select: StringName = &""
+var upgrades: Array[StringName] = []
+var recruit: bool = false
+var screen: StringName = &"base"
+var explore: Array[StringName] = []
+var reveal_all: bool = false
+var select_map: StringName = &""
+var launch: Array[StringName] = []
+var plan: StringName = &""
+var choose: int = -1
+
+
+## Lê as opções. Desconhecidas ou sem valor válido geram um aviso e são ignoradas.
+static func parse(args: PackedStringArray) -> CommandLineOptions:
+	var opts := CommandLineOptions.new()
+	var i: int = 0
+	while i < args.size():
+		var key: String = args[i].trim_prefix("--")
+		var value: String = args[i + 1] if i + 1 < args.size() else ""
+		var consumed: int = 2
+		match key:
+			"seed" when value.is_valid_int():
+				opts.seed_value = value.to_int()
+			"hours" when value.is_valid_int() and value.to_int() >= 0:
+				opts.hours = value.to_int()
+			"speed" when value.is_valid_int():
+				opts.speed = value.to_int()
+			"screenshot" when value != "":
+				opts.screenshot = value
+			"select" when value != "":
+				opts.select = StringName(value)
+			"upgrade" when value != "":
+				opts.upgrades.append(StringName(value))
+			"recruit":
+				opts.recruit = true
+				consumed = 1
+			"screen" when value in ["base", "map"]:
+				opts.screen = StringName(value)
+			"explore" when value != "":
+				opts.explore.append(StringName(value))
+			"reveal-all":
+				opts.reveal_all = true
+				consumed = 1
+			"select-map" when value != "":
+				opts.select_map = StringName(value)
+			"launch" when value != "":
+				opts.launch.append(StringName(value))
+			"choose" when value.is_valid_int() and value.to_int() >= 0:
+				opts.choose = value.to_int()
+			"plan" when value != "":
+				opts.plan = StringName(value)
+			_:
+				push_warning("opção ignorada: %s" % args[i])
+				consumed = 1
+		i += consumed
+	return opts

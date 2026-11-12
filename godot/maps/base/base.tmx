@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="23" tilewidth="32" tileheight="32" infinite="0" nextlayerid="5" nextobjectid="53">
+ <tileset firstgid="1" source="base_terrain.tsx"/>
+ <tileset firstgid="9" source="base_decor.tsx"/>
+ <layer id="1" name="ground" width="40" height="23">
+  <data encoding="csv">
+2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
+2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,1,1,1,1,1,1,1,3,2,2,
+2,2,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,2,2,
+2,2,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,2,2,
+2,2,5,4,5,4,5,4,5,4,5,4,5,4,5,4,5,4,5,4,4,4,5,4,5,4,5,4,5,4,5,4,5,4,5,4,5,4,2,2,
+2,2,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,4,4,6,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,4,4,6,3,3,3,3,3,3,3,1,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,4,4,6,3,3,3,3,3,3,3,1,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,4,4,6,3,3,3,3,3,3,3,1,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,4,4,6,3,3,3,3,3,3,3,1,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,4,4,6,3,3,3,3,3,3,3,1,1,1,1,1,1,1,1,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,4,4,6,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,
+2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,6,4,4,6,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2,2,
+2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,4,4,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
+2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,4,4,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+</data>
+ </layer>
+ <layer id="2" name="structures" width="40" height="23">
+  <data encoding="csv">
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,0,0,8,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,
+7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,0,0,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7
+</data>
+ </layer>
+ <objectgroup id="4" name="decor">
+  <object id="6" name="tent" gid="12" x="972" y="150" width="60" height="44"/>
+  <object id="7" name="tent" gid="12" x="1040" y="150" width="60" height="44"/>
+  <object id="8" name="tent" gid="12" x="1108" y="150" width="60" height="44"/>
+  <object id="9" name="campfire" gid="22" x="1064" y="200" width="20" height="18"/>
+  <object id="10" name="tent" gid="12" x="976" y="262" width="60" height="44"/>
+  <object id="11" name="crates" gid="14" x="1050" y="256" width="30" height="28"/>
+  <object id="12" name="barrels" gid="15" x="1092" y="256" width="32" height="22"/>
+  <object id="13" name="tree" gid="17" x="1140" y="282" width="40" height="48"/>
+  <object id="14" name="bush" gid="19" x="1146" y="206" width="22" height="16"/>
+  <object id="15" name="generator" gid="16" x="818" y="168" width="32" height="26"/>
+  <object id="16" name="barrels" gid="15" x="856" y="168" width="32" height="22"/>
+  <object id="17" name="crates" gid="14" x="896" y="168" width="30" height="28"/>
+  <object id="18" name="truck" gid="9" x="818" y="268" width="76" height="44"/>
+  <object id="19" name="lamp" gid="20" x="926" y="268" width="18" height="52"/>
+  <object id="20" name="barrels" gid="15" x="300" y="206" width="32" height="22"/>
+  <object id="21" name="crates" gid="14" x="556" y="206" width="30" height="28"/>
+  <object id="22" name="lamp" gid="20" x="180" y="316" width="18" height="52"/>
+  <object id="23" name="lamp" gid="20" x="440" y="316" width="18" height="52"/>
+  <object id="24" name="lamp" gid="20" x="820" y="316" width="18" height="52"/>
+  <object id="25" name="lamp" gid="20" x="1080" y="316" width="18" height="52"/>
+  <object id="26" name="lamp" gid="20" x="180" y="412" width="18" height="52"/>
+  <object id="27" name="lamp" gid="20" x="440" y="412" width="18" height="52"/>
+  <object id="28" name="lamp" gid="20" x="820" y="412" width="18" height="52"/>
+  <object id="29" name="lamp" gid="20" x="1080" y="412" width="18" height="52"/>
+  <object id="30" name="oil_stain" gid="26" x="380" y="350" width="26" height="14"/>
+  <object id="31" name="oil_stain" gid="26" x="900" y="340" width="26" height="14"/>
+  <object id="32" name="oil_stain" gid="26" x="690" y="520" width="26" height="14"/>
+  <object id="33" name="truck" gid="9" x="716" y="500" width="76" height="44"/>
+  <object id="34" name="truck" gid="9" x="716" y="574" width="76" height="44"/>
+  <object id="35" name="jeep" gid="10" x="804" y="500" width="48" height="30"/>
+  <object id="36" name="jeep" gid="10" x="804" y="574" width="48" height="30"/>
+  <object id="37" name="barrier" gid="21" x="860" y="640" width="34" height="18"/>
+  <object id="38" name="barrier" gid="21" x="720" y="640" width="34" height="18"/>
+  <object id="39" name="helipad" gid="25" x="1010" y="590" width="96" height="96"/>
+  <object id="40" name="tree" gid="17" x="936" y="500" width="40" height="48"/>
+  <object id="41" name="tree" gid="17" x="1132" y="520" width="40" height="48"/>
+  <object id="42" name="dead_tree" gid="18" x="1146" y="604" width="30" height="44"/>
+  <object id="43" name="bush" gid="19" x="950" y="600" width="22" height="16"/>
+  <object id="44" name="target" gid="24" x="968" y="560" width="18" height="30"/>
+  <object id="45" name="wreck_car" gid="11" x="110" y="656" width="44" height="28"/>
+  <object id="46" name="tires" gid="23" x="162" y="654" width="22" height="20"/>
+  <object id="47" name="dead_tree" gid="18" x="72" y="640" width="30" height="44"/>
+  <object id="48" name="crates" gid="14" x="420" y="654" width="30" height="28"/>
+  <object id="49" name="barrels" gid="15" x="456" y="656" width="32" height="22"/>
+  <object id="50" name="bush" gid="19" x="250" y="652" width="22" height="16"/>
+  <object id="51" name="watchtower" gid="13" x="500" y="704" width="40" height="76"/>
+  <object id="52" name="watchtower" gid="13" x="740" y="704" width="40" height="76"/>
+ </objectgroup>
+ <objectgroup id="3" name="facilities">
+  <object id="1" name="barracks" type="instance" x="96" y="96" width="192" height="128"><properties><property name="facility_id" value="barracks"/><property name="res_path" type="file" value="../../scenes/base/facility_view.tscn"/></properties></object>
+  <object id="2" name="shelter" type="instance" x="352" y="96" width="192" height="128"><properties><property name="facility_id" value="shelter"/><property name="res_path" type="file" value="../../scenes/base/facility_view.tscn"/></properties></object>
+  <object id="3" name="farm" type="instance" x="608" y="96" width="192" height="128"><properties><property name="facility_id" value="farm"/><property name="res_path" type="file" value="../../scenes/base/facility_view.tscn"/></properties></object>
+  <object id="4" name="workshop" type="instance" x="96" y="448" width="192" height="128"><properties><property name="facility_id" value="workshop"/><property name="res_path" type="file" value="../../scenes/base/facility_view.tscn"/></properties></object>
+  <object id="5" name="logistics" type="instance" x="352" y="448" width="192" height="128"><properties><property name="facility_id" value="logistics"/><property name="res_path" type="file" value="../../scenes/base/facility_view.tscn"/></properties></object>
+ </objectgroup>
+</map>

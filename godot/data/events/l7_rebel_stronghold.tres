@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_b7vq5"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_f5fmf"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/delay_effect.gd" id="3_oc4qi"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/observe_rebels_effect.gd" id="4_rxgbv"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="5_xghc5"]
+
+[sub_resource type="Resource" id="Resource_02hyd"]
+script = ExtResource("3_oc4qi")
+hours = 4
+
+[sub_resource type="Resource" id="Resource_p70xh"]
+script = ExtResource("4_rxgbv")
+
+[sub_resource type="Resource" id="Resource_yjaqw"]
+script = ExtResource("1_b7vq5")
+label = "Observar de longe (+4 h)"
+effects = Array[ExtResource("2_f5fmf")]([SubResource("Resource_02hyd"), SubResource("Resource_p70xh")])
+
+[sub_resource type="Resource" id="Resource_v6adr"]
+script = ExtResource("1_b7vq5")
+label = "Recuar"
+settles_collection = true
+
+[resource]
+script = ExtResource("5_xghc5")
+id = &"l7_rebel_stronghold"
+title = "Sentinelas rebeldes"
+text = "Sentinelas armadas vigiam a entrada do reduto."
+trigger = 1
+location_type = &"rebel_stronghold"
+options = Array[ExtResource("1_b7vq5")]([SubResource("Resource_yjaqw"), SubResource("Resource_v6adr")])

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_4r3x2"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_p640f"]
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="3_pumld"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/supplies_change_effect.gd" id="4_wda84"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/survivors_effect.gd" id="5_80qae"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/volunteers_effect.gd" id="6_ggff1"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="7_wbs7n"]
+
+[sub_resource type="Resource" id="Resource_71agt"]
+script = ExtResource("3_pumld")
+food = -10.0
+
+[sub_resource type="Resource" id="Resource_wk6lv"]
+script = ExtResource("4_wda84")
+amounts = SubResource("Resource_71agt")
+
+[sub_resource type="Resource" id="Resource_2yona"]
+script = ExtResource("5_80qae")
+min_count = 5
+max_count = 10
+
+[sub_resource type="Resource" id="Resource_gndya"]
+script = ExtResource("3_pumld")
+food = 10.0
+
+[sub_resource type="Resource" id="Resource_3inmv"]
+script = ExtResource("1_4r3x2")
+label = "Oferecer comida (10 alimentos)"
+requires_supplies = SubResource("Resource_gndya")
+effects = Array[ExtResource("2_p640f")]([SubResource("Resource_wk6lv"), SubResource("Resource_2yona")])
+
+[sub_resource type="Resource" id="Resource_mwt8w"]
+script = ExtResource("6_ggff1")
+
+[sub_resource type="Resource" id="Resource_k4uqs"]
+script = ExtResource("1_4r3x2")
+label = "Pedir voluntários"
+effects = Array[ExtResource("2_p640f")]([SubResource("Resource_mwt8w")])
+
+[sub_resource type="Resource" id="Resource_mr622"]
+script = ExtResource("1_4r3x2")
+label = "Seguir caminho"
+settles_collection = true
+
+[resource]
+script = ExtResource("7_wbs7n")
+id = &"l6_survivor_camp"
+title = "Sobreviventes desconfiados"
+text = "Pessoas armadas observam a expedição de trás de barricadas improvisadas."
+trigger = 1
+location_type = &"survivor_camp"
+options = Array[ExtResource("1_4r3x2")]([SubResource("Resource_3inmv"), SubResource("Resource_k4uqs"), SubResource("Resource_mr622")])

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_tnkj1"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_4hhem"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/combat_rebels_effect.gd" id="3_367to"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/lose_supplies_effect.gd" id="4_u6ufq"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/recall_effect.gd" id="5_20tqk"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="6_drnle"]
+
+[sub_resource type="Resource" id="Resource_4ddhi"]
+script = ExtResource("3_367to")
+
+[sub_resource type="Resource" id="Resource_px0mq"]
+script = ExtResource("1_tnkj1")
+label = "Lutar"
+effects = Array[ExtResource("2_4hhem")]([SubResource("Resource_4ddhi")])
+
+[sub_resource type="Resource" id="Resource_pcrdv"]
+script = ExtResource("4_u6ufq")
+
+[sub_resource type="Resource" id="Resource_sosyx"]
+script = ExtResource("1_tnkj1")
+label = "Entregar suprimentos"
+effects = Array[ExtResource("2_4hhem")]([SubResource("Resource_pcrdv")])
+
+[sub_resource type="Resource" id="Resource_d0x7o"]
+script = ExtResource("5_20tqk")
+
+[sub_resource type="Resource" id="Resource_dwee3"]
+script = ExtResource("1_tnkj1")
+label = "Recuar"
+effects = Array[ExtResource("2_4hhem")]([SubResource("Resource_d0x7o")])
+
+[resource]
+script = ExtResource("6_drnle")
+id = &"v2_rebel_ambush"
+title = "Emboscada rebelde"
+text = "Rebeldes armados cercam a expedição e exigem os suprimentos."
+near_rebels_only = true
+options = Array[ExtResource("1_tnkj1")]([SubResource("Resource_px0mq"), SubResource("Resource_sosyx"), SubResource("Resource_dwee3")])

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_rjjpi"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_lwaj3"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/collect_effect.gd" id="3_p7rhk"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/combat_infected_effect.gd" id="4_hhhth"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="5_qjv88"]
+
+[sub_resource type="Resource" id="Resource_e0b8l"]
+script = ExtResource("3_p7rhk")
+
+[sub_resource type="Resource" id="Resource_i0pxc"]
+script = ExtResource("4_hhhth")
+
+[sub_resource type="Resource" id="Resource_5nl3f"]
+script = ExtResource("1_rjjpi")
+label = "Abrir o depósito"
+settles_collection = true
+effects = Array[ExtResource("2_lwaj3")]([SubResource("Resource_e0b8l"), SubResource("Resource_i0pxc")])
+
+[sub_resource type="Resource" id="Resource_8p7wm"]
+script = ExtResource("3_p7rhk")
+fraction = 0.5
+
+[sub_resource type="Resource" id="Resource_7r3ip"]
+script = ExtResource("1_rjjpi")
+label = "Só as prateleiras"
+settles_collection = true
+effects = Array[ExtResource("2_lwaj3")]([SubResource("Resource_8p7wm")])
+
+[resource]
+script = ExtResource("5_qjv88")
+id = &"l3_supermarket"
+title = "Depósito nos fundos"
+text = "As prateleiras foram saqueadas, mas há uma porta trancada nos fundos."
+trigger = 1
+location_type = &"supermarket"
+options = Array[ExtResource("1_rjjpi")]([SubResource("Resource_5nl3f"), SubResource("Resource_7r3ip")])

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_cl66r"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_r2lud"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/delay_effect.gd" id="3_mrdih"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/cargo_gain_effect.gd" id="4_oyr2p"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/combat_infected_effect.gd" id="5_ixksf"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/chance_effect.gd" id="6_4huv3"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="7_28odf"]
+
+[sub_resource type="Resource" id="Resource_m5bcn"]
+script = ExtResource("3_mrdih")
+hours = 2
+
+[sub_resource type="Resource" id="Resource_q1pkv"]
+script = ExtResource("4_oyr2p")
+
+[sub_resource type="Resource" id="Resource_obhnr"]
+script = ExtResource("5_ixksf")
+
+[sub_resource type="Resource" id="Resource_655xi"]
+script = ExtResource("6_4huv3")
+chance = 0.3
+effects = Array[ExtResource("2_r2lud")]([SubResource("Resource_obhnr")])
+
+[sub_resource type="Resource" id="Resource_5tvxp"]
+script = ExtResource("1_cl66r")
+label = "Revistar (+2 h)"
+effects = Array[ExtResource("2_r2lud")]([SubResource("Resource_m5bcn"), SubResource("Resource_q1pkv"), SubResource("Resource_655xi")])
+
+[sub_resource type="Resource" id="Resource_jodnv"]
+script = ExtResource("1_cl66r")
+label = "Seguir"
+
+[resource]
+script = ExtResource("7_28odf")
+id = &"v3_abandoned_vehicle"
+title = "Veículo abandonado"
+text = "Um utilitário tombado na pista. O tanque pode ainda ter combustível."
+options = Array[ExtResource("1_cl66r")]([SubResource("Resource_5tvxp"), SubResource("Resource_jodnv")])

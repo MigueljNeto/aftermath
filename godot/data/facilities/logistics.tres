@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="FacilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="1_j1fd8"]
+[ext_resource type="Script" path="res://src/definitions/facility_effect.gd" id="2_7jqf3"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/logistics_0.png" id="3_tehxj"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/logistics_1.png" id="4_vojy2"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/logistics_2.png" id="5_insmq"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/logistics_3.png" id="6_sp0x8"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/logistics_4.png" id="7_s06m1"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/logistics_5.png" id="8_17ef6"]
+[ext_resource type="Script" path="res://src/definitions/facility_definition.gd" id="9_045yn"]
+
+[sub_resource type="Resource" id="Resource_3xu87"]
+script = ExtResource("1_j1fd8")
+materials = 80.0
+fuel = 20.0
+
+[sub_resource type="Resource" id="Resource_2u0gi"]
+script = ExtResource("2_7jqf3")
+stat = &"storage_bonus"
+label = "Armazém extra por recurso"
+per_level = 400.0
+
+[sub_resource type="Resource" id="Resource_7oboe"]
+script = ExtResource("2_7jqf3")
+stat = &"rationing"
+label = "Redução do consumo da população"
+per_level = 0.05
+format = 1
+
+[sub_resource type="Resource" id="Resource_cobfb"]
+script = ExtResource("1_j1fd8")
+fuel = 1.0
+
+[resource]
+script = ExtResource("9_045yn")
+id = &"logistics"
+display_name = "Centro logístico"
+description = "Armazena e distribui os recursos. Aumenta o armazém e raciona o consumo da população."
+base_cost = SubResource("Resource_3xu87")
+upkeep_per_level = SubResource("Resource_cobfb")
+effects = Array[ExtResource("2_7jqf3")]([SubResource("Resource_2u0gi"), SubResource("Resource_7oboe")])
+level_textures = Array[Texture2D]([ExtResource("3_tehxj"), ExtResource("4_vojy2"), ExtResource("5_insmq"), ExtResource("6_sp0x8"), ExtResource("7_s06m1"), ExtResource("8_17ef6")])

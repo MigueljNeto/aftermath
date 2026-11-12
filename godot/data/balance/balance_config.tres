@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BalanceConfig" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="1_1hl6w"]
+[ext_resource type="Script" path="res://src/definitions/balance_config.gd" id="2_nemdf"]
+
+[sub_resource type="Resource" id="Resource_v12ek"]
+script = ExtResource("1_1hl6w")
+food = 0.025
+medicine = 0.005
+
+[sub_resource type="Resource" id="Resource_k6top"]
+script = ExtResource("1_1hl6w")
+food = 10.0
+materials = 5.0
+ammo = 5.0
+
+[sub_resource type="Resource" id="Resource_h4lnd"]
+script = ExtResource("1_1hl6w")
+food = 0.15
+ammo = 0.05
+
+[resource]
+script = ExtResource("2_nemdf")
+civilian_upkeep = SubResource("Resource_v12ek")
+soldier_upkeep = SubResource("Resource_h4lnd")
+recruit_cost = SubResource("Resource_k6top")

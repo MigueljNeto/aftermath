@@ -1,0 +1,67 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scenes/main/game_session.gd" id="2_session"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud/time_panel.tscn" id="3_time"]
+[ext_resource type="PackedScene" path="res://scenes/base/base_screen.tscn" id="4_base"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud/resource_bar.tscn" id="5_resources"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panels/facility_panel.tscn" id="6_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud/event_feed.tscn" id="7_feed"]
+[ext_resource type="PackedScene" path="res://scenes/world_map/world_map_screen.tscn" id="8_map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/panels/world_panel.tscn" id="9_world_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud/screen_tabs.tscn" id="10_tabs"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/report_dialog.tscn" id="11_report"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/expedition_planner.tscn" id="12_planner"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/decision_dialog.tscn" id="13_decision"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="GameSession" type="Node" parent="."]
+script = ExtResource("2_session")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Fill" type="ColorRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.09, 0.1, 0.11, 1)
+
+[node name="BaseScreen" parent="." instance=ExtResource("4_base")]
+
+[node name="WorldMapScreen" parent="." instance=ExtResource("8_map")]
+visible = false
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="ResourceBar" parent="HUD" instance=ExtResource("5_resources")]
+unique_name_in_owner = true
+
+[node name="ScreenTabs" parent="HUD" instance=ExtResource("10_tabs")]
+unique_name_in_owner = true
+
+[node name="TimePanel" parent="HUD" instance=ExtResource("3_time")]
+unique_name_in_owner = true
+
+[node name="FacilityPanel" parent="HUD" instance=ExtResource("6_panel")]
+unique_name_in_owner = true
+
+[node name="WorldPanel" parent="HUD" instance=ExtResource("9_world_panel")]
+unique_name_in_owner = true
+
+[node name="EventFeed" parent="HUD" instance=ExtResource("7_feed")]
+unique_name_in_owner = true
+
+[node name="ReportDialog" parent="HUD" instance=ExtResource("11_report")]
+unique_name_in_owner = true
+
+[node name="ExpeditionPlanner" parent="HUD" instance=ExtResource("12_planner")]
+unique_name_in_owner = true
+
+[node name="DecisionDialog" parent="HUD" instance=ExtResource("13_decision")]
+unique_name_in_owner = true

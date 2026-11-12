@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_bkwxf"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_hctlp"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/delay_effect.gd" id="3_f784a"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/collect_effect.gd" id="4_v1u8m"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="5_bt2hn"]
+
+[sub_resource type="Resource" id="Resource_daudu"]
+script = ExtResource("3_f784a")
+hours = 6
+
+[sub_resource type="Resource" id="Resource_k40ai"]
+script = ExtResource("4_v1u8m")
+
+[sub_resource type="Resource" id="Resource_s5eq8"]
+script = ExtResource("1_bkwxf")
+label = "Bombear à mão (+6 h)"
+settles_collection = true
+effects = Array[ExtResource("2_hctlp")]([SubResource("Resource_daudu"), SubResource("Resource_k40ai")])
+
+[sub_resource type="Resource" id="Resource_lf5h8"]
+script = ExtResource("4_v1u8m")
+fraction = 0.5
+
+[sub_resource type="Resource" id="Resource_n04ww"]
+script = ExtResource("1_bkwxf")
+label = "Só os galões à vista"
+settles_collection = true
+effects = Array[ExtResource("2_hctlp")]([SubResource("Resource_lf5h8")])
+
+[resource]
+script = ExtResource("5_bt2hn")
+id = &"l4_fuel_station"
+title = "Tanques subterrâneos"
+text = "As bombas estão secas, mas os tanques enterrados ainda têm combustível."
+trigger = 1
+location_type = &"fuel_station"
+options = Array[ExtResource("1_bkwxf")]([SubResource("Resource_s5eq8"), SubResource("Resource_n04ww")])

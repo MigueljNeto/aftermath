@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_l3x2g"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_teu3c"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/delay_effect.gd" id="3_ccgrt"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/collect_effect.gd" id="4_b4sl0"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/clue_effect.gd" id="5_rvirl"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/combat_infected_effect.gd" id="6_evl55"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="7_aujn3"]
+
+[sub_resource type="Resource" id="Resource_37vex"]
+script = ExtResource("3_ccgrt")
+hours = 6
+
+[sub_resource type="Resource" id="Resource_e64ni"]
+script = ExtResource("4_b4sl0")
+
+[sub_resource type="Resource" id="Resource_x4qij"]
+script = ExtResource("5_rvirl")
+
+[sub_resource type="Resource" id="Resource_6tn6q"]
+script = ExtResource("6_evl55")
+multiplier = 2.0
+
+[sub_resource type="Resource" id="Resource_qvr38"]
+script = ExtResource("1_l3x2g")
+label = "Investigar o hospital"
+settles_collection = true
+effects = Array[ExtResource("2_teu3c")]([SubResource("Resource_37vex"), SubResource("Resource_e64ni"), SubResource("Resource_x4qij"), SubResource("Resource_6tn6q")])
+
+[sub_resource type="Resource" id="Resource_0o4bc"]
+script = ExtResource("3_ccgrt")
+
+[sub_resource type="Resource" id="Resource_t8hvv"]
+script = ExtResource("4_b4sl0")
+fraction = 0.25
+only_resource = &"medicine"
+
+[sub_resource type="Resource" id="Resource_cm0lf"]
+script = ExtResource("1_l3x2g")
+label = "Recolher só os medicamentos visíveis"
+settles_collection = true
+effects = Array[ExtResource("2_teu3c")]([SubResource("Resource_0o4bc"), SubResource("Resource_t8hvv")])
+
+[sub_resource type="Resource" id="Resource_b5ar8"]
+script = ExtResource("1_l3x2g")
+label = "Evitar o local e continuar a missão"
+settles_collection = true
+
+[resource]
+script = ExtResource("7_aujn3")
+id = &"l1_hospital"
+title = "Hospital abandonado"
+text = "Corredores escuros e o som de algo se movendo lá dentro."
+trigger = 1
+location_type = &"abandoned_hospital"
+options = Array[ExtResource("1_l3x2g")]([SubResource("Resource_qvr38"), SubResource("Resource_cm0lf"), SubResource("Resource_b5ar8")])

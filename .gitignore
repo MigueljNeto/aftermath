@@ -1,2 +1,3 @@
-bin/
-*.png
+# Binário e screenshots do projeto Go (só na raiz)
+/bin/
+/*.png

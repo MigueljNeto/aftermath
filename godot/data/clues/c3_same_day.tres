@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ClueDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/clue_definition.gd" id="1_x723d"]
+
+[resource]
+script = ExtResource("1_x723d")
+id = &"c3_same_day"
+text = "Relatórios de diferentes bairros descrevem os mesmos sintomas no mesmo dia."

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_nc8ru"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_jl2ru"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/recall_effect.gd" id="3_flret"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="4_qii6i"]
+
+[sub_resource type="Resource" id="Resource_l1cwa"]
+script = ExtResource("3_flret")
+
+[sub_resource type="Resource" id="Resource_l5s7f"]
+script = ExtResource("1_nc8ru")
+label = "Recuar"
+effects = Array[ExtResource("2_jl2ru")]([SubResource("Resource_l1cwa")])
+
+[sub_resource type="Resource" id="Resource_88epx"]
+script = ExtResource("1_nc8ru")
+label = "Continuar"
+
+[resource]
+script = ExtResource("4_qii6i")
+id = &"s3_half_lost"
+title = "Metade do grupo perdida"
+text = "A expedição já perdeu metade dos soldados."
+trigger = 2
+situation = &"half_lost"
+options = Array[ExtResource("1_nc8ru")]([SubResource("Resource_l5s7f"), SubResource("Resource_88epx")])

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="FacilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="1_or3op"]
+[ext_resource type="Script" path="res://src/definitions/facility_effect.gd" id="2_pp3qu"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/workshop_0.png" id="3_75g3j"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/workshop_1.png" id="4_6h0j5"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/workshop_2.png" id="5_uh0l4"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/workshop_3.png" id="6_4ogin"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/workshop_4.png" id="7_0d0yi"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/workshop_5.png" id="8_gg7jw"]
+[ext_resource type="Script" path="res://src/definitions/facility_definition.gd" id="9_a3gfv"]
+
+[sub_resource type="Resource" id="Resource_es61b"]
+script = ExtResource("1_or3op")
+materials = 60.0
+fuel = 20.0
+
+[sub_resource type="Resource" id="Resource_0exye"]
+script = ExtResource("2_pp3qu")
+stat = &"equip_per_day"
+label = "Soldados equipados por dia"
+per_level = 3.0
+
+[sub_resource type="Resource" id="Resource_gdr10"]
+script = ExtResource("1_or3op")
+fuel = 1.0
+
+[resource]
+script = ExtResource("9_a3gfv")
+id = &"workshop"
+display_name = "Oficina"
+description = "Fabrica e distribui equipamento aos soldados da base. Tropas equipadas lutam melhor."
+base_cost = SubResource("Resource_es61b")
+upkeep_per_level = SubResource("Resource_gdr10")
+effects = Array[ExtResource("2_pp3qu")]([SubResource("Resource_0exye")])
+level_textures = Array[Texture2D]([ExtResource("3_75g3j"), ExtResource("4_6h0j5"), ExtResource("5_uh0l4"), ExtResource("6_4ogin"), ExtResource("7_0d0yi"), ExtResource("8_gg7jw")])

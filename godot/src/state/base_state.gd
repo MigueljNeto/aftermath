@@ -1,0 +1,127 @@
+class_name BaseState
+extends RefCounted
+## Estado da base do jogador (domínio Base). Equivale ao DistrictState da base
+## no Go + estoque do jogador + unidades do jogador.
+
+var stock: ResourceBag = ResourceBag.new()
+## Sobreviventes civis (agregados).
+var population: int = 0
+## Instalações fixas da base, na ordem do cenário.
+var facilities: Array[FacilityState] = []
+var soldiers: Array[SoldierState] = []
+var recruit_queue: Array[RecruitOrder] = []
+var next_soldier_id: int = 1
+## Horas seguidas sem comida. Go: famineHours.
+var famine_hours: int = 0
+## Horas desde a última chegada de sobrevivente. Go: refugeeHours.
+var refugee_hours: int = 0
+## Treinamento suspenso por falta de munição. Go: trainingStop.
+var training_halted: bool = false
+
+
+static func from_scenario(scenario: ScenarioDefinition) -> BaseState:
+	var b := BaseState.new()
+	b.stock = scenario.start_stock.to_bag()
+	b.population = scenario.population
+	for id: StringName in scenario.facility_levels:
+		b.facilities.append(FacilityState.make(id, scenario.facility_levels[id]))
+	for _i: int in scenario.soldiers:
+		b.add_soldier(scenario.soldier_training, scenario.soldier_equipment)
+	return b
+
+
+## Instalação pelo ID; null se a base não a tiver.
+func facility(id: StringName) -> FacilityState:
+	for f: FacilityState in facilities:
+		if f.id == id:
+			return f
+	return null
+
+
+## Nível pronto da instalação (0 se não existe ou está inoperante).
+func facility_level(id: StringName) -> int:
+	var f: FacilityState = facility(id)
+	return f.level if f != null else 0
+
+
+func add_soldier(training: float, equipment: float) -> SoldierState:
+	var s := SoldierState.make(next_soldier_id, training, equipment)
+	next_soldier_id += 1
+	soldiers.append(s)
+	return s
+
+
+func queued_soldiers() -> int:
+	var n: int = 0
+	for o: RecruitOrder in recruit_queue:
+		n += o.soldiers
+	return n
+
+
+func to_dict() -> Dictionary:
+	var facility_list: Array[Dictionary] = []
+	for f: FacilityState in facilities:
+		facility_list.append(f.to_dict())
+	var soldier_list: Array[Dictionary] = []
+	for s: SoldierState in soldiers:
+		soldier_list.append(s.to_dict())
+	var queue_list: Array[Dictionary] = []
+	for o: RecruitOrder in recruit_queue:
+		queue_list.append(o.to_dict())
+	return {
+		"stock": stock.to_dict(),
+		"population": population,
+		"facilities": facility_list,
+		"soldiers": soldier_list,
+		"recruit_queue": queue_list,
+		"next_soldier_id": next_soldier_id,
+		"famine_hours": famine_hours,
+		"refugee_hours": refugee_hours,
+		"training_halted": training_halted,
+	}
+
+
+static func from_dict(d: Dictionary) -> BaseState:
+	var stock_value: Variant = d.get("stock")
+	var facility_items: Variant = StateIO.dict_list(d.get("facilities"))
+	var soldier_items: Variant = StateIO.dict_list(d.get("soldiers"))
+	var queue_items: Variant = StateIO.dict_list(d.get("recruit_queue"))
+	var halted_value: Variant = d.get("training_halted")
+	if not stock_value is Dictionary or facility_items == null or soldier_items == null \
+			or queue_items == null or not halted_value is bool:
+		push_error("BaseState: dados inválidos")
+		return null
+	for key: String in ["population", "next_soldier_id", "famine_hours", "refugee_hours"]:
+		if not StateIO.is_whole(d.get(key)):
+			push_error("BaseState: %s inválido" % key)
+			return null
+	var stock_dict: Dictionary = stock_value
+	var b := BaseState.new()
+	var bag: ResourceBag = ResourceBag.from_dict(stock_dict)
+	if bag == null:
+		return null
+	b.stock = bag
+	b.population = StateIO.to_int(d.get("population"))
+	b.next_soldier_id = StateIO.to_int(d.get("next_soldier_id"))
+	b.famine_hours = StateIO.to_int(d.get("famine_hours"))
+	b.refugee_hours = StateIO.to_int(d.get("refugee_hours"))
+	b.training_halted = halted_value
+	var facility_dicts: Array[Dictionary] = facility_items
+	for item: Dictionary in facility_dicts:
+		var f: FacilityState = FacilityState.from_dict(item)
+		if f == null:
+			return null
+		b.facilities.append(f)
+	var soldier_dicts: Array[Dictionary] = soldier_items
+	for item: Dictionary in soldier_dicts:
+		var s: SoldierState = SoldierState.from_dict(item)
+		if s == null:
+			return null
+		b.soldiers.append(s)
+	var queue_dicts: Array[Dictionary] = queue_items
+	for item: Dictionary in queue_dicts:
+		var o: RecruitOrder = RecruitOrder.from_dict(item)
+		if o == null:
+			return null
+		b.recruit_queue.append(o)
+	return b

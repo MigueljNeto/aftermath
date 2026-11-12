@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_esh0g"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_y0ags"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/survivors_effect.gd" id="3_k62jr"]
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="4_j3rqp"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/supplies_change_effect.gd" id="5_6dtn2"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="6_fc2vl"]
+
+[sub_resource type="Resource" id="Resource_tllwm"]
+script = ExtResource("3_k62jr")
+
+[sub_resource type="Resource" id="Resource_lk7x1"]
+script = ExtResource("1_esh0g")
+label = "Levar junto"
+effects = Array[ExtResource("2_y0ags")]([SubResource("Resource_tllwm")])
+
+[sub_resource type="Resource" id="Resource_gfhk6"]
+script = ExtResource("4_j3rqp")
+food = -5.0
+
+[sub_resource type="Resource" id="Resource_6svkf"]
+script = ExtResource("5_6dtn2")
+amounts = SubResource("Resource_gfhk6")
+
+[sub_resource type="Resource" id="Resource_4k2vg"]
+script = ExtResource("4_j3rqp")
+food = 5.0
+
+[sub_resource type="Resource" id="Resource_17hrm"]
+script = ExtResource("1_esh0g")
+label = "Dar comida"
+requires_supplies = SubResource("Resource_4k2vg")
+effects = Array[ExtResource("2_y0ags")]([SubResource("Resource_6svkf")])
+
+[sub_resource type="Resource" id="Resource_y2wih"]
+script = ExtResource("1_esh0g")
+label = "Seguir"
+
+[resource]
+script = ExtResource("6_fc2vl")
+id = &"v4_roadside_survivor"
+title = "Sobrevivente na estrada"
+text = "Uma pessoa sozinha acena pedindo ajuda."
+options = Array[ExtResource("1_esh0g")]([SubResource("Resource_lk7x1"), SubResource("Resource_17hrm"), SubResource("Resource_y2wih")])

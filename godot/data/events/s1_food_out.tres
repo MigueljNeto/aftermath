@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_hr270"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_7d11l"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/recall_effect.gd" id="3_vp6af"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="4_1mt4a"]
+
+[sub_resource type="Resource" id="Resource_o853a"]
+script = ExtResource("3_vp6af")
+
+[sub_resource type="Resource" id="Resource_0otsx"]
+script = ExtResource("1_hr270")
+label = "Voltar agora"
+effects = Array[ExtResource("2_7d11l")]([SubResource("Resource_o853a")])
+
+[sub_resource type="Resource" id="Resource_owpv7"]
+script = ExtResource("1_hr270")
+label = "Continuar"
+
+[resource]
+script = ExtResource("4_1mt4a")
+id = &"s1_food_out"
+title = "A comida acabou"
+text = "Os alimentos levados acabaram."
+trigger = 2
+situation = &"food_out"
+options = Array[ExtResource("1_hr270")]([SubResource("Resource_0otsx"), SubResource("Resource_owpv7")])

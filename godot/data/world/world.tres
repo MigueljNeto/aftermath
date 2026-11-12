@@ -1,0 +1,333 @@
+[gd_resource type="Resource" script_class="WorldDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/location_type_definition.gd" id="1_frlyw"]
+[ext_resource type="Script" path="res://src/definitions/location_definition.gd" id="2_vkgyo"]
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="3_dhabg"]
+[ext_resource type="Script" path="res://src/definitions/region_definition.gd" id="4_wvnrk"]
+[ext_resource type="Script" path="res://src/definitions/route_definition.gd" id="5_gurda"]
+[ext_resource type="Script" path="res://src/definitions/world_definition.gd" id="6_oqts1"]
+
+[sub_resource type="Resource" id="Resource_rltb8"]
+script = ExtResource("1_frlyw")
+id = &"military_base"
+display_name = "Base militar"
+description = "Instalação militar fortificada."
+lootable = false
+marker_color = Color(0.35, 0.55, 0.95, 1)
+marker_symbol = "B"
+
+[sub_resource type="Resource" id="Resource_a6eyq"]
+script = ExtResource("1_frlyw")
+id = &"fuel_station"
+display_name = "Posto de combustível"
+description = "Tanques e bombas abandonados. Combustível."
+marker_color = Color(0.95, 0.6, 0.2, 1)
+marker_symbol = "C"
+
+[sub_resource type="Resource" id="Resource_v8iki"]
+script = ExtResource("1_frlyw")
+id = &"industrial_district"
+display_name = "Distrito industrial"
+description = "Fábricas e galpões. Materiais e combustível."
+marker_color = Color(0.62, 0.62, 0.66, 1)
+marker_symbol = "I"
+
+[sub_resource type="Resource" id="Resource_o3ian"]
+script = ExtResource("1_frlyw")
+id = &"supermarket"
+display_name = "Supermercado"
+description = "Prateleiras saqueadas pela metade. Alimentos."
+marker_color = Color(0.45, 0.8, 0.4, 1)
+marker_symbol = "S"
+
+[sub_resource type="Resource" id="Resource_dw210"]
+script = ExtResource("1_frlyw")
+id = &"abandoned_hospital"
+display_name = "Hospital abandonado"
+description = "Medicamentos, e talvez respostas sobre a infecção."
+marker_color = Color(0.95, 0.95, 0.95, 1)
+marker_symbol = "H"
+
+[sub_resource type="Resource" id="Resource_46x2e"]
+script = ExtResource("1_frlyw")
+id = &"research_facility"
+display_name = "Instalação de pesquisa"
+description = "Laboratórios trancados. Medicamentos e registros."
+marker_color = Color(0.7, 0.5, 0.9, 1)
+marker_symbol = "P"
+
+[sub_resource type="Resource" id="Resource_ymtfj"]
+script = ExtResource("1_frlyw")
+id = &"survivor_camp"
+display_name = "Acampamento de sobreviventes"
+description = "Pessoas resistindo por conta própria."
+marker_color = Color(0.8, 0.65, 0.45, 1)
+marker_symbol = "A"
+
+[sub_resource type="Resource" id="Resource_2q2sy"]
+script = ExtResource("1_frlyw")
+id = &"rebel_stronghold"
+display_name = "Reduto rebelde"
+description = "Território dos rebeldes. Hostil ao governo."
+lootable = false
+marker_color = Color(0.9, 0.3, 0.3, 1)
+marker_symbol = "R"
+
+[sub_resource type="Resource" id="Resource_fh4vx"]
+script = ExtResource("3_dhabg")
+
+[sub_resource type="Resource" id="Resource_x4px8"]
+script = ExtResource("2_vkgyo")
+id = &"forward_post"
+display_name = "Posto Avançado"
+region_id = &"military"
+type_id = &"military_base"
+position = Vector2i(20, 69)
+stock = SubResource("Resource_fh4vx")
+
+[sub_resource type="Resource" id="Resource_q0gir"]
+script = ExtResource("3_dhabg")
+fuel = 240.0
+
+[sub_resource type="Resource" id="Resource_44nax"]
+script = ExtResource("2_vkgyo")
+id = &"avenue_fuel_station"
+display_name = "Posto de combustível da avenida"
+region_id = &"military"
+type_id = &"fuel_station"
+position = Vector2i(30, 55)
+stock = SubResource("Resource_q0gir")
+
+[sub_resource type="Resource" id="Resource_cpsrl"]
+script = ExtResource("3_dhabg")
+food = 20.0
+materials = 200.0
+fuel = 140.0
+ammo = 40.0
+
+[sub_resource type="Resource" id="Resource_y42bh"]
+script = ExtResource("2_vkgyo")
+id = &"factory_complex"
+display_name = "Complexo fabril"
+region_id = &"industrial"
+type_id = &"industrial_district"
+position = Vector2i(21, 23)
+stock = SubResource("Resource_cpsrl")
+
+[sub_resource type="Resource" id="Resource_cpf88"]
+script = ExtResource("3_dhabg")
+food = 120.0
+materials = 120.0
+fuel = 60.0
+medicine = 60.0
+ammo = 20.0
+
+[sub_resource type="Resource" id="Resource_41xwe"]
+script = ExtResource("2_vkgyo")
+id = &"central_supermarket"
+display_name = "Supermercado central"
+region_id = &"commercial"
+type_id = &"supermarket"
+position = Vector2i(65, 23)
+stock = SubResource("Resource_cpf88")
+
+[sub_resource type="Resource" id="Resource_4ho4x"]
+script = ExtResource("3_dhabg")
+food = 20.0
+materials = 40.0
+fuel = 20.0
+medicine = 140.0
+
+[sub_resource type="Resource" id="Resource_kjpxg"]
+script = ExtResource("2_vkgyo")
+id = &"central_hospital"
+display_name = "Hospital central"
+region_id = &"hospital"
+type_id = &"abandoned_hospital"
+position = Vector2i(62, 68)
+stock = SubResource("Resource_4ho4x")
+
+[sub_resource type="Resource" id="Resource_3wr0u"]
+script = ExtResource("3_dhabg")
+medicine = 60.0
+
+[sub_resource type="Resource" id="Resource_6r7eh"]
+script = ExtResource("2_vkgyo")
+id = &"research_facility"
+display_name = "Instalação de pesquisa"
+region_id = &"hospital"
+type_id = &"research_facility"
+position = Vector2i(72, 80)
+stock = SubResource("Resource_3wr0u")
+
+[sub_resource type="Resource" id="Resource_usn4k"]
+script = ExtResource("3_dhabg")
+food = 120.0
+medicine = 20.0
+
+[sub_resource type="Resource" id="Resource_5aokg"]
+script = ExtResource("2_vkgyo")
+id = &"neighborhood_supermarket"
+display_name = "Supermercado do bairro"
+region_id = &"residential"
+type_id = &"supermarket"
+position = Vector2i(100, 35)
+stock = SubResource("Resource_usn4k")
+
+[sub_resource type="Resource" id="Resource_jhiag"]
+script = ExtResource("3_dhabg")
+food = 40.0
+materials = 60.0
+fuel = 20.0
+medicine = 20.0
+
+[sub_resource type="Resource" id="Resource_fkuv8"]
+script = ExtResource("2_vkgyo")
+id = &"survivor_camp"
+display_name = "Acampamento de sobreviventes"
+region_id = &"residential"
+type_id = &"survivor_camp"
+position = Vector2i(108, 23)
+stock = SubResource("Resource_jhiag")
+
+[sub_resource type="Resource" id="Resource_okvgt"]
+script = ExtResource("3_dhabg")
+food = 140.0
+materials = 100.0
+fuel = 40.0
+medicine = 20.0
+ammo = 40.0
+
+[sub_resource type="Resource" id="Resource_e1ya0"]
+script = ExtResource("2_vkgyo")
+id = &"rebel_stronghold"
+display_name = "Reduto Rebelde"
+region_id = &"outskirts"
+type_id = &"rebel_stronghold"
+position = Vector2i(108, 73)
+stock = SubResource("Resource_okvgt")
+
+[sub_resource type="Resource" id="Resource_ntbmj"]
+script = ExtResource("4_wvnrk")
+id = &"industrial"
+display_name = "Distrito Industrial"
+bounds = Rect2i(0, 0, 42, 47)
+neighbors = Array[StringName]([&"commercial", &"military"])
+infection = 0.31
+infected = 2433
+survivors = 260
+
+[sub_resource type="Resource" id="Resource_7gr3i"]
+script = ExtResource("4_wvnrk")
+id = &"commercial"
+display_name = "Centro Comercial"
+bounds = Rect2i(45, 0, 40, 47)
+neighbors = Array[StringName]([&"industrial", &"residential", &"hospital"])
+infection = 0.68
+infected = 5108
+survivors = 120
+
+[sub_resource type="Resource" id="Resource_d8fvn"]
+script = ExtResource("4_wvnrk")
+id = &"residential"
+display_name = "Jardim Residencial"
+bounds = Rect2i(88, 0, 40, 47)
+neighbors = Array[StringName]([&"commercial", &"outskirts"])
+infection = 0.39
+infected = 2959
+survivors = 900
+
+[sub_resource type="Resource" id="Resource_2tiba"]
+script = ExtResource("4_wvnrk")
+id = &"military"
+display_name = "Base Militar"
+bounds = Rect2i(0, 50, 42, 46)
+neighbors = Array[StringName]([&"industrial", &"hospital"])
+infection = 0.16
+infected = 1252
+controller = 1
+
+[sub_resource type="Resource" id="Resource_uwger"]
+script = ExtResource("4_wvnrk")
+id = &"hospital"
+display_name = "Complexo Hospitalar"
+bounds = Rect2i(45, 50, 40, 46)
+neighbors = Array[StringName]([&"commercial", &"military", &"outskirts"])
+infection = 0.9
+infected = 6604
+survivors = 60
+
+[sub_resource type="Resource" id="Resource_kehf1"]
+script = ExtResource("4_wvnrk")
+id = &"outskirts"
+display_name = "Periferia Sul"
+bounds = Rect2i(88, 50, 40, 46)
+neighbors = Array[StringName]([&"residential", &"hospital"])
+infection = 0.19
+infected = 1387
+survivors = 640
+controller = 2
+faction_soldiers = 40
+
+[sub_resource type="Resource" id="Resource_k23h8"]
+script = ExtResource("5_gurda")
+from_id = &"forward_post"
+to_id = &"avenue_fuel_station"
+
+[sub_resource type="Resource" id="Resource_bkex4"]
+script = ExtResource("5_gurda")
+from_id = &"forward_post"
+to_id = &"factory_complex"
+
+[sub_resource type="Resource" id="Resource_d25mv"]
+script = ExtResource("5_gurda")
+from_id = &"forward_post"
+to_id = &"central_hospital"
+
+[sub_resource type="Resource" id="Resource_kjgbr"]
+script = ExtResource("5_gurda")
+from_id = &"avenue_fuel_station"
+to_id = &"factory_complex"
+
+[sub_resource type="Resource" id="Resource_3bd0y"]
+script = ExtResource("5_gurda")
+from_id = &"central_hospital"
+to_id = &"research_facility"
+
+[sub_resource type="Resource" id="Resource_pdh3m"]
+script = ExtResource("5_gurda")
+from_id = &"factory_complex"
+to_id = &"central_supermarket"
+
+[sub_resource type="Resource" id="Resource_anqxe"]
+script = ExtResource("5_gurda")
+from_id = &"central_hospital"
+to_id = &"central_supermarket"
+
+[sub_resource type="Resource" id="Resource_l2f4v"]
+script = ExtResource("5_gurda")
+from_id = &"central_supermarket"
+to_id = &"neighborhood_supermarket"
+
+[sub_resource type="Resource" id="Resource_abcbx"]
+script = ExtResource("5_gurda")
+from_id = &"neighborhood_supermarket"
+to_id = &"survivor_camp"
+
+[sub_resource type="Resource" id="Resource_usqgh"]
+script = ExtResource("5_gurda")
+from_id = &"survivor_camp"
+to_id = &"rebel_stronghold"
+
+[sub_resource type="Resource" id="Resource_wigi4"]
+script = ExtResource("5_gurda")
+from_id = &"research_facility"
+to_id = &"rebel_stronghold"
+
+[resource]
+script = ExtResource("6_oqts1")
+home_location = &"forward_post"
+regions = Array[ExtResource("4_wvnrk")]([SubResource("Resource_ntbmj"), SubResource("Resource_7gr3i"), SubResource("Resource_d8fvn"), SubResource("Resource_2tiba"), SubResource("Resource_uwger"), SubResource("Resource_kehf1")])
+location_types = Array[ExtResource("1_frlyw")]([SubResource("Resource_rltb8"), SubResource("Resource_a6eyq"), SubResource("Resource_v8iki"), SubResource("Resource_o3ian"), SubResource("Resource_dw210"), SubResource("Resource_46x2e"), SubResource("Resource_ymtfj"), SubResource("Resource_2q2sy")])
+locations = Array[ExtResource("2_vkgyo")]([SubResource("Resource_x4px8"), SubResource("Resource_44nax"), SubResource("Resource_y42bh"), SubResource("Resource_41xwe"), SubResource("Resource_kjpxg"), SubResource("Resource_6r7eh"), SubResource("Resource_5aokg"), SubResource("Resource_fkuv8"), SubResource("Resource_e1ya0")])
+routes = Array[ExtResource("5_gurda")]([SubResource("Resource_k23h8"), SubResource("Resource_bkex4"), SubResource("Resource_d25mv"), SubResource("Resource_kjgbr"), SubResource("Resource_3bd0y"), SubResource("Resource_pdh3m"), SubResource("Resource_anqxe"), SubResource("Resource_l2f4v"), SubResource("Resource_abcbx"), SubResource("Resource_usqgh"), SubResource("Resource_wigi4")])

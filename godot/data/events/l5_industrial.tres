@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EventDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/events/event_option.gd" id="1_d7xkr"]
+[ext_resource type="Script" path="res://src/definitions/events/event_effect.gd" id="2_knjgs"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/delay_effect.gd" id="3_2amtp"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/collect_effect.gd" id="4_omx5f"]
+[ext_resource type="Script" path="res://src/definitions/events/effects/combat_infected_effect.gd" id="5_lum0j"]
+[ext_resource type="Script" path="res://src/definitions/events/event_definition.gd" id="6_vb7d3"]
+
+[sub_resource type="Resource" id="Resource_x71ou"]
+script = ExtResource("3_2amtp")
+hours = 6
+
+[sub_resource type="Resource" id="Resource_2lsxf"]
+script = ExtResource("4_omx5f")
+
+[sub_resource type="Resource" id="Resource_f6hlo"]
+script = ExtResource("5_lum0j")
+
+[sub_resource type="Resource" id="Resource_5ysww"]
+script = ExtResource("1_d7xkr")
+label = "Desmontar peças (+6 h)"
+settles_collection = true
+effects = Array[ExtResource("2_knjgs")]([SubResource("Resource_x71ou"), SubResource("Resource_2lsxf"), SubResource("Resource_f6hlo")])
+
+[sub_resource type="Resource" id="Resource_qcu6a"]
+script = ExtResource("4_omx5f")
+fraction = 0.5
+
+[sub_resource type="Resource" id="Resource_locu4"]
+script = ExtResource("1_d7xkr")
+label = "Pegar o que está solto"
+settles_collection = true
+effects = Array[ExtResource("2_knjgs")]([SubResource("Resource_qcu6a")])
+
+[resource]
+script = ExtResource("6_vb7d3")
+id = &"l5_industrial"
+title = "Galpão com maquinário"
+text = "Máquinas paradas e peças espalhadas por toda parte."
+trigger = 1
+location_type = &"industrial_district"
+options = Array[ExtResource("1_d7xkr")]([SubResource("Resource_5ysww"), SubResource("Resource_locu4")])
