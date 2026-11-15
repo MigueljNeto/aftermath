@@ -88,7 +88,7 @@ static func losses(value: float, group: int) -> String:
 static func losses_color(value: float) -> Color:
 	if value < 0.05:
 		return Fmt.COLOR_GOOD
-	return Color(0.95, 0.8, 0.4) if value < 1.0 else Fmt.COLOR_BAD
+	return Palette.WARN if value < 1.0 else Fmt.COLOR_BAD
 
 
 ## Resumo do relatório de uma expedição encerrada (linhas para o jogador).

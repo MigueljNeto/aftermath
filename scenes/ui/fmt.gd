@@ -2,9 +2,9 @@ class_name Fmt
 extends RefCounted
 ## Formatação de números para a interface (vírgula decimal, como no Go: ui/theme.go).
 
-const COLOR_GOOD := Color(0.55, 0.85, 0.55)
-const COLOR_BAD := Color(0.95, 0.45, 0.4)
-const COLOR_MUTED := Color(0.7, 0.7, 0.72)
+const COLOR_GOOD := Palette.GOOD
+const COLOR_BAD := Palette.BAD
+const COLOR_MUTED := Palette.MUTED
 
 
 ## Quantidade em estoque: parte inteira (o jogador nunca vê "120,9" de comida).

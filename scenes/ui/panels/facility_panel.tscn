@@ -8,7 +8,7 @@ anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -388.0
-offset_top = 64.0
+offset_top = 80.0
 offset_right = -8.0
 offset_bottom = -8.0
 grow_horizontal = 0
@@ -32,7 +32,8 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"TitleLabel"
+uppercase = true
 text = "Instalação"
 
 [node name="CloseButton" type="Button" parent="Margin/Content/Header"]
@@ -44,14 +45,13 @@ text = "Fechar"
 [node name="LevelLabel" type="Label" parent="Margin/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_type_variation = &"AccentLabel"
 
 [node name="Description" type="Label" parent="Margin/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.75, 0.78, 1)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
 [node name="BuildBox" type="VBoxContainer" parent="Margin/Content"]
@@ -81,7 +81,7 @@ layout_mode = 2
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.45, 0.4, 1)
+theme_type_variation = &"BadLabel"
 
 [node name="RecruitBox" type="VBoxContainer" parent="Margin/Content"]
 unique_name_in_owner = true
@@ -98,8 +98,7 @@ text = "Recrutar"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.45, 0.4, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"BadLabel"
 autowrap_mode = 3
 
 [node name="Spacer" type="Control" parent="Margin/Content"]
@@ -114,6 +113,7 @@ theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
 
 [node name="UpgradeButton" type="Button" parent="Margin/Content"]
+theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -123,6 +123,5 @@ text = "Melhorar"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.45, 0.4, 1)
-theme_override_font_sizes/font_size = 12
+theme_type_variation = &"BadLabel"
 autowrap_mode = 3

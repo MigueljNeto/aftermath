@@ -62,6 +62,7 @@ func _ready() -> void:
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	_send = Button.new()
 	_send.text = "Enviar expedição"
+	_send.theme_type_variation = &"PrimaryButton"
 	_send.focus_mode = Control.FOCUS_NONE
 	_send.pressed.connect(func() -> void: send())
 	footer.add_child(_send)

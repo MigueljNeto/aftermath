@@ -88,6 +88,12 @@ tools/          scripts de linha de comando
 addons/         gdUnit4 (testes) e YATI (importador do Tiled), versões fixadas
 ```
 
+## Tema da interface
+
+- Cores em `scenes/ui/theme/palette.gd`; estilos em `scenes/ui/theme/ui_theme.gd` (ADR-035).
+- Depois de mudar qualquer um dos dois, gere o tema do projeto:
+  `godot --headless --path . -s res://tools/build_theme.gd` (o teste `test_ui_theme` avisa se esquecer).
+
 ## Arte e mapa da base
 
 - `tools/pixel_art.py` gera a pixel art (determinística, requer Pillow):

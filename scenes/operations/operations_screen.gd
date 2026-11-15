@@ -10,7 +10,7 @@ signal map_requested(expedition_id: int)
 
 enum Tab { EXPEDITIONS, SOLDIERS, REPORTS, LOG, RESOURCES }
 
-const TOP: float = 64.0
+const TOP: float = 80.0
 const MARGIN: float = 8.0
 
 var _session: GameSession

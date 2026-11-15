@@ -25,6 +25,7 @@ var _screen: StringName = ScreenTabs.BASE
 
 func _ready() -> void:
 	get_window().min_size = MIN_WINDOW_SIZE
+	($Background/Fill as ColorRect).color = Palette.BG_DEEP
 	var options := CommandLineOptions.parse(OS.get_cmdline_user_args())
 	_session.start_new_game(GameData.load_default(), options.seed_value)
 	_base_screen.setup(_session)

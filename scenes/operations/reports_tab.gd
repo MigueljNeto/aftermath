@@ -87,6 +87,6 @@ func _show_detail() -> void:
 		return
 	var lost: bool = e.phase == ExpeditionState.Phase.LOST
 	_title.text = "%s %s" % [ExpeditionText.title(e), "perdida" if lost else "voltou"]
-	_title.add_theme_color_override("font_color", Fmt.COLOR_BAD if lost else Color.WHITE)
+	_title.add_theme_color_override("font_color", Fmt.COLOR_BAD if lost else Palette.TEXT_BRIGHT)
 	_summary.text = "\n".join(ExpeditionText.report_summary(e, _session.data, _session.state().world))
 	_diary.text = "\n".join(e.report.lines)

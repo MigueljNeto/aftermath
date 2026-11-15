@@ -26,7 +26,7 @@ func refresh() -> void:
 		var label := Label.new()
 		label.text = "Dia %d %02d:00 · %s" % [e.hour / 24 + 1, e.hour % 24, e.text]
 		label.add_theme_font_size_override(&"font_size", 12)
-		label.add_theme_color_override(&"font_color", Fmt.COLOR_BAD if e.bad else Color.WHITE)
+		label.add_theme_color_override(&"font_color", Fmt.COLOR_BAD if e.bad else Palette.TEXT)
 		label.add_theme_color_override(&"font_outline_color", Color.BLACK)
 		label.add_theme_constant_override(&"outline_size", 4)
 		add_child(label)

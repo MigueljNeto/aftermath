@@ -699,3 +699,18 @@ das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. *
 - **Quantidades acumuladas em inteiros:** `ResourceBag.describe_whole` ("<1" abaixo de
   1, parte inteira acima, como o estoque) para recolhido, entregue e carga; `describe`
   continua exato para custos e efeitos.
+
+## ADR-035 — Tema da interface "militar tático" como tema do projeto (Confirmada em 2026-11-15)
+
+- **Estilo escolhido pelo responsável:** verde-oliva escuro e cáqui, destaque âmbar,
+  cantos retos e títulos em maiúsculas. Todas as cores ficam em `Palette`
+  (`scenes/ui/theme/palette.gd`); nenhuma cena define cor própria.
+- **Tema montado em código** (`UiTheme.build()`) e salvo em `assets/ui/theme.tres` por
+  `tools/build_theme.gd`, usado como `gui/theme/custom`. Motivo: o HUD fica num
+  `CanvasLayer`, e controles ali não herdam o tema da janela, só o do projeto. O teste
+  `test_ui_theme` acusa o `.tres` desatualizado.
+- **Variações em vez de cores soltas:** `TitleLabel`, `SectionLabel`, `AccentLabel`,
+  `MutedLabel`, `BadLabel`, `ModalPanel` e `PrimaryButton` (uma ação principal por
+  painel ou janela).
+- Primeira etapa da repaginação visual (interface; depois paleta e prédios da base,
+  mapa global e ambiente).

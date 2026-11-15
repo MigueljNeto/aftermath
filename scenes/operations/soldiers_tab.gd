@@ -78,7 +78,7 @@ func refresh() -> void:
 				data.balance)).replace(".", ","))
 		item.set_text(Column.PLACE, place)
 		if place != "Base":
-			item.set_custom_color(Column.PLACE, Color(1, 0.85, 0.35))
+			item.set_custom_color(Column.PLACE, Palette.AMBER)
 	_recruits.text = "\n".join(recruit_lines())
 
 

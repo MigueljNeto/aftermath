@@ -31,7 +31,7 @@ func _ready() -> void:
 	_empty = ModalFrame.label("Nenhuma expedição enviada ainda. Envie uma pelo painel de um local no mapa global.",
 			0, Fmt.COLOR_MUTED)
 	_title = ModalFrame.label("", 20, Color.WHITE, false)
-	_subtitle = ModalFrame.label("", 0, Color(1, 0.85, 0.35))
+	_subtitle = ModalFrame.label("", 0, Palette.AMBER)
 	_body = ModalFrame.label("")
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)

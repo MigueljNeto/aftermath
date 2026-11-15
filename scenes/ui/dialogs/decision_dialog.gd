@@ -22,7 +22,7 @@ var _options: VBoxContainer
 
 func _ready() -> void:
 	_content = ModalFrame.build(self, WIDTH)
-	_header = ModalFrame.label("", 0, Color(1, 0.85, 0.35))
+	_header = ModalFrame.label("", 0, Palette.AMBER)
 	_status = ModalFrame.label("", 13, Fmt.COLOR_MUTED)
 	_event_title = ModalFrame.label("", 22)
 	_text = ModalFrame.label("")
