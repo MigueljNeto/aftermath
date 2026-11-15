@@ -21,6 +21,7 @@ var _screen: StringName = ScreenTabs.BASE
 @onready var _planner: ExpeditionPlanner = %ExpeditionPlanner
 @onready var _decision_dialog: DecisionDialog = %DecisionDialog
 @onready var _operations: OperationsScreen = %OperationsScreen
+@onready var _defeat: DefeatDialog = %DefeatDialog
 
 
 func _ready() -> void:
@@ -39,6 +40,10 @@ func _ready() -> void:
 	_planner.setup(_session)
 	_decision_dialog.setup(_session)
 	_operations.setup(_session)
+	_defeat.setup(_session)
+	_defeat.new_game_requested.connect(func() -> void:
+		_session.start_new_game(_session.data, randi())
+		show_screen(ScreenTabs.BASE))
 	_operations.map_requested.connect(func(id: int) -> void:
 		show_screen(ScreenTabs.MAP)
 		_map_screen.select(&"expedition", StringName(str(id))))

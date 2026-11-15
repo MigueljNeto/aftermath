@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/game_session.gd" id="2_session"]
@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/expedition_planner.tscn" id="12_planner"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/decision_dialog.tscn" id="13_decision"]
 [ext_resource type="PackedScene" path="res://scenes/operations/operations_screen.tscn" id="14_ops"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/defeat_dialog.tscn" id="15_defeat"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -69,4 +70,7 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="DecisionDialog" parent="HUD" instance=ExtResource("13_decision")]
+unique_name_in_owner = true
+
+[node name="DefeatDialog" parent="HUD" instance=ExtResource("15_defeat")]
 unique_name_in_owner = true

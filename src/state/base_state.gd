@@ -21,6 +21,10 @@ var training_halted: bool = false
 var contagion_acc: float = 0.0
 ## Hora do último aviso de contágio sem remédio (-1 = nunca). Go: lastContagion.
 var last_contagion_warning: int = -1
+## Defesa da base (Fase 5b): fração acumulada de baixas, dano da ruptura e último aviso.
+var defense_loss_acc: float = 0.0
+var damage_acc: float = 0.0
+var last_breach_warning: int = -1
 
 
 static func from_scenario(scenario: ScenarioDefinition) -> BaseState:
@@ -84,6 +88,9 @@ func to_dict() -> Dictionary:
 		"training_halted": training_halted,
 		"contagion_acc": StateIO.encode_float(contagion_acc),
 		"last_contagion_warning": last_contagion_warning,
+		"defense_loss_acc": StateIO.encode_float(defense_loss_acc),
+		"damage_acc": StateIO.encode_float(damage_acc),
+		"last_breach_warning": last_breach_warning,
 	}
 
 
@@ -119,6 +126,15 @@ static func from_dict(d: Dictionary) -> BaseState:
 		return null
 	b.contagion_acc = StateIO.decode_float(acc_value)
 	b.last_contagion_warning = StateIO.to_signed_int(warn_value)
+	var loss_value: Variant = d.get("defense_loss_acc", 0.0)
+	var damage_value: Variant = d.get("damage_acc", 0.0)
+	var breach_value: Variant = d.get("last_breach_warning", -1)
+	if not StateIO.is_float(loss_value) or not StateIO.is_float(damage_value) or not StateIO.is_number(breach_value):
+		push_error("BaseState: defesa inválida")
+		return null
+	b.defense_loss_acc = StateIO.decode_float(loss_value)
+	b.damage_acc = StateIO.decode_float(damage_value)
+	b.last_breach_warning = StateIO.to_signed_int(breach_value)
 	var facility_dicts: Array[Dictionary] = facility_items
 	for item: Dictionary in facility_dicts:
 		var f: FacilityState = FacilityState.from_dict(item)

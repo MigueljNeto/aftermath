@@ -83,11 +83,13 @@ extends Resource
 @export_group("Mundo vivo (Fase 5; docs/proposta-mundo-vivo-fase5.md)")
 ## Fração por hora dos infectados de uma região que se espalha para as vizinhas (divide
 ## igualmente). Adaptação de InfectedSpread (2%/h por célula de 4 tiles) para regiões de
-## ~44 tiles: 0,02 × 4/44. Calibrada por simulação.
-@export var region_spread: float = 0.0018
+## ~44 tiles: 0,02 × 4/44 ≈ 0,0018; calibrada pela metade (configuração B, aprovada em
+## 2026-11-15; docs/proposta-mundo-vivo-fase5.md).
+@export var region_spread: float = 0.0009
 ## Fração por hora de uma região sem humanos que anda para a vizinha com humanos (Base
-## Militar, região rebelde). Adaptação de InfectedAttraction (0,8%/h): 0,008 × 4/44.
-@export var region_attraction: float = 0.0007
+## Militar, região rebelde). Adaptação de InfectedAttraction (0,8%/h): 0,008 × 4/44 ≈
+## 0,0007; calibrada pela metade (configuração B).
+@export var region_attraction: float = 0.00035
 ## Fração por hora dos sobreviventes dispersos (regiões sem controle) infectada. Go: SurvivorInfection.
 @export var survivor_infection: float = 0.0005
 ## Densidade de referência (infecção 100%). Go: MaxInfectedPerTile.
@@ -99,6 +101,35 @@ extends Resource
 ## Fração dos infectados da região da base que fica perto dela (a faixa de 8 tiles em volta
 ## da zona do Go, com a rarefação perto dos humanos). Derivada da geometria do Go; calibrada.
 @export var base_threat_share: float = 0.6
+## Fração dos infectados da região da base na faixa de fronteira que a defesa enfrenta
+## (2 tiles em volta da zona do Go, com a rarefação). Derivada do Go (FrontRange); calibrada.
+@export var base_front_share: float = 0.066
+## Baixas por infectado excedente (além da força), por hora. Go: SoldierLossRate.
+@export var soldier_loss_rate: float = 0.002
+## A defesa é superada quando o que sobra passa disto × a força. Go: BreachRatio.
+@export var breach_ratio: float = 3.0
+## Margem extra antes de uma ruptura sem horda. Go: AmbientBreachMargin.
+@export var ambient_breach_margin: float = 400.0
+## Infectados excedentes por ponto de dano, por hora. Go: BreachPerTile (1 tile da zona).
+@export var breach_per_damage: float = 150.0
+## Pontos de dano para uma instalação perder um nível (Q6). Derivado: a zona do Go tinha
+## ~638 tiles (33% do bairro militar) e caía com o núcleo; Quartel e Abrigo (1 nível cada
+## no início) perdem tudo com metade disso cada. Calibrado.
+@export var damage_per_level: float = 319.0
+## Redução das baixas dos defensores por nível de fortificação. Go: FortLossCut.
+@export var fort_loss_cut: float = 0.2
+## Hordas (Go: internal/sim/balance.go).
+@export var horde_min_cluster: float = 450.0
+## Pico da concentração em relação à densidade média da região (no Go, ruído de 0,35× a
+## 1,65× e o foco do surto em volta do hospital). Calibrado em 1,5 (configuração B).
+@export var horde_cluster_peak: float = 1.5
+@export var horde_take: float = 0.6
+@export var horde_daily_chance: float = 0.15
+## Tiles por hora (os soldados andam travel_speed).
+@export var horde_speed: float = 1.0
+@export var horde_min_size: float = 30.0
+@export var horde_forming_hours: int = 6
+@export var horde_grace_days: int = 3
 
 @export_group("População")
 ## A cada intervalo sem comida morre esta fração (mínimo 1). Go: FamineIntervalHours, FamineLoss.

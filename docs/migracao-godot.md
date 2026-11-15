@@ -12,6 +12,7 @@
 | 8 | 2026-11-09 | Proposta das expedições aprovada e **Fase 4a (regras) concluída** (seção 19). |
 | 9 | 2026-11-11 | **Fase 4b-1 (MVP jogável) concluída** (seção 20): planejamento, decisão com baixas estimadas, expedições no mapa e relatório. |
 | 10 | 2026-11-15 | Código Go removido e projeto Godot na raiz (ADR-033). **Fase 4b-2 concluída** (seção 22): Central de Operações. |
+| 11 | 2026-11-15 | Repaginação visual (seção 23). **Fase 5 em andamento** (seção 24; proposta em `docs/proposta-mundo-vivo-fase5.md`): 5a e 5b concluídas. |
 
 Base auditada: commit `7247017` (Go 1.27, Ebitengine 2.10.6, ~10,6 mil linhas, 126 testes
 que passam). O código Go **não foi alterado** e continua como referência executável.
@@ -1293,6 +1294,23 @@ capturas:
   e sem sombra) com um halo no chão, os postes (`lamp_lights.png` + halo) e a fogueira.
   Rótulos não escurecem. O mapa global e a interface não mudam. Só visual.
 - Repaginação concluída (etapas 1–4).
+
+## 24. Fase 5 — mundo vivo (2026-11-15, em andamento)
+
+Proposta aprovada (ADR-037) em `docs/proposta-mundo-vivo-fase5.md`, com o registro da
+calibração.
+
+- **5a — infecção dinâmica:** `InfectionRules` (espalhamento, atração para as regiões com
+  humanos, sobreviventes dispersos infectados, nível recalculado) e contágio na base.
+- **5b — defesa, hordas, dano e derrota:** `DefenseRules` (abate na fronteira e de hordas
+  atacando, munição, baixas com atendimento, ruptura → instalação perde nível, derrota
+  Q9), `HordeRules` e `HordeState` (formação diária, reunião, marcha pelas rotas, ataque,
+  dispersão). Interface: hordas no mapa (clique abre painel com origem e chegada),
+  situação da defesa na aba Soldados, janela "A base caiu" com nova partida.
+- **Testes:** o fixture padrão desliga o mundo vivo (testes das Fases 1–4 isolados);
+  os da Fase 5 usam `Fixtures.live_data()`. Ferramenta de calibração:
+  `godot --headless --path . -s res://tools/sim_report.gd -- [--set campo=valor]`.
+- **Próximas:** 5c rebeldes; 5d pesquisa e fortificações.
 
 ---
 

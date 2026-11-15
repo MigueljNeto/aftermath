@@ -14,6 +14,11 @@ var next_expedition_id: int = 1
 ## Pistas sobre a infecção já encontradas (IDs de ClueDefinition), em ordem.
 var clues: Array[StringName] = []
 var events: GameLog = GameLog.new()
+## Hordas em andamento (Fase 5b).
+var hordes: Array[HordeState] = []
+var next_horde_id: int = 1
+## A base caiu (Q9). A simulação para.
+var defeated: bool = false
 
 
 static func new_game(data: GameData, seed_value: int) -> GameState:
@@ -42,9 +47,13 @@ func to_dict() -> Dictionary:
 	var clue_list: Array[String] = []
 	for c: StringName in clues:
 		clue_list.append(String(c))
+	var horde_list: Array[Dictionary] = []
+	for h: HordeState in hordes:
+		horde_list.append(h.to_dict())
 	return {"hour": hour, "rng": rng.to_dict(), "base": base.to_dict(), "world": world.to_dict(),
 			"events": events.to_dict(), "expeditions": expedition_list,
-			"next_expedition_id": next_expedition_id, "clues": clue_list}
+			"next_expedition_id": next_expedition_id, "clues": clue_list,
+			"hordes": horde_list, "next_horde_id": next_horde_id, "defeated": defeated}
 
 
 ## Reconstrói a partir de `to_dict`; devolve null (e registra o erro) se inválido.
@@ -90,4 +99,19 @@ static func from_dict(d: Dictionary) -> GameState:
 	var clue_strings: Array[String] = clue_items
 	for c: String in clue_strings:
 		s.clues.append(StringName(c))
+	# Fase 5b (opcionais: saves anteriores não têm).
+	var horde_items: Variant = StateIO.dict_list(d.get("hordes", []))
+	var next_horde: Variant = d.get("next_horde_id", 1)
+	var defeated_value: Variant = d.get("defeated", false)
+	if horde_items == null or not StateIO.is_whole(next_horde) or not defeated_value is bool:
+		push_error("GameState: hordas inválidas")
+		return null
+	var horde_dicts: Array[Dictionary] = horde_items
+	for item: Dictionary in horde_dicts:
+		var h: HordeState = HordeState.from_dict(item)
+		if h == null:
+			return null
+		s.hordes.append(h)
+	s.next_horde_id = StateIO.to_int(next_horde)
+	s.defeated = defeated_value
 	return s

@@ -5,8 +5,8 @@ extends Node2D
 ## coloridas pela infecção, borda pela facção, rotas visíveis com duração e perigo,
 ## locais com ícone por tipo. Zoom e arrasto pela PanZoomCamera.
 
-## O jogador selecionou algo: kind = &"region", &"location", &"expedition" (id = número
-## da expedição) ou &"" (nada).
+## O jogador selecionou algo: kind = &"region", &"location", &"expedition" ou &"horde"
+## (id = número) ou &"" (nada).
 signal selected(kind: StringName, id: StringName)
 
 ## Projeção: 1 ladrilho do mundo = K px em x e K/2 em y (iso 2:1); ORIGIN = canto norte
@@ -19,6 +19,8 @@ const EXPEDITION_SIZE: float = 10.0
 const EXPEDITION_LIFT: float = 24.0
 const EXPEDITION_COLOR := Color(1, 0.85, 0.35)
 const EXPEDITION_PENDING_COLOR := Color(1, 0.4, 0.3)
+## Marcador de horda (Fase 5b): raio cresce com o tamanho.
+const HORDE_COLOR := Color(0.85, 0.18, 0.15)
 
 ## Fundo isométrico da cidade (tools/iso_art.py, sem escala: pixel a pixel) e o pixel
 ## dele que corresponde ao canto norte do mundo (iso_art.world_origin()).
@@ -141,11 +143,15 @@ func select(kind: StringName, id: StringName) -> void:
 	selected.emit(kind, id)
 
 
-## Seleção a partir de um clique: expedição, depois local, depois região.
+## Seleção a partir de um clique: expedição, horda, local, região.
 func select_at(point: Vector2) -> void:
 	var expedition: int = expedition_at(point)
 	if expedition >= 0:
 		select(&"expedition", StringName(str(expedition)))
+		return
+	var horde: int = horde_at(point)
+	if horde >= 0:
+		select(&"horde", StringName(str(horde)))
 		return
 	var loc: StringName = location_at(point)
 	if loc != &"":
@@ -188,7 +194,54 @@ func _draw() -> void:
 	for l: LocationDefinition in _world().locations:
 		if WorldQueries.is_location_on_map(l.id, _world(), _state()):
 			_draw_location(l, font)
+	_draw_hordes(font)
 	_draw_expeditions(font)
+
+
+## Posições (na cena) das hordas: ID → ponto (acima do local quando parada).
+func horde_points() -> Dictionary[int, Vector2]:
+	var out: Dictionary[int, Vector2] = {}
+	for h: HordeState in _session.state().hordes:
+		var p: Vector2 = to_screen(HordeRules.map_position(h, _session.data))
+		if h.phase != HordeState.Phase.MARCHING:
+			p.y -= EXPEDITION_LIFT
+		out[h.id] = p
+	return out
+
+
+## Raio do marcador da horda (cresce com o tamanho, como HordeRadius do Go).
+static func horde_radius(count: float) -> float:
+	return 8.0 + sqrt(maxf(count, 0.0)) * 0.35
+
+
+## Horda sob o ponto; -1 se nenhuma.
+func horde_at(point: Vector2) -> int:
+	var points: Dictionary[int, Vector2] = horde_points()
+	for h: HordeState in _session.state().hordes:
+		if points[h.id].distance_to(point) <= horde_radius(h.count) + 2.0:
+			return h.id
+	return -1
+
+
+func _draw_hordes(font: Font) -> void:
+	var points: Dictionary[int, Vector2] = horde_points()
+	for h: HordeState in _session.state().hordes:
+		if h.phase == HordeState.Phase.MARCHING:
+			for i: int in range(h.position_index, h.path.size() - 1):
+				var a: Vector2 = to_screen(Vector2(_world().location(h.path[i]).position))
+				var b: Vector2 = to_screen(Vector2(_world().location(h.path[i + 1]).position))
+				draw_dashed_line(a, b, Color(HORDE_COLOR, 0.8), 2.0, 5.0)
+	for h: HordeState in _session.state().hordes:
+		var p: Vector2 = points[h.id]
+		var r: float = horde_radius(h.count)
+		var selected_now: bool = _selected_kind == &"horde" and _selected_id == StringName(str(h.id))
+		if selected_now:
+			draw_circle(p, r + 4.0, Palette.AMBER)
+		draw_circle(p, r + 1.5, Color.BLACK)
+		draw_circle(p, r, Color(HORDE_COLOR, 0.85))
+		var label: String = "~%d" % (int(h.count / 10.0) * 10)
+		draw_string_outline(font, p + Vector2(-30, 4), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 11, 4, Color.BLACK)
+		draw_string(font, p + Vector2(-30, 4), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 11, Color.WHITE)
 
 
 func _draw_region(r: RegionDefinition, font: Font) -> void:

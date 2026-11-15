@@ -16,6 +16,8 @@ signal changed
 signal event_logged(entry: GameLog.Entry)
 ## Uma expedição espera a decisão do jogador (Q3: a interface pausa o tempo).
 signal decision_required(expedition_id: int)
+## A base caiu (Q9): a partida acabou.
+signal defeated
 
 var state: GameState
 var data: GameData
@@ -28,8 +30,11 @@ func _init(initial_state: GameState, game_data: GameData) -> void:
 
 ## Avança 1 hora de jogo. Ordem: base (a mesma do Go, internal/sim/tick.go:
 ## economia → obras → recrutamento → treinamento → sobreviventes → fome → oficina)
-## → infecção no mundo e contágio na base (Fase 5a) → expedições.
+## → infecção no mundo e contágio na base (5a) → hordas e defesa da base (5b) →
+## expedições. Com a base perdida (Q9), não avança.
 func tick() -> void:
+	if state.defeated:
+		return
 	var logged: int = state.events.entries.size()
 	state.hour += 1
 	var shortage: int = EconomyRules.apply_hour(state, data)
@@ -42,6 +47,12 @@ func tick() -> void:
 	PopulationRules.tick_famine(state, data, food_out)
 	PersonnelRules.tick_workshop(state, data)
 	InfectionRules.tick(state, data)
+	HordeRules.tick(state, data)
+	DefenseRules.tick(state, data)
+	if DefenseRules.is_defeated(state):
+		state.defeated = true
+		state.events.add(state.hour, "A base caiu.", true)
+		defeated.emit()
 	var waiting: Array[int] = _pending_ids()
 	ExpeditionRules.tick_all(state, data)
 	_emit_new_events(logged)

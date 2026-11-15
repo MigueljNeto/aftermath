@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 
 func _sim() -> Simulation:
-	return Fixtures.new_sim(1)
+	return Fixtures.live_sim(1)
 
 
 func _total(sim: Simulation) -> float:

@@ -95,4 +95,15 @@ nível. O layout da base ganha a área do Centro de pesquisa no quadrante sudest
   sobreviventes caem de 180 para 48 (119 com a Horta no nível 2). Falta o abate da
   fronteira pela defesa da base (5b), que no Go segurava esse acúmulo. Decisão: calibrar
   5a e 5b juntas; os números da 5a ficam provisórios até lá.
+- **5a + 5b juntas (2026-11-15):** com a defesa, os soldados limpam a Base Militar e o
+  contágio cai para ~0,2 caso/dia; o gargalo passa a ser a **munição** gasta contra o
+  fluxo de infectados atraídos. Pela densidade média, nenhuma horda se formava; criado o
+  `horde_cluster_peak` (pico de concentração; no Go, o ruído ia de 0,35× a 1,65× e o
+  foco do surto chegava a 2,5×). Comparadas (Horta nível 2, sem recrutar, 30 dias):
+  A = derivada + pico 1,5 (munição zera no dia 7, contágio volta a matar no dia 16);
+  **B = atração e espalhamento pela metade + pico 1,5** (munição até o dia ~12, 4 hordas
+  de 110–280, sem mortes por contágio); C = só a atração pela metade. **Aprovada a B:**
+  `region_spread` 0,0009, `region_attraction` 0,00035, `horde_cluster_peak` 1,5. Em
+  30 dias sem ações nenhuma configuração rompeu a defesa; o `damage_per_level` (319)
+  fica para revisão quando houver pressão maior (rebeldes, 5c).
 

@@ -58,6 +58,8 @@ func refresh() -> void:
 		_fill_region(lines)
 	elif _kind == &"expedition":
 		_fill_expedition(lines)
+	elif _kind == &"horde":
+		_fill_horde(lines)
 	else:
 		_fill_location(lines)
 	_body.text = "\n".join(lines)
@@ -115,6 +117,26 @@ func _fill_expedition(lines: PackedStringArray) -> void:
 		lines.append("Últimos registros:")
 		for line: String in e.report.lines.slice(maxi(0, e.report.lines.size() - 5)):
 			lines.append(line)
+
+
+func _fill_horde(lines: PackedStringArray) -> void:
+	var data: GameData = _session.data
+	var h: HordeState = null
+	for item: HordeState in _session.state().hordes:
+		if item.id == String(_id).to_int():
+			h = item
+	_title.text = "Horda"
+	if h == null:
+		_subtitle.text = "Dispersou-se"
+		return
+	_subtitle.text = HordeState.phase_name(h.phase)
+	lines.append("Infectados: ~%d" % (int(h.count / 10.0) * 10))
+	lines.append("Origem: %s" % data.world.region(h.origin_region).display_name)
+	if h.phase == HordeState.Phase.ATTACKING:
+		lines.append("Atacando a base agora.")
+	else:
+		lines.append("Chega à base em ≈ %d h" % ceili(HordeRules.hours_to_base(h, data)))
+	lines.append("Força da defesa da base: %s" % Fmt.decimal(DefenseRules.force(_session.state(), data)))
 
 
 func _fill_region(lines: PackedStringArray) -> void:

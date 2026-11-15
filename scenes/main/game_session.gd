@@ -17,6 +17,8 @@ signal event_logged(entry: GameLog.Entry)
 signal speed_changed(speed: int, resume_speed: int)
 ## Uma expedição espera decisão; o tempo já foi pausado (Q3).
 signal decision_required(expedition_id: int)
+## A base caiu (Q9): o tempo parou de vez.
+signal defeated
 
 ## Evita travar se um quadro demorar muito (mesmo teto do Go: internal/game/game.go).
 const MAX_TICKS_PER_FRAME: int = 48
@@ -40,11 +42,13 @@ func use_state(state: GameState) -> void:
 		simulation.changed.disconnect(_on_changed)
 		simulation.event_logged.disconnect(_on_event_logged)
 		simulation.decision_required.disconnect(_on_decision_required)
+		simulation.defeated.disconnect(_on_defeated)
 	simulation = Simulation.new(state, data)
 	simulation.hour_passed.connect(_on_hour_passed)
 	simulation.changed.connect(_on_changed)
 	simulation.event_logged.connect(_on_event_logged)
 	simulation.decision_required.connect(_on_decision_required)
+	simulation.defeated.connect(_on_defeated)
 	clock.set_speed(0)
 	session_started.emit()
 	changed.emit()
@@ -80,7 +84,13 @@ func decision_pending() -> bool:
 	return simulation != null and simulation.has_pending_decision()
 
 
+func is_over() -> bool:
+	return simulation != null and simulation.state.defeated
+
+
 func toggle_pause() -> void:
+	if is_over():
+		return
 	if clock.is_paused() and decision_pending():
 		return
 	clock.toggle_pause()
@@ -88,14 +98,14 @@ func toggle_pause() -> void:
 
 
 func set_speed(value: int) -> void:
-	if value != 0 and decision_pending():
+	if value != 0 and (decision_pending() or is_over()):
 		return
 	clock.set_speed(value)
 	_emit_speed()
 
 
 func faster() -> void:
-	if decision_pending():
+	if decision_pending() or is_over():
 		return
 	clock.faster()
 	_emit_speed()
@@ -119,6 +129,12 @@ func _on_decision_required(expedition_id: int) -> void:
 		clock.set_speed(0)
 		_emit_speed()
 	decision_required.emit(expedition_id)
+
+
+func _on_defeated() -> void:
+	clock.set_speed(0)
+	_emit_speed()
+	defeated.emit()
 
 
 func _on_event_logged(entry: GameLog.Entry) -> void:

@@ -23,7 +23,7 @@ func test_saldo_diario_inicial() -> void:
 
 ## Porte de TestOneDayAppliesDailyBalance.
 func test_um_dia_aplica_o_saldo() -> void:
-	var sim := Fixtures.sim_without_contagion() # o contágio (Fase 5a) gasta remédio fora do saldo
+	var sim := Fixtures.new_sim()
 	var base: BaseState = sim.state.base
 	base.population = BaseQueries.housing_capacity(base, Fixtures.data()) # sem chegadas mudando o consumo
 	var start: ResourceBag = base.stock.duplicate_bag()

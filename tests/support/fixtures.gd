@@ -1,14 +1,44 @@
 class_name Fixtures
 extends RefCounted
 ## Apoio aos testes: definições padrão, partidas prontas e atalhos de tempo.
+##
+## `data()` desliga as regras do mundo vivo (Fase 5: deriva e crescimento dos infectados,
+## contágio, defesa da base e hordas), para os testes das Fases 1–4 medirem só o que
+## testam. Testes da Fase 5 usam `live_data()` / `live_sim()` (as definições reais).
 
+static var _live: GameData
 static var _data: GameData
 
 
-## Definições de res://data (carregadas uma vez).
+## Definições reais de res://data (carregadas uma vez).
+static func live_data() -> GameData:
+	if _live == null:
+		_live = GameData.load_default()
+	return _live
+
+
+static func live_sim(seed_value: int = 1) -> Simulation:
+	return Simulation.new(GameState.new_game(live_data(), seed_value), live_data())
+
+
+## Definições reais com o mundo vivo desligado (padrão dos testes das Fases 1–4).
 static func data() -> GameData:
 	if _data == null:
-		_data = GameData.load_default()
+		var src: GameData = live_data()
+		_data = GameData.new()
+		_data.balance = src.balance.duplicate(true)
+		_data.balance.region_spread = 0.0
+		_data.balance.region_attraction = 0.0
+		_data.balance.survivor_infection = 0.0
+		_data.balance.contagion_rate = 0.0
+		_data.balance.base_front_share = 0.0
+		_data.balance.horde_daily_chance = 0.0
+		_data.scenario = src.scenario
+		_data.world = src.world
+		_data.events = src.events
+		_data.clues = src.clues
+		for id: StringName in src.facility_ids():
+			_data.add_facility(src.facility(id))
 	return _data
 
 
@@ -148,24 +178,3 @@ static func run_expedition(sim: Simulation, e: ExpeditionState, choice: int = 0,
 		sim.tick()
 		hours += 1
 	return hours
-
-
-## Cópia das definições sem contágio na base (testes da economia da base isolada, Fase 2).
-static func data_without_contagion() -> GameData:
-	var copy := GameData.new()
-	copy.balance = data().balance.duplicate(true)
-	copy.balance.contagion_rate = 0.0
-	copy.scenario = data().scenario
-	copy.world = data().world
-	copy.events = data().events
-	copy.clues = data().clues
-	for id: StringName in data().facility_ids():
-		copy.add_facility(data().facility(id))
-	return copy
-
-
-## Partida sem contágio na base.
-static func sim_without_contagion(seed_value: int = 1) -> Simulation:
-	var d: GameData = data_without_contagion()
-	return Simulation.new(GameState.new_game(d, seed_value), d)
-

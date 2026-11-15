@@ -11,6 +11,7 @@ var _session: GameSession
 var _summary: Label
 var _tree: Tree
 var _recruits: Label
+var _defense: Label
 
 
 func _ready() -> void:
@@ -32,7 +33,8 @@ func _ready() -> void:
 	var hint := ModalFrame.label("Eficácia = (0,4 + 0,6 × treino) × (0,85 + 0,35 × equipamento), com munição. " +
 			"Na base, o quartel treina e a oficina equipa os menos equipados primeiro.", 12, Fmt.COLOR_MUTED)
 	_recruits = ModalFrame.label("")
-	for node: Control in [_summary, _tree, hint, HSeparator.new(), ModalFrame.label("Recrutamento", 15, Color.WHITE, false), _recruits]:
+	_defense = ModalFrame.label("")
+	for node: Control in [_summary, _defense, _tree, hint, HSeparator.new(), ModalFrame.label("Recrutamento", 15, Color.WHITE, false), _recruits]:
 		add_child(node)
 
 
@@ -80,6 +82,28 @@ func refresh() -> void:
 		if place != "Base":
 			item.set_custom_color(Column.PLACE, Palette.AMBER)
 	_recruits.text = "\n".join(recruit_lines())
+	_defense.text = "\n".join(defense_lines())
+
+
+## Linhas da defesa da base (Fase 5b): força, ameaça, hordas e munição.
+func defense_lines() -> PackedStringArray:
+	var state: GameState = _session.state()
+	var data: GameData = _session.data
+	var lines: PackedStringArray = []
+	var attacking: Array[HordeState] = HordeRules.attacking(state)
+	lines.append("Defesa da base: força %s · infectados na fronteira ≈ %d" % [
+			Fmt.decimal(DefenseRules.force(state, data)), roundi(DefenseRules.front_threat(state, data))])
+	for h: HordeState in state.hordes:
+		if h.phase == HordeState.Phase.ATTACKING:
+			lines.append("Horda de ~%d atacando a base!" % (int(h.count / 10.0) * 10))
+		else:
+			lines.append("Horda de ~%d de %s: chega em ≈ %d h" % [int(h.count / 10.0) * 10,
+					data.world.region(h.origin_region).display_name, ceili(HordeRules.hours_to_base(h, data))])
+	if attacking.is_empty() and state.hordes.is_empty():
+		lines.append("Nenhuma horda a caminho.")
+	if state.base.stock.amount(ResourceType.Kind.AMMO) <= 0.0:
+		lines.append("Sem munição: a defesa luta com 30% da eficácia.")
+	return lines
 
 
 ## Linhas do recrutamento: fila do quartel, treinamento e avisos.
