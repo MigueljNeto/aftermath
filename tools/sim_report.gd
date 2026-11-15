@@ -3,6 +3,8 @@ extends SceneTree
 ## infecção das regiões e a situação da base. Uso:
 ##   godot --headless --path . -s res://tools/sim_report.gd -- [--days 30] [--seed 2026] [--farm 2] [--shelter N]
 ##       [--set campo=valor ...]   (troca um número do BalanceConfig, para comparar)
+##       [--base-soldiers N]       (deixa só N soldados na base no início, como se o resto
+##                                  estivesse fora; para ver as incursões)
 ## Sem ações do jogador além das opções (níveis de instalação no início).
 
 func _init() -> void:
@@ -10,6 +12,7 @@ func _init() -> void:
 	var seed_value: int = 2026
 	var levels: Dictionary[StringName, int] = {}
 	var overrides: Dictionary[String, float] = {}
+	var base_soldiers: int = -1
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for i: int in range(0, args.size() - 1):
 		match args[i]:
@@ -19,6 +22,8 @@ func _init() -> void:
 				seed_value = args[i + 1].to_int()
 			"--farm", "--shelter", "--barracks", "--workshop", "--logistics":
 				levels[StringName(args[i].trim_prefix("--"))] = args[i + 1].to_int()
+			"--base-soldiers":
+				base_soldiers = args[i + 1].to_int()
 			"--set":
 				var pair: PackedStringArray = args[i + 1].split("=")
 				overrides[pair[0]] = pair[1].to_float()
@@ -29,12 +34,14 @@ func _init() -> void:
 	var sim := Simulation.new(GameState.new_game(data, seed_value), data)
 	for id: StringName in levels:
 		sim.state.base.facility(id).level = levels[id]
+	if base_soldiers >= 0:
+		sim.state.base.soldiers.resize(base_soldiers)
 	var regions: Array[StringName] = []
 	var header: PackedStringArray = ["dia"]
 	for def: RegionDefinition in data.world.regions:
 		regions.append(def.id)
 		header.append(def.id.left(6))
-	header.append_array(["fronteira", "contágio/d", "remédio", "munição", "pop", "soldados", "níveis", "hordas"])
+	header.append_array(["fronteira", "contágio/d", "remédio", "munição", "pop", "soldados", "níveis", "hordas", "rebeldes", "incursão", "saque"])
 	print("\t".join(header))
 	var medicine_out: int = -1
 	var first_death: int = -1
@@ -70,15 +77,22 @@ func _init() -> void:
 			for h: HordeState in sim.state.hordes:
 				hordes.append("%d:%s" % [roundi(h.count), HordeState.phase_name(h.phase).left(4)])
 			row.append(",".join(hordes) if not hordes.is_empty() else "-")
+			row.append(str(RebelRules.total_soldiers(sim.state, data)))
+			var raids: PackedStringArray = []
+			for r: RaidState in sim.state.raids:
+				raids.append("%d:%s" % [r.soldiers, RaidState.phase_name(r.phase).left(4)])
+			row.append(",".join(raids) if not raids.is_empty() else "-")
+			row.append(sim.state.rebel_stock.describe_whole())
 			print("\t".join(row))
 	print("remédio abaixo de 1 caso no dia: %d · primeira morte por contágio no dia: %d · população %d → %d" % [
 			medicine_out, first_death, population_start, sim.state.base.population])
 	var notes: PackedStringArray = []
 	for e: GameLog.Entry in sim.state.events.entries:
 		if e.text.begins_with("Uma horda") or e.text.begins_with("A horda") or e.text.begins_with("Ruptura") \
-				or e.text.begins_with("A base caiu") or e.text.begins_with("Defesa da base"):
+				or e.text.begins_with("A base caiu") or e.text.begins_with("Defesa da base") \
+				or e.text.contains("ebelde") or e.text.begins_with("Os rebeldes") or e.text.begins_with("Combate"):
 			notes.append("  dia %d %02dh · %s" % [e.hour / 24 + 1, e.hour % 24, e.text])
 	print("eventos de defesa (%d):" % notes.size())
-	print("\n".join(notes.slice(0, 25)))
+	print("\n".join(notes.slice(0, 40)))
 	print("derrota: %s" % ("sim, dia %d" % sim.state.day() if sim.state.defeated else "não"))
 	quit(0)

@@ -101,6 +101,15 @@ func defense_lines() -> PackedStringArray:
 					data.world.region(h.origin_region).display_name, ceili(HordeRules.hours_to_base(h, data))])
 	if attacking.is_empty() and state.hordes.is_empty():
 		lines.append("Nenhuma horda a caminho.")
+	for r: RaidState in state.raids:
+		match r.phase:
+			RaidState.Phase.MARCHING:
+				lines.append("Incursão rebelde com %d soldados: chega em ≈ %d h" % [r.soldiers,
+						ceili(RebelRules.hours_to_arrive(r, data))])
+			RaidState.Phase.ATTACKING:
+				lines.append("Incursão rebelde com %d soldados atacando a base!" % r.soldiers)
+			RaidState.Phase.RETURNING:
+				lines.append("Incursão rebelde recuando com %d soldados." % r.soldiers)
 	if state.base.stock.amount(ResourceType.Kind.AMMO) <= 0.0:
 		lines.append("Sem munição: a defesa luta com 30% da eficácia.")
 	return lines

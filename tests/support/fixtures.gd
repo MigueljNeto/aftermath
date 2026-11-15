@@ -3,7 +3,7 @@ extends RefCounted
 ## Apoio aos testes: definições padrão, partidas prontas e atalhos de tempo.
 ##
 ## `data()` desliga as regras do mundo vivo (Fase 5: deriva e crescimento dos infectados,
-## contágio, defesa da base e hordas), para os testes das Fases 1–4 medirem só o que
+## contágio, defesa da base, hordas, recrutamento e incursões rebeldes), para os testes das Fases 1–4 medirem só o que
 ## testam. Testes da Fase 5 usam `live_data()` / `live_sim()` (as definições reais).
 
 static var _live: GameData
@@ -33,6 +33,8 @@ static func data() -> GameData:
 		_data.balance.contagion_rate = 0.0
 		_data.balance.base_front_share = 0.0
 		_data.balance.horde_daily_chance = 0.0
+		_data.balance.rebel_recruit_per_day = 0
+		_data.balance.rebel_raid_from_day = 1000000
 		_data.scenario = src.scenario
 		_data.world = src.world
 		_data.events = src.events

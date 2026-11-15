@@ -55,3 +55,20 @@ func test_derrota_para_o_tempo_e_oferece_nova_partida() -> void:
 	assert_bool(_session.state().defeated).is_false()
 	assert_bool(dialog.visible).is_false()
 	assert_int(_session.state().day()).is_equal(1)
+
+
+func test_incursao_aparece_no_mapa_na_central_e_no_painel() -> void:
+	var raid: RaidState = RebelRules.launch(_session.state(), _session.data, 16)
+	var map: WorldMapScreen = _main.get_node("WorldMapScreen")
+	_main.call(&"show_screen", ScreenTabs.MAP)
+	var p: Vector2 = map.raid_points()[raid.id]
+	map.select_at(p)
+	var panel: WorldPanel = _main.get_node("%WorldPanel")
+	assert_str((panel.get_node("%Title") as Label).text).is_equal("Incursão rebelde")
+	assert_str((panel.get_node("%Body") as Label).text).contains("Soldados: 16 de 16")
+	var ops: OperationsScreen = _main.get_node("%OperationsScreen")
+	assert_str("\n".join(ops.soldiers.defense_lines())).contains("Incursão rebelde com 16 soldados: chega em ≈ ")
+	_session.state().rebel_stock.set_amount(ResourceType.Kind.FOOD, 30.0)
+	DiscoveryRules.reveal_all(_session.data.world, _session.state().world)
+	map.select(&"region", &"outskirts")
+	assert_str((panel.get_node("%Body") as Label).text).contains("Saque guardado: 30 alimentos")

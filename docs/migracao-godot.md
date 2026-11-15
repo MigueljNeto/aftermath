@@ -12,7 +12,7 @@
 | 8 | 2026-11-09 | Proposta das expedições aprovada e **Fase 4a (regras) concluída** (seção 19). |
 | 9 | 2026-11-11 | **Fase 4b-1 (MVP jogável) concluída** (seção 20): planejamento, decisão com baixas estimadas, expedições no mapa e relatório. |
 | 10 | 2026-11-15 | Código Go removido e projeto Godot na raiz (ADR-033). **Fase 4b-2 concluída** (seção 22): Central de Operações. |
-| 11 | 2026-11-15 | Repaginação visual (seção 23). **Fase 5 em andamento** (seção 24; proposta em `docs/proposta-mundo-vivo-fase5.md`): 5a e 5b concluídas. |
+| 11 | 2026-11-15 | Repaginação visual (seção 23). **Fase 5 em andamento** (seção 24; proposta em `docs/proposta-mundo-vivo-fase5.md`): 5a, 5b e 5c concluídas. |
 
 Base auditada: commit `7247017` (Go 1.27, Ebitengine 2.10.6, ~10,6 mil linhas, 126 testes
 que passam). O código Go **não foi alterado** e continua como referência executável.
@@ -1310,7 +1310,11 @@ calibração.
 - **Testes:** o fixture padrão desliga o mundo vivo (testes das Fases 1–4 isolados);
   os da Fase 5 usam `Fixtures.live_data()`. Ferramenta de calibração:
   `godot --headless --path . -s res://tools/sim_report.gd -- [--set campo=valor]`.
-- **Próximas:** 5c rebeldes; 5d pesquisa e fortificações.
+- **5c — rebeldes:** `RebelRules` e `RaidState`: recrutamento diário, incursões contra a
+  base pelas rotas (combate humano, saque de alimentos e munição para o estoque rebelde,
+  dano por ruptura) e recuo. Sem expansão territorial (decisão do responsável). Interface:
+  incursões no mapa com painel, na aba Soldados, e o saque no painel da região rebelde.
+- **Próxima:** 5d pesquisa e fortificações.
 
 ---
 

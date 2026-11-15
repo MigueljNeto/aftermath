@@ -25,6 +25,8 @@ var last_contagion_warning: int = -1
 var defense_loss_acc: float = 0.0
 var damage_acc: float = 0.0
 var last_breach_warning: int = -1
+## Último aviso de saque rebelde (-1 = nunca). Go: lastLoot.
+var last_loot_warning: int = -1
 
 
 static func from_scenario(scenario: ScenarioDefinition) -> BaseState:
@@ -91,6 +93,7 @@ func to_dict() -> Dictionary:
 		"defense_loss_acc": StateIO.encode_float(defense_loss_acc),
 		"damage_acc": StateIO.encode_float(damage_acc),
 		"last_breach_warning": last_breach_warning,
+		"last_loot_warning": last_loot_warning,
 	}
 
 
@@ -135,6 +138,11 @@ static func from_dict(d: Dictionary) -> BaseState:
 	b.defense_loss_acc = StateIO.decode_float(loss_value)
 	b.damage_acc = StateIO.decode_float(damage_value)
 	b.last_breach_warning = StateIO.to_signed_int(breach_value)
+	var loot_value: Variant = d.get("last_loot_warning", -1)
+	if not StateIO.is_number(loot_value):
+		push_error("BaseState: aviso de saque inválido")
+		return null
+	b.last_loot_warning = StateIO.to_signed_int(loot_value)
 	var facility_dicts: Array[Dictionary] = facility_items
 	for item: Dictionary in facility_dicts:
 		var f: FacilityState = FacilityState.from_dict(item)

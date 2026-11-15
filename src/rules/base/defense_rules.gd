@@ -64,15 +64,16 @@ static func tick(state: GameState, data: GameData) -> void:
 	var training: float = ExpeditionQueries.average_training(base.soldiers)
 	var expected: float = maxf(0.0, left - f) * b.soldier_loss_rate * (1.0 - 0.5 * training) \
 			* (1.0 - b.fort_loss_cut * fort)
-	_apply_losses(state, data, expected)
+	apply_losses(state, data, expected, "Defesa da base")
 	var breach: float = left - f * (b.breach_ratio + fort)
 	if hordes.is_empty():
 		breach -= b.ambient_breach_margin
 	if breach > 0.0:
-		_breach(state, data, breach / b.breach_per_damage)
+		add_damage(state, data, breach / b.breach_per_damage)
 
 
-static func _apply_losses(state: GameState, data: GameData, expected: float) -> void:
+## Baixas esperadas entre os soldados da base (atendimento com remédio salva parte).
+static func apply_losses(state: GameState, data: GameData, expected: float, source: String) -> void:
 	if expected <= 0.0:
 		return
 	var b: BalanceConfig = data.balance
@@ -87,10 +88,12 @@ static func _apply_losses(state: GameState, data: GameData, expected: float) -> 
 		base.soldiers.remove_at(state.rng.randi_range(0, base.soldiers.size() - 1))
 		dead += 1
 	if dead > 0:
-		state.events.add(state.hour, "Defesa da base: %d soldado(s) morto(s)." % dead, true)
+		state.events.add(state.hour, "%s: %d soldado(s) morto(s)." % [source, dead], true)
 
 
-static func _breach(state: GameState, data: GameData, damage: float) -> void:
+## Dano de ruptura (infectados, hordas ou incursões): a cada `damage_per_level`, uma
+## instalação perde um nível (Q6).
+static func add_damage(state: GameState, data: GameData, damage: float) -> void:
 	var base: BaseState = state.base
 	base.damage_acc += damage
 	while base.damage_acc >= data.balance.damage_per_level:

@@ -106,4 +106,11 @@ nível. O layout da base ganha a área do Centro de pesquisa no quadrante sudest
   `region_spread` 0,0009, `region_attraction` 0,00035, `horde_cluster_peak` 1,5. Em
   30 dias sem ações nenhuma configuração rompeu a defesa; o `damage_per_level` (319)
   fica para revisão quando houver pressão maior (rebeldes, 5c).
+- **5c (2026-11-15):** decisões: **sem expansão** rebelde por enquanto; incursões **como no
+  Go**. Simulação (Horta nível 2, sem recrutar, 30 dias): com a base normal, a primeira
+  incursão sai no dia 16 (as hordas já tinham reduzido a guarnição), saqueia pouco e recua,
+  sem ruptura; rebeldes vão de 40 a 66. Com a base esvaziada (8 ou 4 soldados no início),
+  a guarnição morre até o dia ~10 e a base cai nos dias 14–16, por hordas e incursões:
+  o `damage_per_level` de 319 dá 4–6 dias entre ficar sem soldados e perder a base.
+  Mantido.
 

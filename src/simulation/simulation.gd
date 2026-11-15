@@ -31,7 +31,7 @@ func _init(initial_state: GameState, game_data: GameData) -> void:
 ## Avança 1 hora de jogo. Ordem: base (a mesma do Go, internal/sim/tick.go:
 ## economia → obras → recrutamento → treinamento → sobreviventes → fome → oficina)
 ## → infecção no mundo e contágio na base (5a) → hordas e defesa da base (5b) →
-## expedições. Com a base perdida (Q9), não avança.
+## rebeldes e incursões (5c) → expedições. Com a base perdida (Q9), não avança.
 func tick() -> void:
 	if state.defeated:
 		return
@@ -49,6 +49,7 @@ func tick() -> void:
 	InfectionRules.tick(state, data)
 	HordeRules.tick(state, data)
 	DefenseRules.tick(state, data)
+	RebelRules.tick(state, data)
 	if DefenseRules.is_defeated(state):
 		state.defeated = true
 		state.events.add(state.hour, "A base caiu.", true)

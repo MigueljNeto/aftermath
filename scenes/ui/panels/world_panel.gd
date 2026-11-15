@@ -60,6 +60,8 @@ func refresh() -> void:
 		_fill_expedition(lines)
 	elif _kind == &"horde":
 		_fill_horde(lines)
+	elif _kind == &"raid":
+		_fill_raid(lines)
 	else:
 		_fill_location(lines)
 	_body.text = "\n".join(lines)
@@ -139,6 +141,29 @@ func _fill_horde(lines: PackedStringArray) -> void:
 	lines.append("Força da defesa da base: %s" % Fmt.decimal(DefenseRules.force(_session.state(), data)))
 
 
+func _fill_raid(lines: PackedStringArray) -> void:
+	var data: GameData = _session.data
+	var r: RaidState = null
+	for item: RaidState in _session.state().raids:
+		if item.id == String(_id).to_int():
+			r = item
+	_title.text = "Incursão rebelde"
+	if r == null:
+		_subtitle.text = "Terminou"
+		return
+	_subtitle.text = RaidState.phase_name(r.phase)
+	lines.append("Soldados: %d de %d" % [r.soldiers, r.start_soldiers])
+	lines.append("Força: %s · defesa da base: %s" % [Fmt.decimal(r.soldiers * RebelRules.efficiency(data)),
+			Fmt.decimal(DefenseRules.force(_session.state(), data))])
+	match r.phase:
+		RaidState.Phase.MARCHING:
+			lines.append("Chega à base em ≈ %d h" % ceili(RebelRules.hours_to_arrive(r, data)))
+		RaidState.Phase.ATTACKING:
+			lines.append("Atacando a base agora (recua com metade das baixas ou em %d h)." % maxi(0, data.balance.rebel_raid_hours - r.hours))
+		RaidState.Phase.RETURNING:
+			lines.append("Voltando para %s." % data.world.region(r.home_region).display_name)
+
+
 func _fill_region(lines: PackedStringArray) -> void:
 	var world: WorldDefinition = _session.data.world
 	var def: RegionDefinition = world.region(_id)
@@ -153,6 +178,9 @@ func _fill_region(lines: PackedStringArray) -> void:
 	lines.append("Controle: %s" % Faction.display_name(state.controller))
 	if state.controller == Faction.Kind.REBELS:
 		lines.append("Soldados rebeldes: %d" % state.faction_soldiers)
+		var loot: String = _session.state().rebel_stock.describe_whole()
+		if loot != "nada":
+			lines.append("Saque guardado: %s" % loot)
 	lines.append("Infectados (estimativa): %s" % Fmt.thousands(roundi(state.infected)))
 	if state.survivors > 0:
 		lines.append("Sobreviventes dispersos: %s" % Fmt.thousands(state.survivors))

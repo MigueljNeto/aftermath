@@ -1,0 +1,118 @@
+extends GdUnitTestSuite
+## Rebeldes: recrutamento, incursões, combate, saque e recuo (Fase 5c; regras do Go).
+
+
+func _sim() -> Simulation:
+	var sim := Fixtures.live_sim(1)
+	for def: RegionDefinition in sim.data.world.regions:
+		sim.state.world.region(def.id).infected = 0.0 # sem infectados: só o combate humano
+	return sim
+
+
+func _raid_at_base(sim: Simulation, soldiers: int) -> RaidState:
+	var r: RaidState = RebelRules.launch(sim.state, sim.data, soldiers)
+	r.position_index = r.path.size() - 1
+	r.phase = RaidState.Phase.ATTACKING
+	return r
+
+
+func test_recrutam_um_por_dia_com_populacao() -> void:
+	var sim := _sim()
+	var r: RegionState = sim.state.world.region(&"outskirts")
+	var soldiers: int = r.faction_soldiers
+	var survivors: int = r.survivors
+	RebelRules._recruit(sim.state, sim.data)
+	assert_int(r.faction_soldiers).is_equal(soldiers + 1)
+	assert_int(r.survivors).is_equal(survivors - 1)
+	r.survivors = 100 # precisa passar de 100
+	RebelRules._recruit(sim.state, sim.data)
+	assert_int(r.faction_soldiers).is_equal(soldiers + 1)
+
+
+func test_sem_incursao_contra_base_forte_e_com_incursao_contra_base_fraca() -> void:
+	var sim := _sim()
+	# 40 rebeldes → grupo de 16 × 0,50 ≈ 8 contra 1,5 × defesa de 24 soldados: não sai
+	assert_int(RebelRules.raid_party(sim.state, sim.data)).is_equal(0)
+	sim.state.base.soldiers.resize(4) # base esvaziada (expedições, baixas)
+	assert_int(RebelRules.raid_party(sim.state, sim.data)).is_equal(16)
+	var raid: RaidState = RebelRules.try_raid(sim.state, sim.data)
+	assert_object(raid).is_not_null()
+	assert_int(sim.state.world.region(&"outskirts").faction_soldiers).is_equal(40 - 16)
+	assert_str(String(raid.path[-1])).is_equal(String(sim.data.world.home_location))
+	assert_int(RebelRules.raid_party(sim.state, sim.data)).override_failure_message("uma de cada vez").is_equal(0)
+
+
+func test_incursao_marcha_e_ataca() -> void:
+	var sim := _sim()
+	var raid: RaidState = RebelRules.launch(sim.state, sim.data, 16)
+	var eta: float = RebelRules.hours_to_arrive(raid, sim.data)
+	for _i: int in ceili(eta):
+		RebelRules._tick_raid(sim.state, sim.data, raid)
+	assert_int(raid.phase).is_equal(RaidState.Phase.ATTACKING)
+	assert_str(sim.state.events.entries[-1].text).is_equal("Os rebeldes atacam a base!")
+
+
+func test_combate_troca_baixas_e_a_incursao_recua_com_metade() -> void:
+	var sim := _sim()
+	var raid: RaidState = _raid_at_base(sim, 16)
+	var base_soldiers: int = sim.state.base.soldiers.size()
+	var guard: int = 0
+	while raid.phase == RaidState.Phase.ATTACKING and guard < 60:
+		RebelRules._tick_raid(sim.state, sim.data, raid)
+		guard += 1
+	assert_int(raid.phase).is_equal(RaidState.Phase.RETURNING)
+	assert_bool(raid.soldiers * 2 < 16 or raid.hours >= 48).is_true()
+	assert_int(sim.state.base.soldiers.size()).is_less_equal(base_soldiers)
+	assert_str(String(raid.path[-1])).is_equal("rebel_stronghold") # volta para casa
+
+
+func test_volta_para_casa_e_reforca_a_guarnicao() -> void:
+	var sim := _sim()
+	var raid: RaidState = _raid_at_base(sim, 16)
+	RebelRules._retreat(sim.state, raid)
+	var garrison: int = sim.state.world.region(&"outskirts").faction_soldiers
+	var alive: bool = true
+	var guard: int = 0
+	while alive and guard < 200:
+		alive = RebelRules._tick_raid(sim.state, sim.data, raid)
+		guard += 1
+	assert_bool(alive).is_false()
+	assert_int(sim.state.world.region(&"outskirts").faction_soldiers).is_equal(garrison + raid.soldiers)
+
+
+func test_forca_muito_maior_saqueia_e_danifica() -> void:
+	var sim := _sim()
+	sim.state.base.soldiers.resize(2)
+	var raid: RaidState = _raid_at_base(sim, 30)
+	var food: float = sim.state.base.stock.amount(ResourceType.Kind.FOOD)
+	sim.state.base.damage_acc = sim.data.balance.damage_per_level - 0.5
+	for _i: int in 3:
+		RebelRules._fight(sim.state, sim.data, raid)
+	assert_float(sim.state.base.stock.amount(ResourceType.Kind.FOOD)).is_less(food)
+	assert_float(sim.state.rebel_stock.amount(ResourceType.Kind.FOOD)).is_greater(0.0)
+	var texts: PackedStringArray = []
+	for e: GameLog.Entry in sim.state.events.entries:
+		texts.append(e.text)
+	assert_str("\n".join(texts)).contains("Rebeldes saquearam a base")
+	assert_str("\n".join(texts)).contains("Ruptura na defesa")
+
+
+func test_saque_respeita_o_teto_por_hora() -> void:
+	var sim := _sim()
+	sim.state.base.stock.set_amount(ResourceType.Kind.FOOD, 10000.0)
+	RebelRules._loot(sim.state, sim.data, 1)
+	assert_float(sim.state.rebel_stock.amount(ResourceType.Kind.FOOD)).is_equal(15.0) # min(15, 3% de 10000)
+
+
+func test_salvar_no_meio_da_incursao_da_o_mesmo_resultado() -> void:
+	var a := _sim()
+	a.state.base.soldiers.resize(4)
+	RebelRules.launch(a.state, a.data, 16)
+	a.advance_hours(5)
+	var parsed: Variant = JSON.parse_string(Fixtures.json(a.state.to_dict()))
+	var dict: Dictionary = parsed
+	var b := Simulation.new(GameState.from_dict(dict), a.data)
+	assert_int(b.state.raids.size()).is_equal(1)
+	a.advance_hours(60)
+	b.advance_hours(60)
+	assert_str(Fixtures.json(b.state.to_dict())).is_equal(Fixtures.json(a.state.to_dict()))

@@ -130,6 +130,26 @@ extends Resource
 @export var horde_min_size: float = 30.0
 @export var horde_forming_hours: int = 6
 @export var horde_grace_days: int = 3
+## Rebeldes e guerra entre facções (Go: internal/sim/balance.go). Sem expansão por enquanto.
+@export var rebel_recruit_per_day: int = 1
+## Recrutam só se a população da região passar disto. Go: rebels.go (> 100).
+@export var rebel_recruit_min_population: int = 100
+@export var rebel_raid_from_day: int = 10
+@export var rebel_raid_ratio: float = 1.5
+@export var rebel_raid_share: float = 0.4
+@export var rebel_raid_min: int = 10
+@export var rebel_raid_hours: int = 48
+## Fração do dano que defensores dentro da própria base sofrem. Go: FortifiedDamage.
+@export var fortified_damage: float = 0.6
+## Redução do dano sofrido contra humanos por nível de fortificação. Go: FortHumanCut.
+@export var fort_human_cut: float = 0.15
+## O atacante rompe a defesa quando sua força passa disto × a defesa. Go: CaptureRatio.
+@export var capture_ratio: float = 1.5
+## Força excedente por unidade de ruptura (1 tile no Go = 1 ponto de dano e 1 saque), por hora. Go: CapturePerForce.
+@export var capture_per_force: float = 10.0
+## Saque por unidade de ruptura: fração do estoque, com teto por recurso. Go: LootFraction, LootMax.
+@export var loot_fraction: float = 0.03
+@export var loot_max: float = 15.0
 
 @export_group("População")
 ## A cada intervalo sem comida morre esta fração (mínimo 1). Go: FamineIntervalHours, FamineLoss.

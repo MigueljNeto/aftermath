@@ -19,6 +19,10 @@ var hordes: Array[HordeState] = []
 var next_horde_id: int = 1
 ## A base caiu (Q9). A simulação para.
 var defeated: bool = false
+## Incursões rebeldes em andamento e estoque rebelde (saque, Q7) — Fase 5c.
+var raids: Array[RaidState] = []
+var next_raid_id: int = 1
+var rebel_stock := ResourceBag.new()
 
 
 static func new_game(data: GameData, seed_value: int) -> GameState:
@@ -50,10 +54,14 @@ func to_dict() -> Dictionary:
 	var horde_list: Array[Dictionary] = []
 	for h: HordeState in hordes:
 		horde_list.append(h.to_dict())
+	var raid_list: Array[Dictionary] = []
+	for r: RaidState in raids:
+		raid_list.append(r.to_dict())
 	return {"hour": hour, "rng": rng.to_dict(), "base": base.to_dict(), "world": world.to_dict(),
 			"events": events.to_dict(), "expeditions": expedition_list,
 			"next_expedition_id": next_expedition_id, "clues": clue_list,
-			"hordes": horde_list, "next_horde_id": next_horde_id, "defeated": defeated}
+			"hordes": horde_list, "next_horde_id": next_horde_id, "defeated": defeated,
+			"raids": raid_list, "next_raid_id": next_raid_id, "rebel_stock": rebel_stock.to_dict()}
 
 
 ## Reconstrói a partir de `to_dict`; devolve null (e registra o erro) se inválido.
@@ -114,4 +122,24 @@ static func from_dict(d: Dictionary) -> GameState:
 		s.hordes.append(h)
 	s.next_horde_id = StateIO.to_int(next_horde)
 	s.defeated = defeated_value
+	# Fase 5c (opcionais).
+	var raid_items: Variant = StateIO.dict_list(d.get("raids", []))
+	var next_raid: Variant = d.get("next_raid_id", 1)
+	var stock_value: Variant = d.get("rebel_stock", {})
+	if raid_items == null or not StateIO.is_whole(next_raid) or not stock_value is Dictionary:
+		push_error("GameState: incursões inválidas")
+		return null
+	var raid_dicts: Array[Dictionary] = raid_items
+	for item: Dictionary in raid_dicts:
+		var r: RaidState = RaidState.from_dict(item)
+		if r == null:
+			return null
+		s.raids.append(r)
+	s.next_raid_id = StateIO.to_int(next_raid)
+	var stock_dict: Dictionary = stock_value
+	if not stock_dict.is_empty():
+		var bag: ResourceBag = ResourceBag.from_dict(stock_dict)
+		if bag == null:
+			return null
+		s.rebel_stock = bag
 	return s

@@ -21,6 +21,8 @@ const EXPEDITION_COLOR := Color(1, 0.85, 0.35)
 const EXPEDITION_PENDING_COLOR := Color(1, 0.4, 0.3)
 ## Marcador de horda (Fase 5b): raio cresce com o tamanho.
 const HORDE_COLOR := Color(0.85, 0.18, 0.15)
+## Marcador de incursão rebelde (Fase 5c).
+const RAID_COLOR := Color(0.6, 0.12, 0.12)
 
 ## Fundo isométrico da cidade (tools/iso_art.py, sem escala: pixel a pixel) e o pixel
 ## dele que corresponde ao canto norte do mundo (iso_art.world_origin()).
@@ -153,6 +155,10 @@ func select_at(point: Vector2) -> void:
 	if horde >= 0:
 		select(&"horde", StringName(str(horde)))
 		return
+	var raid: int = raid_at(point)
+	if raid >= 0:
+		select(&"raid", StringName(str(raid)))
+		return
 	var loc: StringName = location_at(point)
 	if loc != &"":
 		select(&"location", loc)
@@ -195,6 +201,7 @@ func _draw() -> void:
 		if WorldQueries.is_location_on_map(l.id, _world(), _state()):
 			_draw_location(l, font)
 	_draw_hordes(font)
+	_draw_raids(font)
 	_draw_expeditions(font)
 
 
@@ -207,6 +214,46 @@ func horde_points() -> Dictionary[int, Vector2]:
 			p.y -= EXPEDITION_LIFT
 		out[h.id] = p
 	return out
+
+
+## Posições (na cena) das incursões: ID → ponto (acima do local quando parada).
+func raid_points() -> Dictionary[int, Vector2]:
+	var out: Dictionary[int, Vector2] = {}
+	for r: RaidState in _session.state().raids:
+		var p: Vector2 = to_screen(RebelRules.map_position(r, _session.data))
+		if r.phase == RaidState.Phase.ATTACKING or r.leg_progress <= 0.0:
+			p.y -= EXPEDITION_LIFT
+		out[r.id] = p + Vector2(EXPEDITION_SIZE * 2.5, 0)
+	return out
+
+
+## Incursão sob o ponto; -1 se nenhuma.
+func raid_at(point: Vector2) -> int:
+	var points: Dictionary[int, Vector2] = raid_points()
+	for id: int in points:
+		if points[id].distance_to(point) <= EXPEDITION_SIZE + 3.0:
+			return id
+	return -1
+
+
+func _draw_raids(font: Font) -> void:
+	var points: Dictionary[int, Vector2] = raid_points()
+	for r: RaidState in _session.state().raids:
+		if r.phase != RaidState.Phase.ATTACKING:
+			for i: int in range(r.position_index, r.path.size() - 1):
+				var a: Vector2 = to_screen(Vector2(_world().location(r.path[i]).position))
+				var b: Vector2 = to_screen(Vector2(_world().location(r.path[i + 1]).position))
+				draw_dashed_line(a, b, Color(RAID_COLOR, 0.9), 2.0, 4.0)
+		var p: Vector2 = points[r.id]
+		var s: float = EXPEDITION_SIZE + 1.0
+		var selected_now: bool = _selected_kind == &"raid" and _selected_id == StringName(str(r.id))
+		var diamond := PackedVector2Array([p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0)])
+		if selected_now:
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -s - 4), p + Vector2(s + 4, 0),
+					p + Vector2(0, s + 4), p + Vector2(-s - 4, 0)]), Palette.AMBER)
+		draw_colored_polygon(diamond, RAID_COLOR)
+		draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color.BLACK, 1.5)
+		draw_string(font, p + Vector2(-s, 4), str(r.soldiers), HORIZONTAL_ALIGNMENT_CENTER, s * 2.0, 11, Color.WHITE)
 
 
 ## Raio do marcador da horda (cresce com o tamanho, como HordeRadius do Go).
