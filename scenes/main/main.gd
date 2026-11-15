@@ -1,6 +1,6 @@
 extends Node
 ## Cena raiz. Cria a partida, liga as telas e o HUD à sessão, troca entre as
-## telas (Base e Mapa global) e trata os atalhos globais.
+## telas (Base, Mapa global e Central de Operações) e trata os atalhos globais.
 ## Opções de linha de comando: ver CommandLineOptions.
 
 const MIN_WINDOW_SIZE := Vector2i(1200, 720)
@@ -20,6 +20,7 @@ var _screen: StringName = ScreenTabs.BASE
 @onready var _report_dialog: ReportDialog = %ReportDialog
 @onready var _planner: ExpeditionPlanner = %ExpeditionPlanner
 @onready var _decision_dialog: DecisionDialog = %DecisionDialog
+@onready var _operations: OperationsScreen = %OperationsScreen
 
 
 func _ready() -> void:
@@ -36,6 +37,10 @@ func _ready() -> void:
 	_report_dialog.setup(_session)
 	_planner.setup(_session)
 	_decision_dialog.setup(_session)
+	_operations.setup(_session)
+	_operations.map_requested.connect(func(id: int) -> void:
+		show_screen(ScreenTabs.MAP)
+		_map_screen.select(&"expedition", StringName(str(id))))
 	_world_panel.expedition_requested.connect(_planner.open)
 	_planner.launched.connect(func(id: int) -> void:
 		show_screen(ScreenTabs.MAP)
@@ -50,17 +55,21 @@ func _ready() -> void:
 		_take_screenshot(options.screenshot)
 
 
-## Mostra a tela pedida (ScreenTabs.BASE ou ScreenTabs.MAP) e fecha os painéis da outra.
+## Mostra a tela pedida (ScreenTabs.BASE, MAP ou OPS) e fecha os painéis das outras.
 func show_screen(screen: StringName) -> void:
 	_screen = screen
 	var on_map: bool = screen == ScreenTabs.MAP
-	_base_screen.visible = not on_map
+	var on_base: bool = screen == ScreenTabs.BASE
+	var on_ops: bool = screen == ScreenTabs.OPS
+	_base_screen.visible = on_base
 	_map_screen.visible = on_map
+	_operations.visible = on_ops
+	_event_feed.visible = not on_ops # a aba Acontecimentos mostra o registro completo
 	(_map_screen.get_node("Camera") as Camera2D).enabled = on_map
-	(_base_screen.get_node("Camera") as Camera2D).enabled = not on_map
-	if on_map:
+	(_base_screen.get_node("Camera") as Camera2D).enabled = on_base
+	if not on_base:
 		_base_screen.select(&"")
-	else:
+	if not on_map:
 		_map_screen.select(&"", &"")
 	_screen_tabs.mark(screen)
 
@@ -88,8 +97,14 @@ func _prepare(options: CommandLineOptions) -> void:
 			for e: ExpeditionState in ExpeditionQueries.pending(_session.state()):
 				_report(_choose(e, options.choose), "--choose %d" % options.choose)
 		_session.simulation.tick()
+	if options.dismiss_reports:
+		_session.changed.emit() # enfileira os relatórios das expedições que voltaram
+		while _report_dialog.visible:
+			_report_dialog.close_report()
 	_session.set_speed(options.speed)
 	show_screen(options.screen)
+	if options.ops_tab >= 0:
+		_operations.show_tab(options.ops_tab as OperationsScreen.Tab)
 	if options.select != &"":
 		_base_screen.select(options.select)
 	if options.select_map != &"":
@@ -132,7 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("time_slower"):
 		_session.slower()
 	elif event.is_action_pressed("screen_toggle"):
-		show_screen(ScreenTabs.BASE if _screen == ScreenTabs.MAP else ScreenTabs.MAP)
+		show_screen(ScreenTabs.next(_screen))
 	elif event.is_action_pressed("ui_cancel"):
 		_planner.close()
 		_base_screen.select(&"")

@@ -99,6 +99,20 @@ func test_planejamento_mostra_o_motivo_da_recusa() -> void:
 	assert_str(_planner.estimate_text()).contains("Abaixo da sugestão: munição.")
 
 
+func test_mudar_o_grupo_nao_sobrescreve_o_suprimento_editado() -> void:
+	_planner.open(&"avenue_fuel_station")
+	var suggested_food: float = _planner.supplies().amount(ResourceType.Kind.FOOD)
+	_planner.set_supply(ResourceType.Kind.AMMO, 1.0)
+	_planner.select_most_prepared(8) # outro grupo: a sugestão muda
+	assert_float(_planner.supplies().amount(ResourceType.Kind.AMMO)).is_equal(1.0) # editado: mantido
+	assert_float(_planner.supplies().amount(ResourceType.Kind.FOOD)).is_greater(suggested_food) # não editado: segue a sugestão
+	_planner.use_suggestion()
+	assert_float(_planner.supplies().amount(ResourceType.Kind.AMMO)).is_greater(1.0)
+	_planner.open(&"avenue_fuel_station") # reabrir esquece as edições
+	_planner.select_most_prepared(8)
+	assert_float(_planner.supplies().amount(ResourceType.Kind.AMMO)).is_greater(1.0)
+
+
 func test_enviar_cria_a_expedicao_e_o_marcador() -> void:
 	var e: ExpeditionState = _launch_from_map(&"avenue_fuel_station")
 	assert_bool(_planner.visible).is_false()

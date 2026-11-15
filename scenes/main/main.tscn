@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/game_session.gd" id="2_session"]
@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/report_dialog.tscn" id="11_report"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/expedition_planner.tscn" id="12_planner"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/decision_dialog.tscn" id="13_decision"]
+[ext_resource type="PackedScene" path="res://scenes/operations/operations_screen.tscn" id="14_ops"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -38,6 +39,10 @@ color = Color(0.09, 0.1, 0.11, 1)
 visible = false
 
 [node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="OperationsScreen" parent="HUD" instance=ExtResource("14_ops")]
+unique_name_in_owner = true
+visible = false
 
 [node name="ResourceBar" parent="HUD" instance=ExtResource("5_resources")]
 unique_name_in_owner = true

@@ -105,18 +105,8 @@ func _fill_expedition(lines: PackedStringArray) -> void:
 		return
 	_title.text = ExpeditionText.title(e)
 	_subtitle.text = ExpeditionText.phase(e, data, world)
-	lines.append("Objetivo: %s" % ExpeditionState.objective_name(e.objective))
+	lines.append_array(ExpeditionText.status_lines(e, data, world))
 	if e.is_active():
-		lines.append("Posição: %s" % ExpeditionText.position(e, data, world))
-		lines.append("Soldados: %s" % ExpeditionText.soldiers(e))
-		if e.pending_event != &"":
-			lines.append("Esperando sua decisão.")
-		else:
-			lines.append("Volta em ≈ %d h" % ExpeditionQueries.remaining_hours(e, data))
-		lines.append("Leva: %s" % ExpeditionText.supplies(e))
-		lines.append("Carga: %s (até %d)" % [e.cargo.describe(), roundi(ExpeditionQueries.capacity(e, data))])
-		if e.survivors > 0:
-			lines.append("Sobreviventes junto: %d" % e.survivors)
 		var recall: String = _session.check(RecallExpeditionCommand.new(e.id))
 		if e.phase != ExpeditionState.Phase.RETURNING:
 			_show_action("Recuar", "" if recall == "" else Fmt.sentence(recall))

@@ -22,6 +22,8 @@ var _supply_spins: Dictionary[int, SpinBox] = {}
 var _supply_hints: Dictionary[int, Label] = {}
 var _suggested := ResourceBag.new()
 var _filling: bool = false
+## Suprimentos que o jogador editou à mão: mudar o grupo ou o objetivo não os sobrescreve.
+var _edited: Dictionary[int, bool] = {}
 
 var _title: Label
 var _route: Label
@@ -121,7 +123,7 @@ func _build_right() -> Control:
 	var suggest := Button.new()
 	suggest.text = "Usar a sugestão"
 	suggest.focus_mode = Control.FOCUS_NONE
-	suggest.pressed.connect(fill_suggested)
+	suggest.pressed.connect(use_suggestion)
 	supplies_header.add_child(suggest)
 	box.add_child(supplies_header)
 	var grid := GridContainer.new()
@@ -131,7 +133,7 @@ func _build_right() -> Control:
 		var spin := SpinBox.new()
 		spin.min_value = 0
 		spin.step = 1
-		spin.value_changed.connect(func(_v: float) -> void: _on_supplies_changed())
+		spin.value_changed.connect(func(_v: float) -> void: _on_supplies_changed(kind))
 		grid.add_child(spin)
 		var hint := ModalFrame.label("", 12, Fmt.COLOR_MUTED, false)
 		grid.add_child(hint)
@@ -158,6 +160,7 @@ func open(location_id: StringName) -> void:
 	var loc_state: LocationState = _session.state().world.location(location_id)
 	var name: String = data.world.location(location_id).display_name if loc_state.discovered else "local desconhecido"
 	_title.text = "Enviar expedição: %s" % name
+	_edited.clear()
 	_rebuild_soldiers()
 	var available: int = _session.state().base.soldiers.size()
 	_top_spin.max_value = maxi(1, available)
@@ -211,13 +214,21 @@ func set_supply(kind: ResourceType.Kind, amount: float) -> void:
 	_supply_spins[kind].value = amount
 
 
-## Preenche com a sugestão (limitada ao que há no estoque).
+## Botão "Usar a sugestão": descarta as edições e preenche tudo com a sugestão.
+func use_suggestion() -> void:
+	_edited.clear()
+	fill_suggested()
+
+
+## Preenche com a sugestão (limitada ao que há no estoque) os suprimentos que o
+## jogador não editou.
 func fill_suggested() -> void:
 	var stock: ResourceBag = _session.state().base.stock
 	_filling = true
 	for kind: ResourceType.Kind in SUPPLY_KINDS:
 		_supply_spins[kind].max_value = maxf(0.0, floorf(stock.amount(kind)))
-		_supply_spins[kind].value = minf(_suggested.amount(kind), floorf(stock.amount(kind)))
+		if not _edited.has(kind):
+			_supply_spins[kind].value = minf(_suggested.amount(kind), floorf(stock.amount(kind)))
 	_filling = false
 	refresh()
 
@@ -261,7 +272,7 @@ func _rebuild_soldiers() -> void:
 		_checks[s.id] = check
 
 
-## Mudou o grupo ou o objetivo: recalcula a sugestão e preenche os suprimentos.
+## Mudou o grupo ou o objetivo: recalcula a sugestão e preenche os suprimentos não editados.
 func _on_group_changed() -> void:
 	if _session == null:
 		return
@@ -271,8 +282,9 @@ func _on_group_changed() -> void:
 	fill_suggested()
 
 
-func _on_supplies_changed() -> void:
+func _on_supplies_changed(kind: ResourceType.Kind) -> void:
 	if not _filling:
+		_edited[kind] = true
 		refresh()
 
 

@@ -123,5 +123,17 @@ func describe() -> String:
 	return ", ".join(parts) if not parts.is_empty() else "nada"
 
 
+## Como `describe`, mas em quantidades inteiras (como o estoque aparece): "12 alimentos,
+## <1 munição". Para recursos trazidos, recolhidos e carga, que acumulam frações.
+func describe_whole() -> String:
+	var parts: PackedStringArray = []
+	for kind: ResourceType.Kind in ResourceType.all():
+		var v: float = _values[kind]
+		if v > 0.0:
+			var number: String = "<1" if v < 1.0 - 1e-9 else str(floori(v + 1e-9))
+			parts.append("%s %s" % [number, ResourceType.display_name(kind).to_lower()])
+	return ", ".join(parts) if not parts.is_empty() else "nada"
+
+
 func _to_string() -> String:
 	return "ResourceBag%s" % [_values]

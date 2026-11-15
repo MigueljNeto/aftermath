@@ -55,6 +55,26 @@ static func supplies(e: ExpeditionState) -> String:
 	return " · ".join(parts)
 
 
+## Situação da expedição: objetivo e, se ainda está fora, posição, soldados, volta,
+## suprimentos, carga e sobreviventes (painel do mapa e Central de Operações).
+static func status_lines(e: ExpeditionState, data: GameData, world: WorldState) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	lines.append("Objetivo: %s" % ExpeditionState.objective_name(e.objective))
+	if not e.is_active():
+		return lines
+	lines.append("Posição: %s" % position(e, data, world))
+	lines.append("Soldados: %s" % soldiers(e))
+	if e.pending_event != &"":
+		lines.append("Esperando sua decisão.")
+	else:
+		lines.append("Volta em ≈ %d h" % ExpeditionQueries.remaining_hours(e, data))
+	lines.append("Leva: %s" % supplies(e))
+	lines.append("Carga: %s (até %d)" % [e.cargo.describe_whole(), roundi(ExpeditionQueries.capacity(e, data))])
+	if e.survivors > 0:
+		lines.append("Sobreviventes junto: %d" % e.survivors)
+	return lines
+
+
 ## Texto das baixas estimadas de uma opção.
 static func losses(value: float, group: int) -> String:
 	if value < 0.05:
@@ -88,9 +108,9 @@ static func report_summary(e: ExpeditionState, data: GameData, world: WorldState
 		lines.append("Salvos pelo atendimento: %s" % Fmt.decimal(r.saved))
 	if r.kills >= 0.5:
 		lines.append("Infectados abatidos: %d" % roundi(r.kills))
-	lines.append("Suprimentos levados: %s" % r.supplies_taken.describe())
+	lines.append("Suprimentos levados: %s" % r.supplies_taken.describe_whole())
 	if e.phase != ExpeditionState.Phase.LOST:
-		lines.append("Entrou no estoque: %s" % r.delivered.describe())
+		lines.append("Entrou no estoque: %s" % r.delivered.describe_whole())
 	if r.survivors_delivered > 0:
 		lines.append("Sobreviventes trazidos: %d" % r.survivors_delivered)
 	if not r.discovered.is_empty():

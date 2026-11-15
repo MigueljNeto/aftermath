@@ -34,7 +34,9 @@ Opções depois de `--` (validação automatizada):
 | `--hours N` | simula N horas antes de mostrar |
 | `--speed S` | velocidade inicial (0 = pausado, 1–3) |
 | `--select ID` | abre o painel da instalação |
-| `--screen map` | começa no mapa global (`base` é o padrão) |
+| `--screen map` | começa no mapa global (`base` é o padrão; `ops` = Central de Operações) |
+| `--ops-tab N` | aba da Central: 0 expedições, 1 soldados, 2 relatórios, 3 acontecimentos, 4 recursos |
+| `--dismiss-reports` | fecha os relatórios de volta que abririam (para capturas da Central) |
 | `--explore ID` | revela um local do mapa global (repetível), por exemplo `central_hospital` |
 | `--reveal-all` | revela todo o mapa global |
 | `--select-map ID` | seleciona uma região (`hospital`) ou um local (`central_supermarket`) no mapa |
@@ -62,7 +64,7 @@ verificam dados inválidos são esperadas.
 | Selecionar instalação | clique esquerdo no prédio (abre o painel) |
 | Fechar o painel | Esc · botão Fechar · clique no pátio vazio |
 | Detalhar um recurso | passar o mouse sobre ele na barra superior |
-| Trocar de tela (Base / Mapa global) | Tab · abas no topo |
+| Trocar de tela (Base → Mapa global → Operações) | Tab · abas no topo |
 | Ver uma região ou um local | clique no mapa global (o local tem prioridade sobre a região) |
 
 ## Estrutura

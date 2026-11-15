@@ -44,3 +44,17 @@ func test_mais_preparados_primeiro() -> void:
 	assert_int(ranked[1].id).is_equal(soldiers[7].id)
 	# empate: menor ID primeiro
 	assert_int(ranked[2].id).is_less(ranked[3].id)
+
+
+func test_encerradas_da_mais_recente_e_soldado_em_expedicao() -> void:
+	var sim := Fixtures.calm_sim()
+	var a: ExpeditionState = Fixtures.launch(sim, &"avenue_fuel_station", 6)
+	var b: ExpeditionState = Fixtures.launch(sim, &"avenue_fuel_station", 6)
+	var c: ExpeditionState = Fixtures.launch(sim, &"avenue_fuel_station", 6)
+	assert_array(ExpeditionQueries.finished(sim.state)).is_empty()
+	a.phase = ExpeditionState.Phase.RETURNED
+	c.phase = ExpeditionState.Phase.LOST
+	assert_array(ExpeditionQueries.finished(sim.state)).is_equal([c, a])
+	var member: SoldierState = b.members[0]
+	assert_object(ExpeditionQueries.expedition_of(sim.state, member.id)).is_same(b)
+	assert_object(ExpeditionQueries.expedition_of(sim.state, sim.state.base.soldiers[0].id)).is_null()

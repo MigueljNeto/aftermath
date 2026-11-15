@@ -2,7 +2,7 @@ class_name ReportDialog
 extends Control
 ## Relatório simples de uma expedição que terminou (voltou ou foi perdida), Fase 4b-1.
 ## Abre quando a expedição termina; não pausa o tempo. Com várias, uma de cada vez.
-## O histórico completo dos relatórios fica para a Central de Operações (4b-2).
+## O histórico completo dos relatórios fica na aba Relatórios da Central de Operações.
 
 const WIDTH: float = 600.0
 

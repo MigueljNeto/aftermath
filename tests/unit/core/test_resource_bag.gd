@@ -54,3 +54,9 @@ func test_from_dict_recusa_dados_invalidos() -> void:
 	assert_object(ResourceBag.from_dict({"food": 1})).is_null()
 	assert_object(ResourceBag.from_dict({"food": 1, "materials": 1, "fuel": 1, "medicine": 1, "gold": 1})).is_null()
 	assert_object(ResourceBag.from_dict({"food": "x", "materials": 1, "fuel": 1, "medicine": 1, "ammo": 1})).is_null()
+
+
+func test_describe_whole_mostra_inteiros_e_menos_de_um() -> void:
+	assert_str(ResourceBag.of(0.3, 12.7, 0, 0, 1).describe_whole()).is_equal("<1 alimentos, 12 materiais, 1 munição")
+	assert_str(ResourceBag.new().describe_whole()).is_equal("nada")
+	assert_str(ResourceBag.of(0.5, 0, 0, 0, 0).describe()).is_equal("0,5 alimentos") # custos continuam exatos

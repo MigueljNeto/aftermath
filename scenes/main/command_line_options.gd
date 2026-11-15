@@ -8,7 +8,9 @@ extends RefCounted
 ##   --hours N          simula N horas antes de mostrar
 ##   --speed S          velocidade inicial (0 = pausado)
 ##   --select ID        abre o painel da instalação ID
-##   --screen NOME      tela inicial: base ou map
+##   --screen NOME      tela inicial: base, map ou ops (Central de Operações)
+##   --ops-tab N        aba da Central (0 expedições, 1 soldados, 2 relatórios,
+##                      3 acontecimentos, 4 recursos)
 ##   --explore ID       revela o local ID no mapa global (repetível)
 ##   --reveal-all       revela todo o mapa global
 ##   --select-map ID    seleciona a região ou o local ID no mapa global
@@ -16,6 +18,7 @@ extends RefCounted
 ##                      sugeridos) ao local ID antes de simular (repetível)
 ##   --choose N         durante --hours, responde aos acontecimentos com a opção N
 ##                      (começando em 0; a próxima disponível se N não puder)
+##   --dismiss-reports  fecha os relatórios de volta que abririam (capturas da Central)
 ##   --plan ID          abre a janela de planejamento de expedição para o local ID
 ##   --screenshot ARQ   salva a tela em ARQ (PNG) após alguns quadros e encerra
 
@@ -29,12 +32,14 @@ var select: StringName = &""
 var upgrades: Array[StringName] = []
 var recruit: bool = false
 var screen: StringName = &"base"
+var ops_tab: int = -1
 var explore: Array[StringName] = []
 var reveal_all: bool = false
 var select_map: StringName = &""
 var launch: Array[StringName] = []
 var plan: StringName = &""
 var choose: int = -1
+var dismiss_reports: bool = false
 
 
 ## Lê as opções. Desconhecidas ou sem valor válido geram um aviso e são ignoradas.
@@ -61,12 +66,17 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 			"recruit":
 				opts.recruit = true
 				consumed = 1
-			"screen" when value in ["base", "map"]:
+			"screen" when value in ["base", "map", "ops"]:
 				opts.screen = StringName(value)
+			"ops-tab" when value.is_valid_int() and int(value) >= 0 and int(value) <= 4:
+				opts.ops_tab = int(value)
 			"explore" when value != "":
 				opts.explore.append(StringName(value))
 			"reveal-all":
 				opts.reveal_all = true
+				consumed = 1
+			"dismiss-reports":
+				opts.dismiss_reports = true
 				consumed = 1
 			"select-map" when value != "":
 				opts.select_map = StringName(value)

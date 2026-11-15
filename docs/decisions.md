@@ -683,3 +683,19 @@ das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. *
   `src/`, `scenes/`, `tests/`, `tools/`, etc.), com `docs/` ao lado. Os caminhos `res://`
   não mudam. Os comandos passam a ser `godot --path .` e `tools/run_tests.sh`. As menções
   a `godot/` nos ADRs e seções anteriores descrevem a estrutura da época.
+
+## ADR-034 — Fase 4b-2: Central de Operações como tela de leitura (Confirmada em 2026-11-15)
+
+- **Terceira tela, não janela:** a Central ocupa a tela abaixo da barra superior, como
+  Base e Mapa global (seção 6). O tempo não pausa; as decisões continuam no
+  `DecisionDialog`, por cima de qualquer tela (Q3).
+- **Só lê e reaproveita:** as abas usam consultas existentes (`BaseQueries`,
+  `ExpeditionQueries`, `ExpeditionText`) e o `RecallExpeditionCommand`. Não há número de
+  balanceamento novo. O texto de situação da expedição saiu do painel do mapa para
+  `ExpeditionText.status_lines`, uma só fonte para as duas telas.
+- **Atualização preguiçosa:** a cada mudança de estado a Central só marca que precisa
+  refazer, e refaz a aba visível uma vez por quadro (até 48 horas de jogo por quadro na
+  velocidade máxima).
+- **Quantidades acumuladas em inteiros:** `ResourceBag.describe_whole` ("<1" abaixo de
+  1, parte inteira acima, como o estoque) para recolhido, entregue e carga; `describe`
+  continua exato para custos e efeitos.

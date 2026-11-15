@@ -11,6 +11,7 @@
 | 7 | 2026-11-09 | Conteúdo do mundo aprovado (`docs/proposta-mundo-fase3.md`) e **Fase 3 concluída** (seção 18). |
 | 8 | 2026-11-09 | Proposta das expedições aprovada e **Fase 4a (regras) concluída** (seção 19). |
 | 9 | 2026-11-11 | **Fase 4b-1 (MVP jogável) concluída** (seção 20): planejamento, decisão com baixas estimadas, expedições no mapa e relatório. |
+| 10 | 2026-11-15 | Código Go removido e projeto Godot na raiz (ADR-033). **Fase 4b-2 concluída** (seção 22): Central de Operações. |
 
 Base auditada: commit `7247017` (Go 1.27, Ebitengine 2.10.6, ~10,6 mil linhas, 126 testes
 que passam). O código Go **não foi alterado** e continua como referência executável.
@@ -1212,6 +1213,49 @@ visual por melhoria. Segue o estilo "B" escolhido em 2026-11-11.
   o heliponto na grama de baixo, as torres no portão e os postes na avenida. Os itens não
   têm regra nem clique.
 - 206 testes passando.
+
+## 22. Resultado da Fase 4b-2 (2026-11-15): Central de Operações
+
+Fecha a Fase 4. Aprovado em 2026-11-15: tela cheia com abas no topo, as cinco abas
+propostas (Pesquisa continua fora do MVP) e as duas correções observadas na 4b-1. Nenhum
+número de balanceamento novo: a Central só lê o estado e usa comandos que já existiam.
+
+### O que foi implementado
+| Peça | Arquivos |
+|---|---|
+| Tela | `scenes/operations/operations_screen.gd`: terceira tela (**Operações**), abaixo da barra superior. O tempo continua correndo; só a aba visível é refeita, uma vez por quadro, quando o estado muda. O **Tab** percorre Base → Mapa → Operações. Na Central o feed de acontecimentos some (a aba Acontecimentos tem o registro completo). |
+| Expedições | `expeditions_tab.gd`: primeiro as que esperam decisão, depois as em andamento e as encerradas (mais recentes primeiro). Detalhes com `ExpeditionText.status_lines` (o mesmo texto do painel do mapa) e destino. Ações: **Ver no mapa** (troca de tela e seleciona o marcador), **Recuar** (com o motivo vindo de `validate`) e **Ver relatório** (encerradas). A decisão continua no `DecisionDialog`, que abre sozinho. |
+| Soldados | `soldiers_tab.gd`: tabela com todos os soldados (treino, equipamento, eficácia do `combat.go` com munição e onde estão), total, capacidade do quartel, fila de recrutamento, treinamento por dia e o aviso de treinamento suspenso. |
+| Relatórios | `reports_tab.gd`: histórico das expedições encerradas com o resumo e o diário completo (`ExpeditionText.report_summary`). |
+| Acontecimentos | `log_tab.gd`: `GameLog` inteiro, do mais novo para o mais antigo, com o filtro **Só notícias ruins**. |
+| Recursos | `resources_tab.gd`: estoque e capacidade, produção, manutenção, consumo e saldo por dia (`BaseQueries.daily_balance`), em quanto tempo o estoque acaba com o saldo atual, e a população no abrigo. |
+| Consultas | `ExpeditionQueries.finished` e `expedition_of` |
+| Opções | `--screen ops`, `--ops-tab N` (0–4) e `--dismiss-reports` (fecha os relatórios de volta, para capturas) |
+
+### Correções da 4b-1
+- **Quantidades inteiras:** `ResourceBag.describe_whole` ("<1 alimentos, 12 materiais")
+  no relatório (levado, entregue), na carga do painel e nas linhas do diário de
+  recolhimento e retorno. Custos e efeitos continuam com `describe` (valores exatos).
+- **Planejamento:** mudar o grupo ou o objetivo só refaz a sugestão dos suprimentos que o
+  jogador não editou. "Usar a sugestão" descarta as edições. Reabrir a janela também.
+
+### Testes: 226, todos passando
+- Central: cinco abas; botão e Tab; lista vazia e com a expedição; pendente primeiro;
+  recuar pela lista; ver no mapa; relatório pela aba Expedições; histórico de relatórios;
+  quantidades inteiras; soldados e onde estão (eficácia igual à do combate); fila de
+  recrutamento; acontecimentos com filtro; recursos iguais ao saldo diário; dias até
+  acabar; só atualiza quando visível; opções de linha de comando.
+- Consultas, `describe_whole` e o planejamento que preserva o que foi editado.
+
+### Validação em janela real (capturas com `--screenshot`)
+- As cinco abas depois de `--launch avenue_fuel_station --launch factory_complex --recruit
+  --choose 0 --hours 30 --dismiss-reports --screen ops --ops-tab N`.
+
+### Observações
+- Ainda não há estado de soldado ferido: as baixas evitadas pelo atendimento aparecem
+  como "salvos" no relatório, como na 4b-1.
+
+---
 
 ## Apêndice — Auditoria do código Go (versão 1, ainda válida)
 

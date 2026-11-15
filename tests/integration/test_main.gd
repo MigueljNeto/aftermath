@@ -43,9 +43,16 @@ func test_troca_de_tela() -> void:
 	var event := InputEventAction.new()
 	event.action = &"screen_toggle"
 	event.pressed = true
-	get_viewport().push_input(event)
-	assert_bool(base.visible).is_true()
+	get_viewport().push_input(event) # Mapa → Central
+	var ops: OperationsScreen = main.get_node("%OperationsScreen")
+	assert_bool(ops.visible).is_true()
 	assert_bool(map.visible).is_false()
+	assert_bool(base.visible).is_false()
+	assert_bool((main.get_node("%EventFeed") as Control).visible).override_failure_message("o feed some na Central").is_false()
+	get_viewport().push_input(event) # Central → Base
+	assert_bool(base.visible).is_true()
+	assert_bool(ops.visible).is_false()
+	assert_bool((main.get_node("%EventFeed") as Control).visible).is_true()
 
 
 func test_atalho_de_pausa() -> void:

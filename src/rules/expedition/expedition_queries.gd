@@ -18,6 +18,25 @@ static func active(state: GameState) -> Array[ExpeditionState]:
 	return out
 
 
+## Expedições encerradas (voltaram ou foram perdidas), da mais recente para a mais antiga.
+static func finished(state: GameState) -> Array[ExpeditionState]:
+	var out: Array[ExpeditionState] = []
+	for i: int in range(state.expeditions.size() - 1, -1, -1):
+		var e: ExpeditionState = state.expeditions[i]
+		if not e.is_active():
+			out.append(e)
+	return out
+
+
+## Expedição em andamento da qual o soldado faz parte (null = está na base).
+static func expedition_of(state: GameState, soldier_id: int) -> ExpeditionState:
+	for e: ExpeditionState in active(state):
+		for s: SoldierState in e.members:
+			if s.id == soldier_id:
+				return e
+	return null
+
+
 ## Soldados fora da base (contam na capacidade do quartel).
 static func soldiers_away(state: GameState) -> int:
 	var n: int = 0

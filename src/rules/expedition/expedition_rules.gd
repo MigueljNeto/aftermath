@@ -191,7 +191,7 @@ static func collect(ctx: EffectContext, fraction: float, only: StringName) -> vo
 	ctx.state.world.location(e.destination).stock = stock.sub(taken)
 	e.cargo = e.cargo.add(taken)
 	ctx.state.world.version += 1
-	ctx.note("Recolhido: %s." % taken.describe())
+	ctx.note("Recolhido: %s." % taken.describe_whole())
 
 
 ## Desiste do objetivo e volta pelo mesmo caminho.
@@ -237,18 +237,18 @@ static func _deliver(ctx: EffectContext) -> void:
 			lost.set_amount(kind, 0.0)
 		lost_total += lost.amount(kind)
 	if lost_total > 0.0:
-		ctx.note("Não coube no armazém: %s." % lost.describe())
+		ctx.note("Não coube no armazém: %s." % lost.describe_whole())
 	var room: int = maxi(0, BaseQueries.housing_capacity(base, ctx.data) - base.population)
 	var arriving: int = mini(e.survivors, room)
 	base.population += arriving
 	e.report.survivors_delivered = arriving
 	e.phase = ExpeditionState.Phase.RETURNED
 	e.report.finished_hour = ctx.state.hour
-	ctx.note("Retorno à base com %d soldado(s). Trazido: %s." % [returned, e.report.delivered.describe()])
+	ctx.note("Retorno à base com %d soldado(s). Trazido: %s." % [returned, e.report.delivered.describe_whole()])
 	if arriving < e.survivors:
 		ctx.note("%d sobrevivente(s) não couberam no abrigo." % (e.survivors - arriving))
 	ctx.state.events.add(ctx.state.hour, "Expedição %d voltou: %d de %d soldados, %s." % [e.id, returned,
-			e.start_size, e.report.delivered.describe()], e.report.deaths > 0)
+			e.start_size, e.report.delivered.describe_whole()], e.report.deaths > 0)
 
 
 static func _lose(ctx: EffectContext) -> void:
