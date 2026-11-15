@@ -4,3 +4,4 @@
 /reports/
 # Screenshots soltos na raiz
 /*.png
+tools/__pycache__/

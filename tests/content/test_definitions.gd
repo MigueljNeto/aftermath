@@ -58,7 +58,11 @@ func test_mapa_da_base_tem_uma_vista_por_instalacao() -> void:
 			var meta: Variant = view.get_meta(&"facility_id", "")
 			var id_text: String = str(meta)
 			ids.append(StringName(id_text))
-			rects.append(Rect2(view.position, FacilityView.SIZE))
+			# fora da árvore (sem _ready), o nó está no canto norte da área; tela → mundo, a menos
+			# de um deslocamento igual para todos (não muda a sobreposição)
+			var n: Vector2 = view.position
+			var world := Vector2(n.y + n.x / 2.0, n.y - n.x / 2.0)
+			rects.append(Rect2(world, FacilityView.FOOT))
 	var expected: Array[StringName] = Fixtures.data().scenario.facility_levels.keys()
 	assert_array(ids).contains_exactly_in_any_order(expected)
 	for i: int in rects.size():
@@ -71,9 +75,12 @@ func test_mapa_da_base_tem_camadas_com_tipo_de_terreno() -> void:
 	var scene: PackedScene = load(BASE_MAP)
 	var map: Node = auto_free(scene.instantiate())
 	var layers: Array[Node] = map.find_children("*", "TileMapLayer", true, false)
-	assert_int(layers.size()).is_greater_equal(2)
+	assert_int(layers.size()).is_greater_equal(1) # chão; cerca e sacos de areia são objetos
 	var ground: TileMapLayer = map.find_child("ground", true, false) as TileMapLayer
 	assert_object(ground).is_not_null()
-	assert_vector(Vector2(ground.tile_set.tile_size)).is_equal(Vector2(32, 32))
-	var data: TileData = ground.get_cell_tile_data(Vector2i(5, 5))
+	assert_int(ground.tile_set.tile_shape).is_equal(TileSet.TILE_SHAPE_ISOMETRIC)
+	assert_vector(Vector2(ground.tile_set.tile_size)).is_equal(Vector2(64, 32))
+	var data: TileData = ground.get_cell_tile_data(Vector2i(4, 4))
 	assert_str(str(data.get_custom_data("kind"))).is_equal("concrete")
+	var road: TileData = ground.get_cell_tile_data(Vector2i(4, 10))
+	assert_str(str(road.get_custom_data("kind"))).is_equal("asphalt")

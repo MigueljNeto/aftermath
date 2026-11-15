@@ -48,10 +48,27 @@ func test_clique_seleciona_e_clique_fora_desfaz() -> void:
 	var selected: Array[StringName] = []
 	_screen.facility_selected.connect(func(id: StringName) -> void: selected.append(id))
 	var view: FacilityView = _screen.view(&"shelter")
-	var inside: Vector2 = view.footprint().get_center()
+	var inside: Vector2 = view.click_point()
 	assert_str(String(_screen.facility_at(inside))).is_equal("shelter")
 	_screen.select(_screen.facility_at(inside))
 	assert_bool(view.selected).is_true()
-	_screen.select(_screen.facility_at(Vector2(1200, 650))) # pátio vazio
+	_screen.select(_screen.facility_at(Vector2(640, 560))) # heliponto, sem instalação
 	assert_bool(view.selected).is_false()
 	assert_array(selected).contains_exactly([&"shelter", &""])
+
+
+func test_clique_no_telhado_seleciona_e_canto_vazio_nao() -> void:
+	var view: FacilityView = _screen.view(&"barracks")
+	var hull: PackedVector2Array = view.hull_local()
+	var roof: Vector2 = view.to_global((hull[0] + hull[1]) / 2.0 + Vector2(0, 8)) # perto da cumeeira
+	assert_str(String(_screen.facility_at(roof))).is_equal("barracks")
+	assert_bool(view.contains(view.to_global(Vector2(0, 40)))).is_false() # abaixo do canto sul
+
+
+func test_instalacao_fica_no_canto_sul_para_a_ordem_de_desenho() -> void:
+	var view: FacilityView = _screen.view(&"barracks")
+	var sprite: Sprite2D = view.get_node("Sprite")
+	# O canto norte da área (onde o Tiled pôs o objeto) cai no pixel IMAGE_ORIGIN da imagem.
+	var north: Vector2 = view.position - FacilityView.front()
+	assert_vector(view.position + sprite.position + FacilityView.IMAGE_ORIGIN).is_equal(north)
+

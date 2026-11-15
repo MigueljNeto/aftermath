@@ -1,5 +1,4 @@
-"""Gera a arte em pixel art da base: instalações em vista 3/4 (telhado + fachada)
-por nível, tiles do terreno (32 px) e o fundo do mapa global.
+"""Gera o fundo do mapa global em pixel art (a base é isométrica: tools/iso_art.py).
 
 Substitui a arte provisória mantendo nomes e tamanhos:
   assets/base/facilities/<id>_<nível>.png   192×128 (6×4 tiles)
@@ -1265,36 +1264,14 @@ def preview(path_out, images, cols, scale=2, bg=(132, 130, 122, 255)):
 
 
 def main(root, preview_dir=None):
+    """Gera só o fundo do mapa global. A arte da base (instalações, chão e decoração) é
+    isométrica e sai de tools/iso_art.py (2026-11-15); as funções de base acima ficaram
+    sem uso e saem quando o mapa global for refeito (etapa 3)."""
     root = Path(root)
-    tiles_dir = root / "assets/base/tiles"
-    fac_dir = root / "assets/base/facilities"
     world_dir = root / "assets/world"
-    for d in (tiles_dir, fac_dir, world_dir):
-        d.mkdir(parents=True, exist_ok=True)
-    rng = random.Random(2026)
-    sheet = Image.new("RGBA", (T * 4, T * 2))
-    for i, name in enumerate(TILES):
-        sheet.paste(tile_image(name, rng), ((i % 4) * T, (i // 4) * T))
-    sheet.save(tiles_dir / "base_terrain.png")
-    all_imgs = []
-    for fid in ("barracks", "shelter", "workshop", "logistics", "farm"):
-        for level in range(6):
-            r = random.Random(f"{fid}-{level}")
-            img = farm_image(level, r) if fid == "farm" else facility_image(fid, level, r)
-            img.save(fac_dir / f"{fid}_{level}.png")
-            all_imgs.append(img)
+    world_dir.mkdir(parents=True, exist_ok=True)
     world_map_image(REGION_KINDS, random.Random(7)).save(world_dir / "world_map.png")
-    decor_imgs = write_decor(root)
-    if preview_dir:
-        preview(Path(preview_dir) / "facilities_preview.png", all_imgs, 6)
-        sheet = Image.new("RGBA", (sum(i.width + 4 for i in decor_imgs), max(i.height for i in decor_imgs)),
-                          (132, 130, 122, 255))
-        x = 0
-        for im in decor_imgs:
-            sheet.alpha_composite(im, (x, sheet.height - im.height))
-            x += im.width + 4
-        sheet.resize((sheet.width * 3, sheet.height * 3), Image.NEAREST).save(Path(preview_dir) / "decor_preview.png")
-    print("arte gerada em", root)
+    print("fundo do mapa global gerado em", root)
 
 
 if __name__ == "__main__":

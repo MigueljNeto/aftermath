@@ -714,3 +714,19 @@ das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. *
   painel ou janela).
 - Primeira etapa da repaginação visual (interface; depois paleta e prédios da base,
   mapa global e ambiente).
+
+## ADR-036 — Base em pixel art isométrica (Confirmada em 2026-11-15)
+
+- **Escolha do responsável**, depois de testar quatro estilos: isométrico 2:1 com clima
+  apocalíptico (paleta apagada, acabamento texturizado). Substitui o estilo B (3/4
+  frontal) na base. A arte continua gerada por código (`tools/iso_art.py`, determinístico).
+- **Tiled continua sendo o editor do layout** (ADR-026): `base.tmx` isométrico, ladrilho
+  64 × 32 (1 ladrilho = 32 unidades do mundo; tela = (x − y, (x + y)/2 − z)). Instalações
+  e decoração ficam na mesma camada de objetos, que o YATI ordena por profundidade.
+  Itens planos (heliponto, manchas) ficam numa camada abaixo.
+- **FacilityView:** o objeto do Tiled marca o canto norte da área (5 × 3 ladrilhos). No
+  `_ready`, o nó vai para o canto sul, para a ordenação; o clique usa o contorno do prédio
+  (área no chão estendida para cima) e a seleção é o losango da área. As constantes
+  (`FOOT`, `IMAGE_ORIGIN`) batem com `iso_art.py`.
+- Decoração: o pé da imagem (centro de baixo) é o canto sul da área do item (alinhamento
+  `bottom` no `.tsx`).

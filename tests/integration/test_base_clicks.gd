@@ -10,7 +10,7 @@ func test_clique_no_predio_abre_o_painel() -> void:
 	await runner.simulate_frames(2)
 	for id: StringName in [&"barracks", &"shelter", &"workshop"]:
 		var v: FacilityView = base.view(id)
-		var center: Vector2 = v.global_position + FacilityView.SIZE / 2.0
+		var center: Vector2 = v.click_point()
 		runner.set_mouse_position(base.get_global_transform_with_canvas() * center)
 		runner.simulate_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		await runner.await_input_processed()

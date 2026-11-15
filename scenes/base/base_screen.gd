@@ -1,7 +1,7 @@
 class_name BaseScreen
 extends Node2D
-## Tela da base: o mapa (Tiled → TileMapLayer, ADR-026) com uma FacilityView por
-## instalação. Seleciona instalações com o clique; não contém regras de jogo.
+## Tela da base: o mapa isométrico (Tiled → TileMapLayer, ADR-026/036) com uma
+## FacilityView por instalação. Seleciona instalações com o clique; não contém regras.
 
 ## Instalação selecionada (&"" = nenhuma).
 signal facility_selected(facility_id: StringName)
@@ -43,7 +43,7 @@ func select(facility_id: StringName) -> void:
 ## Instalação no ponto (coordenadas globais); &"" se nenhuma.
 func facility_at(point: Vector2) -> StringName:
 	for v: FacilityView in _views:
-		if v.visible and v.footprint().has_point(point):
+		if v.visible and v.contains(point):
 			return v.facility_id
 	return &""
 

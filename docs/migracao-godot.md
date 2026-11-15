@@ -1257,6 +1257,32 @@ número de balanceamento novo: a Central só lê o estado e usa comandos que já
 
 ---
 
+## 23. Repaginação visual (2026-11-15, em andamento)
+
+Pedido do usuário: repaginar interface e arte. Escolhas feitas com amostras
+(AskUserQuestion e imagens abertas na tela do usuário). Etapas, cada uma conferida em
+capturas:
+
+- **Etapa 1 — interface "militar tático"** (ADR-035): `Palette` + `UiTheme` →
+  `assets/ui/theme.tres`, tema do projeto.
+- **Etapa 2 — base isométrica** (ADR-036). Primeiro foi testada uma versão 3/4 terrosa
+  (direção "A", estilo B refinado), rejeitada: o usuário não gostou do clima, do
+  acabamento e das cores. Entre quatro estilos (top-down, 3/4 sombrio, isométrico e
+  ilustrado), escolheu o **isométrico**, aprovado depois de um teste em pixel art com
+  faces texturizadas, contorno, paleta de dia nublado e noite com luzes.
+  - `tools/iso_art.py` gera as 5 instalações nos níveis 0–5 (área de 5 × 3 ladrilhos), os
+    ladrilhos do chão (64 × 32) e 22 itens de decoração; com `--map`, reescreve o
+    `maps/base/base.tmx` isométrico (20 × 20) e os `.tsx`. Sem a opção, o mapa é editado
+    no Tiled.
+  - `tools/pixel_art.py` passou a gerar só o fundo do mapa global.
+  - Layout: duas ruas em cruz; Quartel e Abrigo em cima, Horta e acampamento à direita,
+    Oficina e Centro logístico à esquerda, pátio de veículos e heliponto embaixo; cerca
+    com arame, portões com barreira e torres, postes nas ruas.
+- **Próximas:** etapa 3, mapa global isométrico; etapa 4, ciclo de dia e noite (aprovado:
+  dia nublado de dia, noite com janelas e postes acesos, transição no crepúsculo).
+
+---
+
 ## Apêndice — Auditoria do código Go (versão 1, ainda válida)
 
 ### Inventário de assets

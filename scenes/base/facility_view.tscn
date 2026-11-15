@@ -9,10 +9,10 @@ script = ExtResource("1_view")
 centered = false
 
 [node name="NameLabel" type="Label" parent="."]
-offset_left = 4.0
-offset_top = 126.0
-offset_right = 188.0
-offset_bottom = 146.0
+z_index = 10
+offset_right = 200.0
+offset_bottom = 20.0
+horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
@@ -21,8 +21,7 @@ text = "Instalação"
 
 [node name="BuildProgress" type="ProgressBar" parent="."]
 visible = false
-offset_left = 8.0
-offset_top = 90.0
-offset_right = 120.0
-offset_bottom = 102.0
+z_index = 10
+offset_right = 112.0
+offset_bottom = 10.0
 show_percentage = false
