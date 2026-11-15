@@ -8,6 +8,9 @@ Gera:
   assets/base/tiles/base_terrain_iso.png    ladrilhos do chão (64 × 32), ordem = TERRAIN
   assets/base/decor/<item>.png              decoração; o pé da imagem (centro de baixo) é o
                                             canto sul da área do item (alinhamento "bottom")
+  assets/world/world_map_iso.png            fundo isométrico do mapa global (1 ladrilho = 4
+                                            unidades; canto norte do mundo em world_origin())
+  assets/world/icons/<tipo>.png             ícones 20 × 20 dos tipos de local
 Com --map, também reescreve maps/base/base.tmx e os .tsx (layout em BASE_LAYOUT). Sem a
 opção, o mapa não é tocado: depois de gerado, ele é editado no Tiled.
 
@@ -1026,6 +1029,213 @@ def write_map(root, decor_sizes):
     (root / "maps/base/base.tmx").write_text(xml)
 
 
+# ------------------------------------------------------------------ mapa global
+
+# Regiões (bounds de data/world/world.tres, em ladrilhos do mundo) e tipo de bairro.
+WORLD_REGIONS = [
+    ("industrial", (0, 0, 42, 47)), ("commercial", (45, 0, 40, 47)), ("residential", (88, 0, 40, 47)),
+    ("military", (0, 50, 42, 46)), ("hospital", (45, 50, 40, 46)), ("outskirts", (88, 50, 40, 46)),
+]
+WORLD_SIZE = (128, 96)
+WORLD_UNIT = 4  # 1 ladrilho do mundo = 4 unidades (tela: 8 × 4 px por ladrilho → K = 4)
+WORLD_MARGIN = 8
+WORLD_TOP = 48  # espaço acima para prédios altos
+
+
+def world_origin():
+    """Pixel do canto norte do mundo (0, 0) dentro da imagem do mapa global."""
+    return (WORLD_SIZE[1] * WORLD_UNIT + WORLD_MARGIN, WORLD_TOP + WORLD_MARGIN)
+
+
+def wbox(s, x, y, w, d, h, wall, roof, rng, roof_kind="flat", rise=4):
+    """Prédio do mapa global (coordenadas em unidades do mundo)."""
+    box(s, x, y, 0, w, d, h, None, lambda a, b: shade(wall, LIGHT["left"] * (0.8 if int(b) % 4 == 3 and h > 6 else 1)),
+        lambda a, b: shade(wall, LIGHT["right"] * (0.8 if int(b) % 4 == 3 and h > 6 else 1)))
+    if roof_kind == "gable":
+        gable(s, x, y, h, w, d, rise, flat(roof, LIGHT["left"] * 1.05), flat(roof, 1.0), flat(wall, LIGHT["right"]), eave=1)
+    else:
+        s.face((x, y, h), (1, 0, 0), (0, 1, 0), w, d,
+               lambda a, b: shade(roof, 0.85 if a < 1 or b < 1 or a > w - 1 or b > d - 1 else 1.0))
+
+
+def rubble_block(s, x, y, w, d, rng):
+    for _ in range(int(w * d * 0.8)):
+        s.dot(x + rng.uniform(0, w), y + rng.uniform(0, d), rng.uniform(0, 3),
+              rng.choice((C["rubble"], C["rubble_dk"], C["rubble_hi"], C["char"])), 2)
+
+
+def wtree(s, x, y, rng, r=2.5):
+    for _ in range(40):
+        u, v, w = rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)
+        if u * u + v * v + w * w > 1:
+            continue
+        s.dot(x + u * r, y + v * r, 3 + w * r, shade((58, 76, 44), 0.65 + 0.4 * max(0, -u - v + w) / 1.7), 10)
+
+
+def district(s, kind, bx, by, bw, bd, rng):
+    U = WORLD_UNIT
+    x0, y0, x1, y1 = bx * U, by * U, (bx + bw) * U, (by + bd) * U
+    ground = {"industrial": (82, 80, 74), "commercial": (88, 86, 80), "residential": (76, 82, 54),
+              "military": (84, 86, 62), "hospital": (90, 90, 86), "outskirts": (82, 88, 54)}[kind]
+    s.face((x0, y0, 0), (1, 0, 0), (0, 1, 0), x1 - x0, y1 - y0,
+           lambda a, b: shade(ground, 0.9 if rng.random() < 0.08 else 1.0), 0.5)
+    step = 8 * U  # quarteirão de 8 ladrilhos com rua de 2
+    street = (52, 51, 50)
+    for sx in range(x0, x1, step):
+        s.face((sx, y0, 0.1), (1, 0, 0), (0, 1, 0), 2 * U, y1 - y0, lambda a, b: street, 0.5, bias=0.1)
+    for sy in range(y0, y1, step):
+        s.face((x0, sy, 0.1), (1, 0, 0), (0, 1, 0), x1 - x0, 2 * U, lambda a, b: street, 0.5, bias=0.1)
+    for qx in range(x0 + 2 * U, x1 - 4, step):
+        for qy in range(y0 + 2 * U, y1 - 4, step):
+            qw, qd = min(6 * U, x1 - qx), min(6 * U, y1 - qy)
+            if qw < 8 or qd < 8:
+                continue
+            ruined = rng.random() < 0.18
+            if kind == "industrial":
+                if ruined:
+                    rubble_block(s, qx, qy, qw, qd, rng)
+                    continue
+                wbox(s, qx + 1, qy + 2, qw - 4, qd - 6, rng.randint(6, 12), (110, 104, 92), rng.choice(((96, 98, 96), (120, 74, 50), (88, 90, 84))), rng)
+                if rng.random() < 0.6:
+                    box(s, qx + qw - 4, qy + 2, 0, 2, 2, rng.randint(16, 26), flat((90, 70, 60), 1.1),
+                        flat((110, 80, 66), LIGHT["left"]), flat((110, 80, 66), LIGHT["right"]))
+                if rng.random() < 0.5:
+                    wbox(s, qx + 2, qy + qd - 6, 5, 5, 6, (120, 124, 120), (140, 144, 140), rng)
+            elif kind == "commercial":
+                if ruined:
+                    rubble_block(s, qx, qy, qw, qd, rng)
+                    continue
+                for (ox, oy, ww, dd) in ((0, 0, qw // 2 - 1, qd // 2 - 1), (qw // 2, 0, qw // 2 - 1, qd // 2 - 1),
+                                         (0, qd // 2, qw - 1, qd // 2 - 1)):
+                    if rng.random() < 0.85:
+                        wbox(s, qx + ox, qy + oy, ww, dd, rng.randint(8, 28), rng.choice(((128, 122, 108), (110, 112, 112), (140, 130, 112))),
+                             (92, 92, 90), rng)
+            elif kind == "residential":
+                for hx in range(qx, qx + qw - 7, 8):
+                    for hy in range(qy, qy + qd - 7, 8):
+                        r = rng.random()
+                        if r < 0.12:
+                            rubble_block(s, hx, hy, 7, 7, rng)
+                        elif r < 0.25:
+                            wtree(s, hx + 4, hy + 4, rng)
+                        else:
+                            roof = rng.choice(((120, 66, 52), (96, 70, 56), (82, 84, 84), (70, 60, 50)))
+                            if rng.random() < 0.15:
+                                roof = C["char"]
+                            wbox(s, hx + 1, hy + 1, 6, 5, 4, (150, 138, 112), roof, rng, "gable", 3)
+            elif kind == "military":
+                if rng.random() < 0.3:
+                    wbox(s, qx + 1, qy + 2, qw - 3, qd - 5, 9, C["olive"], C["olive_dk"], rng, "gable", 6)  # hangar
+                else:
+                    for i in range(3):
+                        wbox(s, qx + 1, qy + 1 + i * 8, qw - 4, 5, 4, C["khaki"], C["olive"], rng, "gable", 3)
+            elif kind == "hospital":
+                if ruined:
+                    rubble_block(s, qx, qy, qw, qd, rng)
+                    continue
+                if rng.random() < 0.35:  # estacionamento
+                    s.face((qx, qy, 0.2), (1, 0, 0), (0, 1, 0), qw, qd,
+                           lambda a, b: (220, 214, 196) if int(a) % 6 == 0 else (60, 60, 58), 0.5, bias=0.2)
+                    continue
+                h = rng.randint(10, 20)
+                wbox(s, qx + 1, qy + 1, qw - 3, qd - 3, h, (176, 172, 160), (190, 186, 176), rng)
+                cx, cy = qx + (qw - 3) / 2, qy + (qd - 3) / 2
+                s.face((cx - 4, cy - 1, h + 0.2), (1, 0, 0), (0, 1, 0), 9, 3, flat(C["red"]), 0.5, bias=1)
+                s.face((cx - 1, cy - 4, h + 0.2), (1, 0, 0), (0, 1, 0), 3, 9, flat(C["red"]), 0.5, bias=1)
+            else:  # periferia: campos, casas soltas, árvores
+                r = rng.random()
+                if r < 0.45:
+                    crop = rng.choice(((92, 100, 56), (110, 92, 60), (80, 92, 50)))
+                    s.face((qx, qy, 0.2), (1, 0, 0), (0, 1, 0), qw, qd,
+                           lambda a, b: shade(crop, 0.82 if int(b) % 3 == 0 else 1.0), 0.5, bias=0.2)
+                elif r < 0.75:
+                    wbox(s, qx + 4, qy + 4, 8, 6, 5, (150, 138, 112), (110, 70, 54), rng, "gable", 3)
+                    for _ in range(3):
+                        wtree(s, qx + rng.uniform(2, qw - 2), qy + rng.uniform(2, qd - 2), rng)
+                else:
+                    for _ in range(6):
+                        wtree(s, qx + rng.uniform(2, qw - 2), qy + rng.uniform(2, qd - 2), rng, 3)
+    # carros abandonados nas ruas
+    for _ in range(int(bw * bd / 60)):
+        sx = x0 + rng.randrange(0, max(1, (x1 - x0) // step)) * step + 2
+        sy = rng.uniform(y0, y1 - 4)
+        col = rng.choice(((120, 60, 46), (70, 80, 90), (90, 90, 80), C["char"]))
+        box(s, sx, sy, 0, 3, 5, 2, flat(col, 1.1), flat(col, LIGHT["left"]), flat(col, LIGHT["right"]))
+
+
+def world_map():
+    W = (WORLD_SIZE[0] + WORLD_SIZE[1]) * WORLD_UNIT + 2 * WORLD_MARGIN
+    H = (WORLD_SIZE[0] + WORLD_SIZE[1]) * WORLD_UNIT // 2 + WORLD_TOP + 2 * WORLD_MARGIN
+    s = Iso(W, H, *world_origin())
+    rng = random.Random(7)
+    U = WORLD_UNIT
+    s.face((0, 0, 0), (1, 0, 0), (0, 1, 0), WORLD_SIZE[0] * U, WORLD_SIZE[1] * U,
+           lambda a, b: shade((48, 47, 46), 0.9 if rng.random() < 0.06 else 1.0), 0.5, bias=-1)  # avenidas
+    for kind, (bx, by, bw, bd) in WORLD_REGIONS:
+        district(s, kind, bx, by, bw, bd, rng)
+    for gx in (42, 85):  # faixa das avenidas
+        for y in range(0, WORLD_SIZE[1] * U, 10):
+            s.face((gx * U + 5.5, y, 0.2), (1, 0, 0), (0, 1, 0), 1, 5, flat(C["paint"]), 0.5, bias=0.3)
+    for x in range(0, WORLD_SIZE[0] * U, 10):
+        s.face((x, 47 * U + 5.5, 0.2), (1, 0, 0), (0, 1, 0), 5, 1, flat(C["paint"]), 0.5, bias=0.3)
+    s.outline()
+    return s.img
+
+
+def location_icon(type_id):
+    """Ícone 20 × 20 do tipo de local (pixel art plana, fundo transparente)."""
+    img = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+    px = img.load()
+
+    def r(x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[x, y] = (*c, 255)
+    dark, light = (24, 24, 22), (232, 226, 206)
+    if type_id == "military_base":  # estrela
+        pts = [(10, 2), (12, 8), (18, 8), (13, 12), (15, 18), (10, 14), (5, 18), (7, 12), (2, 8), (8, 8)]
+        from PIL import ImageDraw
+        ImageDraw.Draw(img).polygon(pts, fill=(*light, 255), outline=(*dark, 255))
+    elif type_id == "fuel_station":  # bomba de combustível
+        r(5, 4, 12, 17, light); r(6, 5, 11, 9, dark); r(13, 7, 15, 8, light); r(15, 8, 16, 14, light)
+        r(4, 17, 13, 18, dark)
+    elif type_id == "industrial_district":  # fábrica com chaminé
+        r(3, 10, 17, 17, light); r(13, 3, 15, 10, light)
+        for i in range(3):
+            px[4 + i * 4, 9] = (*light, 255); px[5 + i * 4, 8] = (*light, 255)
+        r(5, 13, 7, 15, dark); r(10, 13, 12, 15, dark)
+    elif type_id == "supermarket":  # carrinho
+        r(4, 6, 15, 12, light); r(2, 4, 5, 5, light); r(5, 8, 14, 8, dark); r(5, 10, 14, 10, dark)
+        r(5, 15, 7, 17, light); r(12, 15, 14, 17, light)
+    elif type_id == "abandoned_hospital":  # cruz
+        r(8, 3, 11, 16, C["red"]); r(3, 8, 16, 11, C["red"])
+    elif type_id == "research_facility":  # frasco
+        r(8, 3, 11, 8, light); r(5, 9, 14, 16, light); r(6, 12, 13, 15, (150, 110, 200)); r(7, 2, 12, 3, light)
+    elif type_id == "survivor_camp":  # barraca
+        for y in range(5, 17):
+            half = (y - 5) * 7 // 12
+            r(10 - half, y, 10 + half, y, light)
+        r(9, 11, 11, 16, dark)
+    elif type_id == "rebel_stronghold":  # caveira simplificada
+        r(5, 4, 14, 12, light); r(7, 12, 12, 15, light); r(7, 7, 8, 9, dark); r(11, 7, 12, 9, dark)
+        r(9, 13, 10, 15, dark)
+    else:  # desconhecido
+        r(7, 4, 12, 5, light); r(12, 5, 13, 9, light); r(9, 9, 12, 10, light); r(9, 11, 10, 12, light); r(9, 15, 10, 16, light)
+    # contorno escuro
+    src = img.copy().load()
+    for y in range(20):
+        for x in range(20):
+            if src[x, y][3] == 0 and any(0 <= x + dx < 20 and 0 <= y + dy < 20 and src[x + dx, y + dy][3] == 255
+                                         and src[x + dx, y + dy][:3] != dark
+                                         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                px[x, y] = (*dark, 255)
+    return img
+
+
+LOCATION_TYPES = ("military_base", "fuel_station", "industrial_district", "supermarket", "abandoned_hospital",
+                  "research_facility", "survivor_camp", "rebel_stronghold", "unknown")
+
+
 # ------------------------------------------------------------------ saída
 
 FACILITIES = ("barracks", "shelter", "workshop", "logistics", "farm")
@@ -1066,6 +1276,12 @@ def main(root, preview_dir=None, write_base_map=False):
         img.save(decor_dir / f"{name}.png")
         decor_sizes[name] = img.size
         decor_imgs.append(img)
+    world_dir = root / "assets/world"
+    (world_dir / "icons").mkdir(parents=True, exist_ok=True)
+    wimg = world_map()
+    wimg.save(world_dir / "world_map_iso.png")
+    for t in LOCATION_TYPES:
+        location_icon(t).save(world_dir / "icons" / f"{t}.png")
     if write_base_map:
         write_map(root, decor_sizes)
     if preview_dir:
@@ -1076,6 +1292,7 @@ def main(root, preview_dir=None, write_base_map=False):
             dsheet.alpha_composite(im, (x, dsheet.height - im.height))
             x += im.width + 4
         dsheet.resize((dsheet.width * 3, dsheet.height * 3), Image.NEAREST).save(Path(preview_dir) / "iso_decor_preview.png")
+        wimg.save(Path(preview_dir) / "iso_world_map.png")
     print("arte isométrica gerada em", root)
 
 

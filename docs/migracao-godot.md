@@ -1278,8 +1278,16 @@ capturas:
   - Layout: duas ruas em cruz; Quartel e Abrigo em cima, Horta e acampamento à direita,
     Oficina e Centro logístico à esquerda, pátio de veículos e heliponto embaixo; cerca
     com arame, portões com barreira e torres, postes nas ruas.
-- **Próximas:** etapa 3, mapa global isométrico; etapa 4, ciclo de dia e noite (aprovado:
-  dia nublado de dia, noite com janelas e postes acesos, transição no crepúsculo).
+  - Zoom e arrasto (`PanZoomCamera`, reaproveitada no mapa global).
+- **Etapa 3 — mapa global isométrico:** `WorldMapScreen.to_screen` passou a projetar em
+  iso (1 ladrilho = 8 × 4 px); regiões são losangos (clique por polígono); o fundo
+  `world_map_iso.png` sai do `iso_art.py` com os seis bairros em volume (fábricas e
+  chaminés, prédios comerciais, casas, quartéis e hangares, hospital com cruz e
+  estacionamentos, periferia com campos), entulho e carros abandonados; locais com ícone
+  por tipo (`assets/world/icons/<tipo>.png`, por convenção de nome). `pixel_art.py`
+  e o fundo antigo saíram.
+- **Próxima:** etapa 4, ciclo de dia e noite (aprovado: dia nublado de dia, noite com
+  janelas e postes acesos, transição no crepúsculo).
 
 ---
 

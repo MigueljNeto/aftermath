@@ -1,16 +1,18 @@
 class_name WorldMapScreen
 extends Node2D
 ## Mapa global (ADR-021): desenhado a partir de WorldDefinition + WorldState, sem
-## uma cena por região. Regiões coloridas pela infecção, borda pela facção,
-## rotas visíveis com duração e perigo, e locais com marcadores provisórios.
+## uma cena por região. Isométrico (etapa 3 da repaginação): regiões em losango
+## coloridas pela infecção, borda pela facção, rotas visíveis com duração e perigo,
+## locais com ícone por tipo. Zoom e arrasto pela PanZoomCamera.
 
 ## O jogador selecionou algo: kind = &"region", &"location", &"expedition" (id = número
 ## da expedição) ou &"" (nada).
 signal selected(kind: StringName, id: StringName)
 
-## Pixels por tile da cidade do Go e canto superior esquerdo do mapa na tela.
-const SCALE: float = 6.0
-const ORIGIN := Vector2(24, 72)
+## Projeção: 1 ladrilho do mundo = K px em x e K/2 em y (iso 2:1); ORIGIN = canto norte
+## do mundo (ladrilho 0, 0) na cena.
+const K: float = 8.0
+const ORIGIN := Vector2(408, 110)
 const MARKER_RADIUS: float = 11.0
 ## Marcador de expedição: meio lado do losango e distância acima do local onde está parada.
 const EXPEDITION_SIZE: float = 10.0
@@ -18,8 +20,14 @@ const EXPEDITION_LIFT: float = 24.0
 const EXPEDITION_COLOR := Color(1, 0.85, 0.35)
 const EXPEDITION_PENDING_COLOR := Color(1, 0.4, 0.3)
 
-## Fundo em pixel art da cidade (tools/pixel_art.py): 3 px por tile, desenhado em escala.
-const BACKGROUND: Texture2D = preload("res://assets/world/world_map.png")
+## Fundo isométrico da cidade (tools/iso_art.py, sem escala: pixel a pixel) e o pixel
+## dele que corresponde ao canto norte do mundo (iso_art.world_origin()).
+const BACKGROUND: Texture2D = preload("res://assets/world/world_map_iso.png")
+const BACKGROUND_ORIGIN := Vector2(392, 56)
+## Ícones dos tipos de local (tools/iso_art.py): res://assets/world/icons/<tipo>.png.
+const ICON_DIR: String = "res://assets/world/icons/"
+## Espaço à direita do mapa reservado ao painel (a câmera deixa o mapa à esquerda).
+const PANEL_ROOM: float = 380.0
 ## Névoa sobre regiões desconhecidas e tinta (pela infecção) sobre as conhecidas.
 const FOG_COLOR := Color(0.07, 0.08, 0.09, 0.9)
 const THREAT_TINT_ALPHA: float = 0.16
@@ -32,6 +40,17 @@ var _session: GameSession
 var _dirty: bool = false
 var _selected_kind: StringName = &""
 var _selected_id: StringName = &""
+var _icons: Dictionary[StringName, Texture2D] = {}
+
+@onready var _camera: PanZoomCamera = $Camera
+
+
+func _ready() -> void:
+	var r: Rect2 = map_rect()
+	_camera.bounds = Rect2(r.position, r.size + Vector2(PANEL_ROOM, 0))
+	_camera.zoom_min = 1.0
+	_camera.zoom_max = 3.0
+	_camera.clamp_to_bounds.call_deferred()
 
 
 func setup(session: GameSession) -> void:
@@ -47,9 +66,21 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
-## Ponto da tela (local a este nó) para uma posição em tiles.
+## Ponto da cena (local a este nó) para uma posição em ladrilhos do mundo.
 static func to_screen(tile: Vector2) -> Vector2:
-	return ORIGIN + tile * SCALE
+	return ORIGIN + Vector2(tile.x - tile.y, (tile.x + tile.y) / 2.0) * (K / 2.0)
+
+
+## Retângulo (na cena) ocupado pelo fundo do mapa.
+func map_rect() -> Rect2:
+	return Rect2(ORIGIN - BACKGROUND_ORIGIN, BACKGROUND.get_size())
+
+
+## Losango de um retângulo em ladrilhos (cantos N, L, S, O) na cena.
+static func tile_diamond(rect: Rect2) -> PackedVector2Array:
+	var p: Vector2 = rect.position
+	var e: Vector2 = rect.end
+	return PackedVector2Array([to_screen(p), to_screen(Vector2(e.x, p.y)), to_screen(e), to_screen(Vector2(p.x, e.y))])
 
 
 func _world() -> WorldDefinition:
@@ -63,7 +94,7 @@ func _state() -> WorldState:
 ## Região sob o ponto (coordenadas locais); &"" se nenhuma.
 func region_at(point: Vector2) -> StringName:
 	for r: RegionDefinition in _world().regions:
-		if _region_rect(r).has_point(point):
+		if Geometry2D.is_point_in_polygon(point, _region_poly(r)):
 			return r.id
 	return &""
 
@@ -134,17 +165,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-func _region_rect(r: RegionDefinition) -> Rect2:
-	return Rect2(to_screen(Vector2(r.bounds.position)), Vector2(r.bounds.size) * SCALE)
+func _region_poly(r: RegionDefinition) -> PackedVector2Array:
+	return tile_diamond(Rect2(r.bounds))
+
+
+func _icon(type_id: StringName) -> Texture2D:
+	if not _icons.has(type_id):
+		var path: String = ICON_DIR + String(type_id) + ".png"
+		_icons[type_id] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[type_id]
 
 
 func _draw() -> void:
 	if _session == null or _session.simulation == null:
 		return
 	var font: Font = ThemeDB.fallback_font
-	var map_rect := Rect2(ORIGIN, Vector2(_world().size) * SCALE)
-	draw_rect(map_rect.grow(6), Color(0.08, 0.09, 0.1))
-	draw_texture_rect(BACKGROUND, map_rect, false)
+	draw_texture(BACKGROUND, ORIGIN - BACKGROUND_ORIGIN)
 	for r: RegionDefinition in _world().regions:
 		_draw_region(r, font)
 	for route: RouteDefinition in WorldQueries.visible_routes(_world(), _state()):
@@ -156,31 +192,32 @@ func _draw() -> void:
 
 
 func _draw_region(r: RegionDefinition, font: Font) -> void:
-	var rect: Rect2 = _region_rect(r)
+	var poly: PackedVector2Array = _region_poly(r)
+	var closed: PackedVector2Array = poly + PackedVector2Array([poly[0]])
+	var center: Vector2 = (poly[0] + poly[2]) / 2.0
 	var state: RegionState = _state().region(r.id)
 	var selected_now: bool = _selected_kind == &"region" and _selected_id == r.id
 	if not state.is_known():
-		draw_rect(rect, FOG_COLOR)
-		draw_rect(rect, COLOR_BORDER, false, 1.0)
-		draw_string(font, rect.get_center() + Vector2(0, 8), "?", HORIZONTAL_ALIGNMENT_CENTER, -1, 28,
-				Color(0.4, 0.42, 0.46))
+		draw_colored_polygon(poly, FOG_COLOR)
+		draw_polyline(closed, COLOR_BORDER, 1.0)
+		draw_string(font, center + Vector2(-20, 10), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 28, Color(0.4, 0.42, 0.46))
 	else:
 		var tint: Color = THREAT_COLORS[state.threat()]
-		draw_rect(rect, Color(tint, THREAT_TINT_ALPHA))
+		draw_colored_polygon(poly, Color(tint, THREAT_TINT_ALPHA))
 		var border: Color = FACTION_COLORS[state.controller]
-		draw_rect(rect, border, false, 3.0 if state.controller != Faction.Kind.NONE else 1.0)
-		# Uma linha só, rente à borda de cima, para não cobrir os marcadores.
-		var title_pos: Vector2 = rect.position + Vector2(7, 15)
-		draw_string_outline(font, title_pos, r.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
-		draw_string(font, title_pos, r.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+		draw_polyline(closed, border, 3.0 if state.controller != Faction.Kind.NONE else 1.0)
+		# Nome e informação logo abaixo do canto norte, centralizados.
+		var title_pos: Vector2 = poly[0] + Vector2(-120, 22)
+		draw_string_outline(font, title_pos, r.display_name, HORIZONTAL_ALIGNMENT_CENTER, 240, 13, 4, Color.BLACK)
+		draw_string(font, title_pos, r.display_name, HORIZONTAL_ALIGNMENT_CENTER, 240, 13, Color.WHITE)
 		var info: String = ThreatLevel.display_name(state.threat())
 		if state.controller != Faction.Kind.NONE:
 			info += " · " + Faction.display_name(state.controller)
-		var info_pos: Vector2 = title_pos + Vector2(font.get_string_size(r.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 8, 0)
-		draw_string_outline(font, info_pos, info, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color.BLACK)
-		draw_string(font, info_pos, info, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tint.lightened(0.35))
+		var info_pos: Vector2 = title_pos + Vector2(0, 14)
+		draw_string_outline(font, info_pos, info, HORIZONTAL_ALIGNMENT_CENTER, 240, 11, 4, Color.BLACK)
+		draw_string(font, info_pos, info, HORIZONTAL_ALIGNMENT_CENTER, 240, 11, tint.lightened(0.35))
 	if selected_now:
-		draw_rect(rect.grow(-2), Color(1, 0.85, 0.35), false, 2.0)
+		draw_polyline(closed, Palette.AMBER, 2.0)
 
 
 func _draw_route(route: RouteDefinition, font: Font) -> void:
@@ -201,17 +238,19 @@ func _draw_location(l: LocationDefinition, font: Font) -> void:
 	var state: LocationState = _state().location(l.id)
 	var selected_now: bool = _selected_kind == &"location" and _selected_id == l.id
 	if selected_now:
-		draw_circle(p, MARKER_RADIUS + 4.0, Color(1, 0.85, 0.35))
+		draw_circle(p, MARKER_RADIUS + 4.0, Palette.AMBER)
 	draw_circle(p, MARKER_RADIUS + 1.5, Color.BLACK)
-	if not state.discovered:
-		draw_circle(p, MARKER_RADIUS, Color(0.3, 0.31, 0.34))
-		draw_string(font, p + Vector2(-MARKER_RADIUS, 5), "?", HORIZONTAL_ALIGNMENT_CENTER, MARKER_RADIUS * 2, 14,
-				Color(0.8, 0.8, 0.82))
-		return
 	var type: LocationTypeDefinition = _world().location_type(l.type_id)
-	draw_circle(p, MARKER_RADIUS, type.marker_color)
-	draw_string(font, p + Vector2(-MARKER_RADIUS, 5), type.marker_symbol, HORIZONTAL_ALIGNMENT_CENTER,
-			MARKER_RADIUS * 2, 13, Color.BLACK)
+	draw_circle(p, MARKER_RADIUS, Palette.PANEL)
+	draw_arc(p, MARKER_RADIUS - 1.0, 0.0, TAU, 24, type.marker_color if state.discovered else COLOR_BORDER, 2.0)
+	var icon: Texture2D = _icon(l.type_id if state.discovered else &"unknown")
+	if icon != null:
+		draw_texture(icon, p - icon.get_size() / 2.0)
+	else:
+		draw_string(font, p + Vector2(-MARKER_RADIUS, 5), type.marker_symbol if state.discovered else "?",
+				HORIZONTAL_ALIGNMENT_CENTER, MARKER_RADIUS * 2, 13, Color.WHITE)
+	if not state.discovered:
+		return
 	var label_pos: Vector2 = p + Vector2(-120, MARKER_RADIUS + 14)
 	draw_string_outline(font, label_pos, l.display_name, HORIZONTAL_ALIGNMENT_CENTER, 240, 12, 4, Color.BLACK)
 	draw_string(font, label_pos, l.display_name, HORIZONTAL_ALIGNMENT_CENTER, 240, 12, Color.WHITE)

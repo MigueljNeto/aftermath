@@ -84,7 +84,7 @@ src/            código sem cena
   persistence/    SaveService: JSON versionado em user://saves/
 data/           definições (.tres): balance/, facilities/, scenarios/, world/
 maps/base/      layout da base no Tiled (.tmx/.tsx), importado pelo YATI
-assets/         pixel art gerada por tools/pixel_art.py: base/ (tiles e instalações) e world/ (fundo do mapa global)
+assets/         pixel art isométrica gerada por tools/iso_art.py: base/ e world/; ui/theme.tres (tema)
 scenes/         cenas e seus scripts: main/, base/, world_map/, ui/
 tests/          unit/ (espelha src/), integration/ (cenas e sessão), content/ (dados e scripts), support/
 tools/          scripts de linha de comando
@@ -99,24 +99,20 @@ addons/         gdUnit4 (testes) e YATI (importador do Tiled), versões fixadas
 
 ## Arte e mapa da base
 
-- `tools/pixel_art.py` gera a pixel art (determinística, requer Pillow):
-  `python3 -I tools/pixel_art.py .` e depois `godot --headless --path . --import`.
-  - Instalações em vista 3/4 (telhado + fachada, luz do alto à esquerda), uma imagem por
-    nível (0 = ruína): `assets/base/facilities/<id>_<nível>.png`, 192×128. Os níveis
-    acrescentam anexo, janelas, antena ou caixa d'água, painéis solares e, no 5, sacos de
-    areia e holofotes. A Horta planta um canteiro por nível; estufa no 4.
-  - Tiles de 32 px do terreno: `assets/base/tiles/base_terrain.png` (ordem = ids do `.tmx`).
-  - Fundo do mapa global: `assets/world/world_map.png` (3 px por tile, desenhado ×2), um
-    tipo de bairro por região. Regiões desconhecidas ficam sob névoa.
-  - Decoração da base (só visual): `assets/base/decor/<item>.png` e a coleção de imagens
-    `maps/base/base_decor.tsx`. Os itens são objetos da camada `decor` do `base.tmx`
-    (mova, apague ou acrescente no Tiled).
-  - Arte feita à mão pode substituir os arquivos mantendo nomes e tamanhos.
-- O mapa da base (`maps/base/base.tmx`) é editado no Tiled. Cada instalação é um objeto
-  da camada `facilities` com classe `instance`, `res_path` apontando para
-  `scenes/base/facility_view.tscn` e `facility_id` igual ao ID da definição. Propriedades
-  de tile com o prefixo `data_` viram *custom data* (ADR-026). Um teste confere que o
-  mapa tem exatamente as instalações do cenário.
+Pixel art isométrica 2:1 (ADR-036), toda gerada por `tools/iso_art.py` (determinística,
+requer Pillow): `python3 -I tools/iso_art.py .` e depois `godot --headless --path . --import`.
+
+- Instalações: `assets/base/facilities/<id>_<nível>.png`, níveis 0 (ruína) a 5, área de
+  5 × 3 ladrilhos; o canto norte da área fica no pixel `ORIGIN` da imagem (igual a
+  `FacilityView.IMAGE_ORIGIN`).
+- Chão: `assets/base/tiles/base_terrain_iso.png` (ladrilhos 64 × 32; ordem = `TERRAIN`).
+- Decoração: `assets/base/decor/<item>.png`; o pé da imagem é o canto sul do item.
+- Mapa global: `assets/world/world_map_iso.png` (1 ladrilho do mundo = 4 px) e ícones dos
+  tipos de local em `assets/world/icons/`.
+- `maps/base/base.tmx` é isométrico (20 × 20, ladrilho 64 × 32) e editado no Tiled.
+  `python3 -I tools/iso_art.py . --map` o recria a partir de `BASE_LAYOUT` (apaga edições).
+- Base e mapa global têm zoom (roda do mouse) e arrasto (botão direito ou do meio),
+  pela `PanZoomCamera`.
 
 ## Regras do código
 

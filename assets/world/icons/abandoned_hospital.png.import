@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e8pttja68h1v"
-path="res://.godot/imported/world_map.png-5072aaec4706fc88b7df32ff3bb8d8e6.ctex"
+uid="uid://b0ws6esago62t"
+path="res://.godot/imported/abandoned_hospital.png-1bec8799f8789f46de3d014e640d6776.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/world/world_map.png"
-dest_files=["res://.godot/imported/world_map.png-5072aaec4706fc88b7df32ff3bb8d8e6.ctex"]
+source_file="res://assets/world/icons/abandoned_hospital.png"
+dest_files=["res://.godot/imported/abandoned_hospital.png-1bec8799f8789f46de3d014e640d6776.ctex"]
 
 [params]
 
