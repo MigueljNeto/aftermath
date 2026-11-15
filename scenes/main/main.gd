@@ -98,6 +98,7 @@ func _prepare(options: CommandLineOptions) -> void:
 			for e: ExpeditionState in ExpeditionQueries.pending(_session.state()):
 				_report(_choose(e, options.choose), "--choose %d" % options.choose)
 		_session.simulation.tick()
+	_base_screen.day_night().snap() # sem transição depois de simular as horas
 	if options.dismiss_reports:
 		_session.changed.emit() # enfileira os relatórios das expedições que voltaram
 		while _report_dialog.visible:

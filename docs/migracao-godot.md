@@ -1286,8 +1286,13 @@ capturas:
   estacionamentos, periferia com campos), entulho e carros abandonados; locais com ícone
   por tipo (`assets/world/icons/<tipo>.png`, por convenção de nome). `pixel_art.py`
   e o fundo antigo saíram.
-- **Próxima:** etapa 4, ciclo de dia e noite (aprovado: dia nublado de dia, noite com
-  janelas e postes acesos, transição no crepúsculo).
+- **Etapa 4 — dia e noite na base:** `DayNight` (CanvasModulate) segue a hora do jogo:
+  dia nublado das 7 h às 18 h, crepúsculo alaranjado até as 20 h, noite azulada até as
+  5 h, amanhecer até as 7 h, com transição suave entre horas. À noite acendem as janelas
+  das instalações (máscaras `<id>_<nível>_lights.png` do `iso_art.py`, níveis 2–5, somadas
+  e sem sombra) com um halo no chão, os postes (`lamp_lights.png` + halo) e a fogueira.
+  Rótulos não escurecem. O mapa global e a interface não mudam. Só visual.
+- Repaginação concluída (etapas 1–4).
 
 ---
 

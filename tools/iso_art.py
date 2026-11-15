@@ -6,6 +6,9 @@ unidades = losango de 64 × 32 px (mapa isométrico do Tiled, tile 64 × 32).
 Gera:
   assets/base/facilities/<id>_<nível>.png   instalações, níveis 0–5 (área de 5 × 3 ladrilhos)
   assets/base/tiles/base_terrain_iso.png    ladrilhos do chão (64 × 32), ordem = TERRAIN
+  assets/base/facilities/<id>_<nível>_lights.png  luzes da noite (janelas, postes), mesmo
+                                            tamanho e posição; só onde há luz
+  assets/base/decor/lamp_lights.png         luz da cabeça do poste
   assets/base/decor/<item>.png              decoração; o pé da imagem (centro de baixo) é o
                                             canto sul da área do item (alinhamento "bottom")
   assets/world/world_map_iso.png            fundo isométrico do mapa global (1 ladrilho = 4
@@ -45,6 +48,11 @@ C = {
     "cloth1": (150, 70, 56), "cloth2": (180, 170, 140), "cloth3": (70, 96, 130),
 }
 LIGHT = {"top": 1.0, "left": 0.8, "right": 0.58}
+# Passada noturna: janelas com vidro e cabeças de poste viram luz. A máscara de luz
+# (<nome>_lights.png) é a diferença entre a passada noturna e a diurna (mesma semente).
+NIGHT = False
+LIT = (255, 198, 112)
+LIT_HI = (255, 236, 180)
 
 
 def shade(c, k):
@@ -217,6 +225,8 @@ def front_window(s, x, y, z, w, h, style):
             return C["outline"] if int(b) % 3 == 0 else shade(C["wood"], 0.95 if int(b) % 6 < 3 else 0.8)
         if style == "bars" and int(a) % 3 == 1:
             return shade(C["metal"], 0.6)
+        if NIGHT:
+            return LIT_HI if b > h * 0.55 else LIT
         return C["glass_hi"] if (a + (h - b)) < 4 else C["glass"]
     s.face((x, y + 0.6, z), (1, 0, 0), (0, 0, 1), w, h, f)
     s.face((x - 1, y + 0.8, z - 1), (1, 0, 0), (0, 0, 1), w + 2, 1, flat(C["metal"], 0.9))  # peitoril
@@ -229,6 +239,8 @@ def side_window(s, x, y, z, w, h, style):
             return C["outline"]
         if style == "boarded":
             return C["outline"] if int(b) % 3 == 0 else shade(C["wood"], 0.7)
+        if NIGHT:
+            return shade(LIT, 0.85)
         return shade(C["glass"], 0.85)
     s.face((x + 0.6, y, z), (0, 1, 0), (0, 0, 1), w, h, f)
 
@@ -282,7 +294,8 @@ def crate(s, x, y, z=0, size=10):
 
 def lamp(s, x, y, h=34):
     box(s, x, y, 0, 2, 2, h, None, flat(C["metal"], 0.7), flat(C["metal"], 0.5))
-    box(s, x - 3, y - 1, h, 7, 4, 2, flat(C["metal"], 1.1), flat((200, 190, 150)), flat((170, 160, 130)))
+    head = (LIT_HI, LIT) if NIGHT else ((200, 190, 150), (170, 160, 130))
+    box(s, x - 3, y - 1, h, 7, 4, 2, flat(C["metal"], 1.1), flat(head[0]), flat(head[1]))
 
 
 def antenna(s, x, y, z, h=30):
@@ -1241,6 +1254,25 @@ LOCATION_TYPES = ("military_base", "fuel_station", "industrial_district", "super
 FACILITIES = ("barracks", "shelter", "workshop", "logistics", "farm")
 
 
+def lights_mask(render):
+    """Imagem só com os pixels que mudam à noite (render() desenha com a NIGHT atual)."""
+    global NIGHT
+    NIGHT = False
+    day = render()
+    NIGHT = True
+    night = render()
+    NIGHT = False
+    out = Image.new("RGBA", day.size, (0, 0, 0, 0))
+    dp, np_, op = day.load(), night.load(), out.load()
+    lit = 0
+    for y in range(day.height):
+        for x in range(day.width):
+            if dp[x, y] != np_[x, y]:
+                op[x, y] = np_[x, y]
+                lit += 1
+    return out if lit else None
+
+
 def preview(path_out, images, cols, scale=2, bg=(30, 34, 28, 255)):
     w, h = images[0].size
     rows = (len(images) + cols - 1) // cols
@@ -1264,6 +1296,12 @@ def main(root, preview_dir=None, write_base_map=False):
             img = farm(level, rng) if fid == "farm" else facility(fid, level, rng)
             img.save(fac_dir / f"{fid}_{level}.png")
             imgs.append(img)
+            lights_path = fac_dir / f"{fid}_{level}_lights.png"
+            mask = None if fid == "farm" else lights_mask(lambda: facility(fid, level, random.Random(f"{fid}-{level}")))
+            if mask is not None:
+                mask.save(lights_path)
+            elif lights_path.exists():
+                lights_path.unlink()
     cols = 5
     sheet = Image.new("RGBA", (cols * 64, ((len(TERRAIN) + cols - 1) // cols) * 32))
     for i, name in enumerate(TERRAIN):
@@ -1274,6 +1312,8 @@ def main(root, preview_dir=None, write_base_map=False):
     for name in DECOR:
         img = decor_image(name)
         img.save(decor_dir / f"{name}.png")
+        if name == "lamp":
+            lights_mask(lambda: decor_image(name)).save(decor_dir / "lamp_lights.png")
         decor_sizes[name] = img.size
         decor_imgs.append(img)
     world_dir = root / "assets/world"

@@ -41,6 +41,10 @@ var hovered: bool = false:
 
 var _session: GameSession
 var _dirty: bool = false
+var _night: float = 0.0
+## Luzes da noite: janelas (imagem <nível>_lights.png somada, sem sombra) e halo no chão.
+var _lights: Sprite2D
+var _glow: PointLight2D
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _name_label: Label = $NameLabel
@@ -52,6 +56,20 @@ func _ready() -> void:
 	_sprite.position = -front() - IMAGE_ORIGIN
 	_name_label.position = Vector2(-_name_label.size.x / 2.0, 6.0)
 	_progress.position = Vector2(-_progress.size.x / 2.0, -26.0)
+	# Rótulo e barra de obra não escurecem à noite.
+	var unshaded := CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_name_label.material = unshaded
+	_progress.material = unshaded
+	_lights = Sprite2D.new()
+	_lights.name = "Lights"
+	_lights.centered = false
+	_lights.position = _sprite.position
+	_lights.material = NightLights.additive_material()
+	add_child(_lights)
+	_glow = NightLights.glow(Color(1.0, 0.72, 0.4), 1.6)
+	_glow.position = (footprint_local()[0] + footprint_local()[2]) / 2.0
+	add_child(_glow)
 	var meta: Variant = get_meta(&"facility_id", "")
 	if meta is String or meta is StringName:
 		var text: String = str(meta)
@@ -113,6 +131,29 @@ func refresh() -> void:
 	_progress.value = f.build_progress() * 100.0
 	# Em obras, o prédio fica um pouco apagado.
 	_sprite.modulate = Color(1, 1, 1, 0.75) if f.is_under_construction() else Color.WHITE
+	_lights.texture = NightLights.lights_for(_sprite.texture)
+	_update_lights()
+
+
+## Intensidade das luzes da noite (0 = dia, 1 = noite), vinda do DayNight.
+func set_night(amount: float) -> void:
+	_night = amount
+	_update_lights()
+
+
+## Há luz acesa agora? (para testes)
+func lights_on() -> bool:
+	return _lights != null and _lights.visible and _lights.modulate.a > 0.0
+
+
+func _update_lights() -> void:
+	if _lights == null:
+		return
+	var lit: bool = _lights.texture != null and _night > 0.0
+	_lights.visible = lit
+	_lights.modulate = Color(1, 1, 1, _night)
+	_glow.enabled = lit
+	_glow.energy = 0.8 * _night
 
 
 func _draw() -> void:

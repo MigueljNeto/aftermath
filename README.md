@@ -113,6 +113,8 @@ requer Pillow): `python3 -I tools/iso_art.py .` e depois `godot --headless --pat
   `python3 -I tools/iso_art.py . --map` o recria a partir de `BASE_LAYOUT` (apaga edições).
 - Base e mapa global têm zoom (roda do mouse) e arrasto (botão direito ou do meio),
   pela `PanZoomCamera`.
+- Dia e noite na base (`DayNight`): à noite acendem janelas (`*_lights.png`), postes e a
+  fogueira. Para ver: `godot --path . -- --upgrade barracks --hours 38` (22 h do dia 2).
 
 ## Regras do código
 

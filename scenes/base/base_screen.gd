@@ -14,8 +14,12 @@ const MAP_RECT := Rect2(0, 0, 1280, 640)
 
 var _views: Array[FacilityView] = []
 var _selected: StringName = &""
+## Luzes de postes e fogueiras do mapa (ligadas pelo DayNight).
+var _decor_lights: Array[CanvasItem] = []
+var _decor_glows: Array[PointLight2D] = []
 
 @onready var _camera: PanZoomCamera = $Camera
+@onready var _day_night: DayNight = $DayNight
 
 
 func _ready() -> void:
@@ -29,6 +33,58 @@ func setup(session: GameSession) -> void:
 	_collect_views(self)
 	for v: FacilityView in _views:
 		v.setup(session)
+	if _decor_glows.is_empty():
+		_add_decor_lights(self)
+	if not _day_night.night_changed.is_connected(_on_night_changed):
+		_day_night.night_changed.connect(_on_night_changed)
+	_day_night.setup(session)
+
+
+func day_night() -> DayNight:
+	return _day_night
+
+
+## Luzes dos itens de decoração (para testes): halos criados.
+func decor_glows() -> Array[PointLight2D]:
+	return _decor_glows
+
+
+func _on_night_changed(amount: float) -> void:
+	for v: FacilityView in _views:
+		v.set_night(amount)
+	for l: CanvasItem in _decor_lights:
+		l.visible = amount > 0.0
+		l.modulate = Color(1, 1, 1, amount)
+	for g: PointLight2D in _decor_glows:
+		g.enabled = amount > 0.0
+		g.energy = 0.6 * amount
+
+
+## Postes ganham a máscara de luz e um halo; fogueiras, um halo alaranjado.
+func _add_decor_lights(node: Node) -> void:
+	for child: Node in node.get_children():
+		if child is Sprite2D and child.get_parent() is not FacilityView:
+			var sprite: Sprite2D = child
+			var path: String = sprite.texture.resource_path if sprite.texture != null else ""
+			if path.ends_with("decor/lamp.png"):
+				var mask := Sprite2D.new()
+				mask.texture = NightLights.lights_for(sprite.texture)
+				mask.centered = sprite.centered
+				mask.offset = sprite.offset
+				mask.material = NightLights.additive_material()
+				mask.visible = false
+				sprite.add_child(mask)
+				_decor_lights.append(mask)
+				var glow: PointLight2D = NightLights.glow(Color(1.0, 0.8, 0.5), 0.8)
+				glow.position = Vector2(0, -6)
+				sprite.add_child(glow)
+				_decor_glows.append(glow)
+			elif path.ends_with("decor/campfire.png"):
+				var fire: PointLight2D = NightLights.glow(Color(1.0, 0.55, 0.25), 0.8)
+				fire.position = Vector2(0, -4)
+				sprite.add_child(fire)
+				_decor_glows.append(fire)
+		_add_decor_lights(child)
 
 
 func views() -> Array[FacilityView]:
