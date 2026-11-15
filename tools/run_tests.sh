@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Roda os testes do projeto Godot sem janela (gdUnit4).
-# Uso: godot/tools/run_tests.sh [caminho res:// dos testes, padrão res://tests]
+# Uso: tools/run_tests.sh [caminho res:// dos testes, padrão res://tests]
 # Código de saída: 0 = todos passaram; diferente de 0 = falha ou erro.
 set -euo pipefail
 cd "$(dirname "$0")/.."

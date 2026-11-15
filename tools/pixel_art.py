@@ -6,7 +6,7 @@ Substitui a arte provisória mantendo nomes e tamanhos:
   assets/base/tiles/base_terrain.png        tileset de 32 px (ordem dos tiles = ids do .tmx)
   assets/world/world_map.png                fundo do mapa global (1 px = 1/3 de tile do Go)
 
-Uso: python3 -I godot/tools/pixel_art.py godot
+Uso: python3 -I tools/pixel_art.py .
 Requer Pillow. Determinístico (sementes fixas). Luz vinda do alto à esquerda.
 """
 import random

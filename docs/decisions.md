@@ -671,3 +671,15 @@ das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. *
   `ChooseEventOptionCommand`, `RecallExpeditionCommand`); os motivos de recusa vêm de
   `validate`.
 
+
+## ADR-033 — Remoção do código Go e projeto Godot na raiz (Confirmada em 2026-11-15)
+
+- **O código Go/Ebitengine foi removido** (`cmd/`, `internal/`, `go.mod`, `go.sum`),
+  porque todo o conteúdo de referência já foi portado ou registrado nestes documentos.
+  Ele continua no histórico do git, no commit `7247017`. As citações a `internal/sim/*.go`
+  nos comentários e nos documentos se referem a esse commit. Isso substitui a previsão de
+  mover o Go para `legacy-go/` na Fase 6.
+- **O projeto Godot saiu de `godot/` e foi para a raiz do repositório** (`project.godot`,
+  `src/`, `scenes/`, `tests/`, `tools/`, etc.), com `docs/` ao lado. Os caminhos `res://`
+  não mudam. Os comandos passam a ser `godot --path .` e `tools/run_tests.sh`. As menções
+  a `godot/` nos ADRs e seções anteriores descrevem a estrutura da época.

@@ -1,3 +1,6 @@
-# Binário e screenshots do projeto Go (só na raiz)
-/bin/
+# Cache e importações geradas pelo Godot
+/.godot/
+# Relatórios do gdUnit4
+/reports/
+# Screenshots soltos na raiz
 /*.png
