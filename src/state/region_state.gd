@@ -11,7 +11,10 @@ const _KNOWLEDGE_IDS: Array[String] = ["unknown", "sighted", "explored"]
 var id: StringName
 var knowledge: Knowledge = Knowledge.UNKNOWN
 var infection: float = 0.0
-var infected: int = 0
+## Infectados (fracionário: a dinâmica da Fase 5 move frações a cada hora).
+var infected: float = 0.0
+## Fração acumulada de sobreviventes que viram infectados (Fase 5).
+var survivor_acc: float = 0.0
 var survivors: int = 0
 var controller: Faction.Kind = Faction.Kind.NONE
 var faction_soldiers: int = 0
@@ -44,7 +47,8 @@ func to_dict() -> Dictionary:
 		"id": String(id),
 		"knowledge": _KNOWLEDGE_IDS[knowledge],
 		"infection": StateIO.encode_float(infection),
-		"infected": infected,
+		"infected": StateIO.encode_float(infected),
+		"survivor_acc": StateIO.encode_float(survivor_acc),
 		"survivors": survivors,
 		"controller": String(Faction.id_of(controller)),
 		"faction_soldiers": faction_soldiers,
@@ -61,7 +65,10 @@ static func from_dict(d: Dictionary) -> RegionState:
 			or not StateIO.is_float(infection_value):
 		push_error("RegionState: dados inválidos: %s" % [d])
 		return null
-	for key: String in ["infected", "survivors", "faction_soldiers", "last_updated_hour"]:
+	if not StateIO.is_float(d.get("infected")) or not StateIO.is_float(d.get("survivor_acc", 0.0)):
+		push_error("RegionState: infectados inválidos: %s" % [d])
+		return null
+	for key: String in ["survivors", "faction_soldiers", "last_updated_hour"]:
 		if not StateIO.is_whole(d.get(key)):
 			push_error("RegionState: %s inválido" % key)
 			return null
@@ -78,7 +85,8 @@ static func from_dict(d: Dictionary) -> RegionState:
 	r.knowledge = knowledge_index as Knowledge
 	r.controller = controller_index as Faction.Kind
 	r.infection = StateIO.decode_float(infection_value)
-	r.infected = StateIO.to_int(d.get("infected"))
+	r.infected = StateIO.decode_float(d.get("infected"))
+	r.survivor_acc = StateIO.decode_float(d.get("survivor_acc", 0.0))
 	r.survivors = StateIO.to_int(d.get("survivors"))
 	r.faction_soldiers = StateIO.to_int(d.get("faction_soldiers"))
 	r.last_updated_hour = StateIO.to_int(d.get("last_updated_hour"))

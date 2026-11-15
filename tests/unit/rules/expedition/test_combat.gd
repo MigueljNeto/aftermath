@@ -52,9 +52,9 @@ func test_baixas_inteiras_viram_mortes() -> void:
 
 func test_abates_reduzem_a_infestacao() -> void:
 	var ctx := _ctx()
-	var before: int = ctx.state.world.region(&"hospital").infected
+	var before: float = ctx.state.world.region(&"hospital").infected
 	ExpeditionCombat.fight_infected(ctx, &"hospital", 20.0)
-	assert_int(ctx.state.world.region(&"hospital").infected).is_less(before)
+	assert_float(ctx.state.world.region(&"hospital").infected).is_less(before)
 
 
 func test_combate_de_acontecimento_e_integral() -> void:

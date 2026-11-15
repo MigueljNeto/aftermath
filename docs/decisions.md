@@ -730,3 +730,19 @@ das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. *
   (`FOOT`, `IMAGE_ORIGIN`) batem com `iso_art.py`.
 - Decoração: o pé da imagem (centro de baixo) é o canto sul da área do item (alinhamento
   `bottom` no `.tsx`).
+
+## ADR-037 — Fase 5: mundo vivo por região, calibrado por simulação (Confirmada em 2026-11-15)
+
+- **Proposta aprovada** em `docs/proposta-mundo-vivo-fase5.md`: regras do Go
+  (`dynamics.go`, `combat.go`, `hordes.go`, `rebels.go`, `warfare.go`,
+  `facilities_ext.go`) aplicadas às 6 regiões. Números que dependiam da grade de células
+  do Go viram parâmetros de escala no `BalanceConfig` (origem anotada) e são **calibrados
+  por simulação** (`tools/sim_report.gd`) antes de fechar cada entrega.
+- **Q6:** a ruptura da defesa faz instalações perderem nível (até a ruína, restaurável).
+- **Q9:** derrota quando Quartel e Abrigo estão em ruína ao mesmo tempo, ou quando não há
+  soldados nem sobreviventes.
+- **Ordem:** 5a infecção dinâmica → 5b defesa, hordas e danos → 5c rebeldes → 5d pesquisa
+  e fortificações.
+- **5a:** `InfectionRules` no tick horário, depois da base e antes das expedições.
+  `RegionState.infected` passou a fracionário (saves antigos com inteiro continuam
+  válidos); acumuladores de contágio em `BaseState` e de sobreviventes em `RegionState`.

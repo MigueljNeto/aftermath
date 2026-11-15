@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## Medido em 2026-11-09 (semente 2026): sem ações, a comida zera no dia 19 e a fome
 ## começa no dia 20; com a Horta no nível 2, não há fome. As margens abaixo deixam
 ## espaço para pequenos ajustes, mas pegam mudanças de comportamento.
+## Economia da base isolada: sem o contágio da Fase 5a (que tem os próprios testes).
 
 const DAYS: int = 30
 
@@ -25,7 +26,7 @@ func _run(sim: Simulation) -> Dictionary:
 
 
 func test_sem_acoes_a_comida_acaba_perto_do_dia_19() -> void:
-	var sim := Fixtures.new_sim(2026)
+	var sim := Fixtures.sim_without_contagion(2026)
 	var r: Dictionary = _run(sim)
 	var food_zero_day: int = r["food_zero_day"]
 	var famine_day: int = r["famine_day"]
@@ -40,7 +41,7 @@ func test_sem_acoes_a_comida_acaba_perto_do_dia_19() -> void:
 
 
 func test_horta_nivel_2_evita_a_fome() -> void:
-	var sim := Fixtures.new_sim(2026)
+	var sim := Fixtures.sim_without_contagion(2026)
 	sim.state.base.facility(&"farm").level = 2
 	var r: Dictionary = _run(sim)
 	var famine_day: int = r["famine_day"]

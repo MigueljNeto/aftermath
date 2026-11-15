@@ -80,6 +80,26 @@ extends Resource
 ## Área de uma célula de infestação do Go (4 × 4 tiles), para a densidade das regiões.
 @export var cell_tiles: int = 16
 
+@export_group("Mundo vivo (Fase 5; docs/proposta-mundo-vivo-fase5.md)")
+## Fração por hora dos infectados de uma região que se espalha para as vizinhas (divide
+## igualmente). Adaptação de InfectedSpread (2%/h por célula de 4 tiles) para regiões de
+## ~44 tiles: 0,02 × 4/44. Calibrada por simulação.
+@export var region_spread: float = 0.0018
+## Fração por hora de uma região sem humanos que anda para a vizinha com humanos (Base
+## Militar, região rebelde). Adaptação de InfectedAttraction (0,8%/h): 0,008 × 4/44.
+@export var region_attraction: float = 0.0007
+## Fração por hora dos sobreviventes dispersos (regiões sem controle) infectada. Go: SurvivorInfection.
+@export var survivor_infection: float = 0.0005
+## Densidade de referência (infecção 100%). Go: MaxInfectedPerTile.
+@export var max_infected_per_tile: float = 4.0
+## Casos de contágio por infectado perto da base, por hora, sem proteção. Go: ContagionRate.
+@export var contagion_rate: float = 0.00012
+## Medicamentos para tratar um caso. Go: MedicinePerCase.
+@export var medicine_per_case: float = 1.5
+## Fração dos infectados da região da base que fica perto dela (a faixa de 8 tiles em volta
+## da zona do Go, com a rarefação perto dos humanos). Derivada da geometria do Go; calibrada.
+@export var base_threat_share: float = 0.6
+
 @export_group("População")
 ## A cada intervalo sem comida morre esta fração (mínimo 1). Go: FamineIntervalHours, FamineLoss.
 @export var famine_interval_hours: int = 24

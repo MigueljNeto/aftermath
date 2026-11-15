@@ -48,8 +48,10 @@ func refresh() -> void:
 	var capacity: float = BaseQueries.storage_capacity(base, data)
 	var balance: DailyBalance = BaseQueries.daily_balance(base, data)
 	var net: ResourceBag = balance.net()
-	_summary.text = "Armazém: até %s de cada recurso · Sobreviventes: %d de %d no abrigo" % [
-			Fmt.amount(capacity), base.population, BaseQueries.housing_capacity(base, data)]
+	var cases: float = InfectionRules.contagion_per_day(_session.state(), data)
+	_summary.text = "Armazém: até %s de cada recurso · Sobreviventes: %d de %d no abrigo\nContágio: ≈ %s caso(s) por dia (%s medicamentos, fora do saldo)" % [
+			Fmt.amount(capacity), base.population, BaseQueries.housing_capacity(base, data),
+			Fmt.decimal(cases), Fmt.decimal(cases * data.balance.medicine_per_case)]
 	_tree.clear()
 	var root: TreeItem = _tree.create_item()
 	for kind: ResourceType.Kind in ResourceType.all():

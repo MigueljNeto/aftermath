@@ -17,6 +17,10 @@ var famine_hours: int = 0
 var refugee_hours: int = 0
 ## Treinamento suspenso por falta de munição. Go: trainingStop.
 var training_halted: bool = false
+## Fração acumulada de casos de contágio (Fase 5). Go: lossAcc da zona.
+var contagion_acc: float = 0.0
+## Hora do último aviso de contágio sem remédio (-1 = nunca). Go: lastContagion.
+var last_contagion_warning: int = -1
 
 
 static func from_scenario(scenario: ScenarioDefinition) -> BaseState:
@@ -78,6 +82,8 @@ func to_dict() -> Dictionary:
 		"famine_hours": famine_hours,
 		"refugee_hours": refugee_hours,
 		"training_halted": training_halted,
+		"contagion_acc": StateIO.encode_float(contagion_acc),
+		"last_contagion_warning": last_contagion_warning,
 	}
 
 
@@ -106,6 +112,13 @@ static func from_dict(d: Dictionary) -> BaseState:
 	b.famine_hours = StateIO.to_int(d.get("famine_hours"))
 	b.refugee_hours = StateIO.to_int(d.get("refugee_hours"))
 	b.training_halted = halted_value
+	var acc_value: Variant = d.get("contagion_acc", 0.0)
+	var warn_value: Variant = d.get("last_contagion_warning", -1)
+	if not StateIO.is_float(acc_value) or not StateIO.is_number(warn_value):
+		push_error("BaseState: contágio inválido")
+		return null
+	b.contagion_acc = StateIO.decode_float(acc_value)
+	b.last_contagion_warning = StateIO.to_signed_int(warn_value)
 	var facility_dicts: Array[Dictionary] = facility_items
 	for item: Dictionary in facility_dicts:
 		var f: FacilityState = FacilityState.from_dict(item)

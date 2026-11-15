@@ -194,6 +194,7 @@ func test_recursos_batem_com_o_saldo_diario() -> void:
 	assert_str(row[ResourcesTab.Column.PRODUCTION]).is_equal(Fmt.signed(balance.production.amount(ResourceType.Kind.FOOD)))
 	assert_str(row[ResourcesTab.Column.NET]).is_equal(Fmt.signed(balance.net().amount(ResourceType.Kind.FOOD)))
 	assert_str(_ops.resources.summary_text()).contains("Sobreviventes: %d de" % base.population)
+	assert_str(_ops.resources.summary_text()).contains("Contágio: ≈ ")
 
 
 func test_dias_ate_acabar() -> void:

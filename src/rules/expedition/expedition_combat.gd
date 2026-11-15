@@ -106,5 +106,5 @@ static func _count_kills(ctx: EffectContext, region_id: StringName, kills: float
 	var before: int = floori(ctx.expedition.report.kills)
 	ctx.expedition.report.kills += kills
 	var region: RegionState = ctx.state.world.region(region_id)
-	region.infected = maxi(0, region.infected - (floori(ctx.expedition.report.kills) - before))
+	region.infected = maxf(0.0, region.infected - (floori(ctx.expedition.report.kills) - before))
 	ctx.state.world.version += 1

@@ -131,7 +131,7 @@ func _fill_region(lines: PackedStringArray) -> void:
 	lines.append("Controle: %s" % Faction.display_name(state.controller))
 	if state.controller == Faction.Kind.REBELS:
 		lines.append("Soldados rebeldes: %d" % state.faction_soldiers)
-	lines.append("Infectados (estimativa): %s" % Fmt.thousands(state.infected))
+	lines.append("Infectados (estimativa): %s" % Fmt.thousands(roundi(state.infected)))
 	if state.survivors > 0:
 		lines.append("Sobreviventes dispersos: %s" % Fmt.thousands(state.survivors))
 	var known: int = 0

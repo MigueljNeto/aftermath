@@ -7,7 +7,7 @@ func test_valores_iniciais_do_go() -> void:
 	assert_int(w.regions.size()).is_equal(6)
 	assert_int(w.locations.size()).is_equal(9)
 	var hospital: RegionState = w.region(&"hospital")
-	assert_int(hospital.infected).is_equal(6604)
+	assert_float(hospital.infected).is_equal(6604.0)
 	assert_int(hospital.threat()).is_equal(ThreatLevel.Level.CRITICAL)
 	var outskirts: RegionState = w.region(&"outskirts")
 	assert_int(outskirts.controller).is_equal(Faction.Kind.REBELS)

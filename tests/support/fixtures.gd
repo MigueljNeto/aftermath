@@ -148,3 +148,24 @@ static func run_expedition(sim: Simulation, e: ExpeditionState, choice: int = 0,
 		sim.tick()
 		hours += 1
 	return hours
+
+
+## Cópia das definições sem contágio na base (testes da economia da base isolada, Fase 2).
+static func data_without_contagion() -> GameData:
+	var copy := GameData.new()
+	copy.balance = data().balance.duplicate(true)
+	copy.balance.contagion_rate = 0.0
+	copy.scenario = data().scenario
+	copy.world = data().world
+	copy.events = data().events
+	copy.clues = data().clues
+	for id: StringName in data().facility_ids():
+		copy.add_facility(data().facility(id))
+	return copy
+
+
+## Partida sem contágio na base.
+static func sim_without_contagion(seed_value: int = 1) -> Simulation:
+	var d: GameData = data_without_contagion()
+	return Simulation.new(GameState.new_game(d, seed_value), d)
+

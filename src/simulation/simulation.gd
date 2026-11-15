@@ -28,7 +28,7 @@ func _init(initial_state: GameState, game_data: GameData) -> void:
 
 ## Avança 1 hora de jogo. Ordem: base (a mesma do Go, internal/sim/tick.go:
 ## economia → obras → recrutamento → treinamento → sobreviventes → fome → oficina)
-## → expedições. Próxima fase: mundo (diário).
+## → infecção no mundo e contágio na base (Fase 5a) → expedições.
 func tick() -> void:
 	var logged: int = state.events.entries.size()
 	state.hour += 1
@@ -41,6 +41,7 @@ func tick() -> void:
 	PopulationRules.tick_refugees(state, data, food_out)
 	PopulationRules.tick_famine(state, data, food_out)
 	PersonnelRules.tick_workshop(state, data)
+	InfectionRules.tick(state, data)
 	var waiting: Array[int] = _pending_ids()
 	ExpeditionRules.tick_all(state, data)
 	_emit_new_events(logged)
