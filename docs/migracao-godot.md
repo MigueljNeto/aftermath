@@ -12,7 +12,7 @@
 | 8 | 2026-11-09 | Proposta das expedições aprovada e **Fase 4a (regras) concluída** (seção 19). |
 | 9 | 2026-11-11 | **Fase 4b-1 (MVP jogável) concluída** (seção 20): planejamento, decisão com baixas estimadas, expedições no mapa e relatório. |
 | 10 | 2026-11-15 | Código Go removido e projeto Godot na raiz (ADR-033). **Fase 4b-2 concluída** (seção 22): Central de Operações. |
-| 11 | 2026-11-15 | Repaginação visual (seção 23). **Fase 5 em andamento** (seção 24; proposta em `docs/proposta-mundo-vivo-fase5.md`): 5a, 5b e 5c concluídas. |
+| 11 | 2026-11-15 | Repaginação visual (seção 23). **Fase 5 concluída** (seção 24; proposta em `docs/proposta-mundo-vivo-fase5.md`): infecção dinâmica, defesa, hordas, rebeldes, pesquisa e fortificações. |
 
 Base auditada: commit `7247017` (Go 1.27, Ebitengine 2.10.6, ~10,6 mil linhas, 126 testes
 que passam). O código Go **não foi alterado** e continua como referência executável.
@@ -1295,7 +1295,7 @@ capturas:
   Rótulos não escurecem. O mapa global e a interface não mudam. Só visual.
 - Repaginação concluída (etapas 1–4).
 
-## 24. Fase 5 — mundo vivo (2026-11-15, em andamento)
+## 24. Fase 5 — mundo vivo (2026-11-15)
 
 Proposta aprovada (ADR-037) em `docs/proposta-mundo-vivo-fase5.md`, com o registro da
 calibração.
@@ -1314,7 +1314,15 @@ calibração.
   base pelas rotas (combate humano, saque de alimentos e munição para o estoque rebelde,
   dano por ruptura) e recuo. Sem expansão territorial (decisão do responsável). Interface:
   incursões no mapa com painel, na aba Soldados, e o saque no painel da região rebelde.
-- **Próxima:** 5d pesquisa e fortificações.
+- **5d — pesquisa e fortificações** (números do Go): Centro de pesquisa (3 níveis, 3
+  pontos/dia/nível, 0,5 medicamento por ponto no consumo diário) com os 4 projetos
+  (`ResearchRules`, `StartResearchCommand`, aba **Pesquisa** na Central) e Fortificações
+  (3 níveis; efeitos nos dados: baixas −20%/nível, resistência à ruptura +1/nível, dano
+  de humanos −15%/nível). Arte isométrica nova: Centro de pesquisa no quadrante sudeste
+  (veículos reorganizados) e guarita no portão norte; a cerca vira muro de concreto no
+  nível 2 e muro com arame farpado no 3. `FacilityView` aceita área por objeto
+  (`foot_w`/`foot_d` no Tiled). Opção `--level id=N` para validação visual.
+- **Fase 5 concluída** (sem a expansão rebelde, por decisão do responsável).
 
 ---
 

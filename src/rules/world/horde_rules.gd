@@ -50,8 +50,8 @@ static func best_source(state: GameState, data: GameData) -> StringName:
 
 
 ## Chance diária de formar horda (a pesquisa "Estudo das hordas" a reduz na Fase 5d).
-static func daily_chance(_state: GameState, data: GameData) -> float:
-	return data.balance.horde_daily_chance
+static func daily_chance(state: GameState, data: GameData) -> float:
+	return data.balance.horde_daily_chance * ResearchRules.horde_chance_factor(state.base)
 
 
 static func try_form(state: GameState, data: GameData) -> HordeState:

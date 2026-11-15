@@ -99,3 +99,10 @@ func test_opcoes_de_expedicao() -> void:
 	assert_int(opts.choose).is_equal(1)
 	assert_str(String(opts.plan)).is_equal("central_hospital")
 	assert_int(CommandLineOptions.parse(PackedStringArray(["--choose", "-1"])).choose).is_equal(-1)
+
+
+func test_opcao_de_nivel() -> void:
+	var opts := CommandLineOptions.parse(PackedStringArray(["--level", "fortification=3", "--level", "research=2"]))
+	assert_int(opts.levels[&"fortification"]).is_equal(3)
+	assert_int(opts.levels[&"research"]).is_equal(2)
+

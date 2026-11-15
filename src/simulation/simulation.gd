@@ -46,6 +46,7 @@ func tick() -> void:
 	PopulationRules.tick_refugees(state, data, food_out)
 	PopulationRules.tick_famine(state, data, food_out)
 	PersonnelRules.tick_workshop(state, data)
+	ResearchRules.tick(state, data)
 	InfectionRules.tick(state, data)
 	HordeRules.tick(state, data)
 	DefenseRules.tick(state, data)

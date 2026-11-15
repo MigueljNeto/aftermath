@@ -96,7 +96,8 @@ static func contagion_per_day(state: GameState, data: GameData) -> float:
 	if state.base.population <= 0:
 		return 0.0
 	var protection: float = BaseQueries.effect_total(state.base, data, FacilityEffect.CONTAGION_PROTECTION)
-	return infected_near_base(state, data) * data.balance.contagion_rate * (1.0 - protection) * 24.0
+	return infected_near_base(state, data) * data.balance.contagion_rate * ResearchRules.contagion_factor(state.base) \
+			* (1.0 - protection) * 24.0
 
 
 ## Uma hora de contágio (Go: contagion).

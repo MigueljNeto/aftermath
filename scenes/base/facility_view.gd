@@ -9,7 +9,8 @@ extends Node2D
 ## (y-sort) desenhar o que está na frente por cima; sprite, rótulo e contornos são
 ## deslocados de volta. Os números batem com tools/iso_art.py.
 
-## Área no mundo (unidades de pixel; 1 ladrilho = 32): 5 × 3 ladrilhos.
+## Área padrão no mundo (unidades de pixel; 1 ladrilho = 32): 5 × 3 ladrilhos. Um objeto
+## do Tiled pode trocar com as propriedades foot_w e foot_d (a guarita usa 96 × 32).
 const FOOT := Vector2(160, 96)
 ## Pixel do canto norte da área dentro da imagem (iso_art.ORIGIN).
 const IMAGE_ORIGIN := Vector2(112, 120)
@@ -25,11 +26,13 @@ static func iso(world: Vector2) -> Vector2:
 
 
 ## Canto sul da área, relativo ao canto norte (na tela).
-static func front() -> Vector2:
-	return iso(FOOT)
+func front() -> Vector2:
+	return iso(foot)
 
 
 var facility_id: StringName
+## Área desta instalação no mundo (FOOT, ou foot_w × foot_d do objeto do Tiled).
+var foot: Vector2 = FOOT
 var selected: bool = false:
 	set(value):
 		selected = value
@@ -52,6 +55,13 @@ var _glow: PointLight2D
 
 
 func _ready() -> void:
+	var fw: Variant = get_meta(&"foot_w", 0)
+	var fd: Variant = get_meta(&"foot_d", 0)
+	if (fw is int or fw is float) and (fd is int or fd is float):
+		var w: float = fw
+		var d: float = fd
+		if w > 0.0 and d > 0.0:
+			foot = Vector2(w, d)
 	position += front()
 	_sprite.position = -front() - IMAGE_ORIGIN
 	_name_label.position = Vector2(-_name_label.size.x / 2.0, 6.0)
@@ -92,7 +102,7 @@ func _process(_delta: float) -> void:
 ## Losango da área no chão (N, L, S, O), local a este nó (origem no canto sul).
 func footprint_local() -> PackedVector2Array:
 	var n: Vector2 = -front()
-	return PackedVector2Array([n, n + iso(Vector2(FOOT.x, 0)), Vector2.ZERO, n + iso(Vector2(0, FOOT.y))])
+	return PackedVector2Array([n, n + iso(Vector2(foot.x, 0)), Vector2.ZERO, n + iso(Vector2(0, foot.y))])
 
 
 ## Contorno de clique (área no chão estendida para cima até HULL_HEIGHT), local.

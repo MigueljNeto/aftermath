@@ -86,6 +86,14 @@ func current_screen() -> StringName:
 
 ## Ordens e simulação antes de mostrar (validação automatizada).
 func _prepare(options: CommandLineOptions) -> void:
+	for id: StringName in options.levels:
+		var f: FacilityState = _session.state().base.facility(id)
+		if f == null:
+			push_warning("--level %s: instalação inexistente" % id)
+		else:
+			f.level = options.levels[id]
+	if not options.levels.is_empty():
+		_session.changed.emit()
 	for id: StringName in options.upgrades:
 		_report(_session.apply(UpgradeFacilityCommand.new(id)), "--upgrade %s" % id)
 	if options.recruit:

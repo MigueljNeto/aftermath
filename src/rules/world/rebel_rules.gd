@@ -189,8 +189,8 @@ static func _fight(state: GameState, data: GameData, r: RaidState) -> void:
 	while r.loss_acc >= 1.0 and r.soldiers > 0:
 		r.loss_acc -= 1.0
 		r.soldiers -= 1
-	var fort: int = base.facility_level(DefenseRules.FORTIFICATION)
-	DefenseRules.apply_losses(state, data, attack * b.human_kill_rate * b.fortified_damage * (1.0 - b.fort_human_cut * fort),
+	var cut: float = BaseQueries.effect_total(base, data, FacilityEffect.HUMAN_DAMAGE_CUT)
+	DefenseRules.apply_losses(state, data, attack * b.human_kill_rate * b.fortified_damage * (1.0 - cut),
 			"Combate com os rebeldes")
 	var excess: float = attack - defense * b.capture_ratio
 	if excess <= 0.0:

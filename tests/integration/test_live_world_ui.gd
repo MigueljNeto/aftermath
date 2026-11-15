@@ -72,3 +72,31 @@ func test_incursao_aparece_no_mapa_na_central_e_no_painel() -> void:
 	DiscoveryRules.reveal_all(_session.data.world, _session.state().world)
 	map.select(&"region", &"outskirts")
 	assert_str((panel.get_node("%Body") as Label).text).contains("Saque guardado: 30 alimentos")
+
+
+func test_cerca_vira_muro_com_a_fortificacao() -> void:
+	var base_screen: BaseScreen = _main.get_node("BaseScreen")
+	assert_int(base_screen.wall_level()).is_equal(0)
+	_session.state().base.facility(&"fortification").level = 2
+	_session.changed.emit()
+	assert_int(base_screen.wall_level()).is_equal(2)
+	var walls: int = 0
+	for node: Node in base_screen.find_children("*", "Sprite2D", true, false):
+		var sprite: Sprite2D = node
+		if sprite.texture != null and sprite.texture.resource_path.ends_with("wall2_x.png"):
+			walls += 1
+	assert_int(walls).is_greater(0)
+	assert_str(BaseScreen.wall_texture_path(3, "y")).ends_with("wall3_y.png")
+
+
+func test_aba_pesquisa_inicia_projeto() -> void:
+	var ops: OperationsScreen = _main.get_node("%OperationsScreen")
+	_main.call(&"show_screen", ScreenTabs.OPS)
+	ops.show_tab(OperationsScreen.Tab.RESEARCH)
+	assert_str(ops.research.summary_text()).contains("Centro de pesquisa inoperante")
+	assert_str(ops.research.start(ResearchRules.VACCINE)).is_equal("é preciso um centro de pesquisa pronto")
+	_session.state().base.facility(&"research").level = 1
+	ops.research.refresh()
+	assert_str(ops.research.start(ResearchRules.VACCINE)).is_empty()
+	assert_str(ops.research.row_status(ResearchRules.VACCINE)).contains("Em andamento: 0,0 de 30,0 pontos")
+	assert_str(ops.research.summary_text()).contains("3,0 pontos por dia")

@@ -35,8 +35,8 @@ static func threat(state: GameState, data: GameData) -> float:
 
 
 ## Abates por soldado com eficácia 1 (a pesquisa de munição o aumenta na Fase 5d).
-static func kills_per_soldier(_state: GameState, data: GameData) -> float:
-	return data.balance.kills_per_soldier
+static func kills_per_soldier(state: GameState, data: GameData) -> float:
+	return ResearchRules.kills_per_soldier(state.base, data.balance)
 
 
 ## Uma hora de defesa.
@@ -60,12 +60,12 @@ static func tick(state: GameState, data: GameData) -> void:
 		h.count -= h.count * k
 	state.world.version += 1
 	var left: float = total - kills
-	var fort: int = base.facility_level(FORTIFICATION)
+	var loss_cut: float = BaseQueries.effect_total(base, data, FacilityEffect.DEFENSE_LOSS_CUT)
+	var resistance: float = BaseQueries.effect_total(base, data, FacilityEffect.BREACH_RESISTANCE)
 	var training: float = ExpeditionQueries.average_training(base.soldiers)
-	var expected: float = maxf(0.0, left - f) * b.soldier_loss_rate * (1.0 - 0.5 * training) \
-			* (1.0 - b.fort_loss_cut * fort)
+	var expected: float = maxf(0.0, left - f) * b.soldier_loss_rate * (1.0 - 0.5 * training) * (1.0 - loss_cut)
 	apply_losses(state, data, expected, "Defesa da base")
-	var breach: float = left - f * (b.breach_ratio + fort)
+	var breach: float = left - f * (b.breach_ratio + resistance)
 	if hordes.is_empty():
 		breach -= b.ambient_breach_margin
 	if breach > 0.0:
@@ -79,7 +79,7 @@ static func apply_losses(state: GameState, data: GameData, expected: float, sour
 	var b: BalanceConfig = data.balance
 	var base: BaseState = state.base
 	var medicine: float = base.stock.amount(ResourceType.Kind.MEDICINE)
-	var saved: float = minf(expected * b.medical_save, medicine / b.medicine_per_soldier)
+	var saved: float = minf(expected * ResearchRules.medical_save(base, b), medicine / b.medicine_per_soldier)
 	base.stock.set_amount(ResourceType.Kind.MEDICINE, medicine - saved * b.medicine_per_soldier)
 	base.defense_loss_acc += expected - saved
 	var dead: int = 0

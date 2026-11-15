@@ -379,6 +379,7 @@ STYLE = {
     "shelter": ("brick", C["brick"], "gable", C["slate"]),
     "workshop": ("metal", C["steel"], "gable", C["steel_roof"]),
     "logistics": ("concrete", (120, 112, 92), "flat", C["flat_roof"]),
+    "research": ("concrete", (150, 148, 138), "flat", (118, 118, 112)),
 }
 
 
@@ -521,7 +522,30 @@ def facility(fid, level, rng):
             camo_net(s, x + 6, y + 6, h + 4, 44, 30, rng)
             antenna(s, x + w - 10, y + 10, h + 2)
 
-    if level >= 4 and fid != "logistics":
+    elif fid == "research":
+        front_door(s, x + 10, fy, 12, 18, (70, 86, 96))
+        for wx in range(x + 30, x + w - 8, 12):
+            front_window(s, wx, fy, 9, 8, 9, style)
+        for wy in (10, 26):
+            side_window(s, x + w, y + wy, 9, 8, 8, style)
+        # placa de risco biológico
+        s.face((x + 4, fy + 0.7, h - 9), (1, 0, 0), (0, 0, 1), 5, 5,
+               lambda a, b: C["outline"] if abs(a - 2.5) + abs(b - 2.5) < 1.2 else C["paint"])
+        box(s, x + 12, y + 10, h + 3, 9, 6, 4, flat(C["metal"], 1.1), flat(C["metal"], LIGHT["left"]),
+            flat(C["metal"], LIGHT["right"]))  # ar-condicionado
+        if level >= 2:
+            crate(s, x + w - 4, fy + 6, size=8)
+            barrel(s, x + w + 6, fy + 6, (70, 96, 110))
+        if level >= 3:
+            # antena parabólica na laje
+            box(s, x + w - 24, y + 14, h + 3, 2, 2, 8, None, flat(C["metal"], 0.8), flat(C["metal"], 0.6))
+            s.face((x + w - 34, y + 20, h + 6), (1, 0, 0), (0, -0.35, 0.94), 20, 18,
+                   lambda a, b: (shade((200, 200, 192), 1.05 if math.hypot(a - 10, b - 9) < 5 else 0.88)
+                                 if math.hypot(a - 10, b - 9) > 1.5 else C["outline"])
+                   if math.hypot(a - 10, b - 9) < 9.5 else None, bias=25)
+            antenna(s, x + 20, y + 12, h + 3, 26)
+
+    if level >= 4 and fid not in ("logistics", "research"):
         v = front_slope(d, 18)
         solar(s, x + 50, y + d / 2 + v[1] * 3, h + 18 + v[2] * 3, 30, 14, v)
     if level >= 4 and fid == "logistics":
@@ -534,6 +558,102 @@ def facility(fid, level, rng):
     if level == 1:
         debris(s, x - 6, fy + 2, x + w + 6, fy + 14, rng, 40)
         weeds(s, x - 6, fy + 2, x + w + 6, fy + 16, rng, 8)
+    s.outline()
+    return s.img
+
+
+# ------------------------------------------------------------------ fortificações
+
+# Guarita do portão norte: área de 3 × 1 ladrilhos (96 × 32) ao longo de x, na mesma
+# tela das instalações (canto norte em ORIGIN). A cerca em volta da base troca de visual
+# com o nível (wall_<n>_x/y), em BaseScreen.
+GATE_W, GATE_D = 96, 32
+
+
+def concrete_barrier(s, x, y, length, along="x", h=8):
+    """Barreiras de concreto (tipo jersey) em fila."""
+    for i in range(0, length, 12):
+        bx, by = (x + i, y) if along == "x" else (x, y + i)
+        bw, bd = (11, 6) if along == "x" else (6, 11)
+        box(s, bx, by, 0, bw, bd, h, flat((150, 146, 136), 1.05),
+            lambda a, b: shade((150, 146, 136), LIGHT["left"] * (0.85 if b < 2 else 1)),
+            flat((150, 146, 136), LIGHT["right"]))
+
+
+def wire_coil(s, x0, x1, y, z):
+    for x in range(int(x0), int(x1)):
+        for k in range(3):
+            ang = (x * 1.3 + k * 2.1)
+            s.dot(x, y + math.cos(ang) * 1.5, z + 1.5 + math.sin(ang) * 1.5, shade(C["metal"], 1.1), 8)
+
+
+def tower(s, x, y, h, rng):
+    for lx, ly in ((0, 0), (10, 0), (0, 10), (10, 10)):
+        box(s, x + lx, y + ly, 0, 2, 2, h, None, flat(C["concrete"], 0.85), flat(C["concrete"], 0.65))
+    box(s, x - 1, y - 1, h, 14, 14, 8, flat(C["concrete"], 1.05), concrete(C["concrete"], LIGHT["left"], rng, 8),
+        concrete(C["concrete"], LIGHT["right"], rng, 8))
+    s.face((x + 3, y + 13 + 0.6, h + 3), (1, 0, 0), (0, 0, 1), 7, 3, flat(C["char"]))  # seteira
+    gable(s, x - 1, y - 1, h + 8, 14, 14, 5, corrugated(C["olive"], LIGHT["left"], rng, 0.1),
+          corrugated(C["olive"], 1.0, rng, 0.1), flat(C["concrete"], LIGHT["right"]), eave=2)
+
+
+def fortification(level, rng):
+    s = Iso(IMG_W, IMG_H, *ORIGIN)
+    mid = GATE_W / 2
+    if level == 0:  # portão arrombado: postes quebrados, barreira caída, entulho
+        for px in (8, GATE_W - 14):
+            box(s, px, 10, 0, 6, 6, rng.randint(6, 12), flat(C["concrete"], 1.0), flat(C["concrete"], LIGHT["left"]),
+                flat(C["concrete"], LIGHT["right"]))
+        box(s, mid - 20, 18, 0, 34, 3, 2, flat(C["red"], 0.9), flat((200, 196, 186), LIGHT["left"]), None)
+        debris(s, 4, 4, GATE_W - 4, GATE_D, rng, 70)
+        rubble_pile(s, 20, 20, 6, rng)
+        weeds(s, 2, 2, GATE_W, GATE_D, rng, 10)
+    if level >= 1:  # sacos de areia nos lados e cancela
+        sandbags(s, 0, 12, 4, 3 if level == 1 else 2)
+        sandbags(s, GATE_W - 32, 12, 4, 3 if level == 1 else 2)
+        box(s, 34, 13, 0, 3, 3, 9, None, flat(C["paint"], 0.9), flat(C["paint"], 0.7))
+        box(s, 36, 14, 8, 28, 2, 2, flat((200, 196, 186), 1.1),
+            lambda a, b: shade(C["red"] if (int(a) // 4) % 2 else (210, 206, 196), LIGHT["left"]), None)
+    if level >= 2:  # barreiras de concreto e portão de chapa
+        concrete_barrier(s, 0, 4, 34)
+        concrete_barrier(s, GATE_W - 34, 4, 34)
+        box(s, mid - 14, 6, 0, 2, 2, 16, None, flat(C["metal"], 0.8), flat(C["metal"], 0.6))
+        box(s, mid + 12, 6, 0, 2, 2, 16, None, flat(C["metal"], 0.8), flat(C["metal"], 0.6))
+        s.face((mid - 12, 6.5, 0), (1, 0, 0), (0, 0, 1), 24, 14,
+               lambda a, b: shade(C["steel"], LIGHT["left"] * (1.1 if int(a) % 4 == 0 else 0.95)), bias=-2)
+        tower(s, -6, 0, 20, rng)
+    if level >= 3:  # segunda torre, arame farpado e holofotes
+        tower(s, GATE_W - 8, 0, 20, rng)
+        wire_coil(s, 0, 34, 6, 8)
+        wire_coil(s, GATE_W - 34, GATE_W, 6, 8)
+        lamp(s, mid - 18, 20, 30)
+        lamp(s, mid + 16, 20, 30)
+    s.outline()
+    return s.img
+
+
+def wall(s, length, along, level):
+    """Trecho de muro (nível 2: concreto; 3: concreto com arame farpado)."""
+    rng = random.Random(f"wall-{along}-{level}")
+    def panel(light):
+        return lambda a, b: shade((136, 132, 122), light * (0.82 if int(a) % 16 == 15 or b < 1.5 else
+                                                           (0.92 if rng.random() < 0.05 else 1.0)))
+    if along == "x":
+        box(s, 0, 0, 0, length, 3, 16, flat((150, 146, 136), 1.0), panel(LIGHT["left"]), panel(LIGHT["right"]))
+        if level >= 3:
+            wire_coil(s, 0, length, 1.5, 16)
+    else:
+        box(s, 0, 0, 0, 3, length, 16, flat((150, 146, 136), 1.0), panel(LIGHT["left"]), panel(LIGHT["right"]))
+        if level >= 3:
+            for y in range(length):
+                for k in range(3):
+                    ang = y * 1.3 + k * 2.1
+                    s.dot(1.5 + math.cos(ang) * 1.5, y, 17.5 + math.sin(ang) * 1.5, shade(C["metal"], 1.1), 8)
+
+
+def wall_image(along, level):
+    s = item_canvas(64, 3, 24) if along == "x" else item_canvas(3, 64, 24)
+    wall(s, 64, along, level)
     s.outline()
     return s.img
 
@@ -928,7 +1048,10 @@ def terrain_at(tx, ty, rng):
 
 
 # Instalações: id → canto norte em ladrilhos (área 5 × 3).
-FACILITY_TILES = {"barracks": (2, 1), "shelter": (2, 5), "farm": (13, 1), "workshop": (2, 13), "logistics": (2, 16)}
+FACILITY_TILES = {"barracks": (2, 1), "shelter": (2, 5), "farm": (13, 1), "workshop": (2, 13), "logistics": (2, 16),
+                  "research": (13, 12)}
+# Fortificações: a guarita no vão da cerca do portão norte (canto norte, em unidades do mundo).
+GATE_POS = (288, 22)
 
 # Decoração: (nome, x, y) em unidades do mundo = posição do pé (canto sul da área).
 BASE_LAYOUT = [
@@ -936,8 +1059,8 @@ BASE_LAYOUT = [
     ("tent", 446, 196), ("tent", 494, 196), ("tent", 542, 196), ("tent", 470, 246), ("tent", 530, 246),
     ("campfire", 512, 224), ("crates", 590, 210), ("barrels", 590, 250), ("tree", 600, 160), ("bush", 420, 270),
     # pátio de veículos e heliponto (quadrante sudeste)
-    ("truck", 450, 410), ("truck", 450, 450), ("jeep", 520, 420), ("generator", 432, 480), ("barrels", 470, 480),
-    ("tires", 500, 486), ("tree", 590, 400), ("target", 560, 500),
+    ("truck", 486, 530), ("truck", 486, 562), ("jeep", 520, 505), ("generator", 600, 470), ("barrels", 600, 500),
+    ("tires", 596, 432), ("tree", 590, 400), ("target", 560, 500),
     # entre as instalações
     ("crates", 230, 132), ("barrels", 240, 230), ("generator", 206, 236), ("wreck_car", 40, 580),
     ("tires", 60, 470), ("dead_tree", 56, 540), ("bush", 230, 450), ("crates", 236, 560), ("barrels", 236, 600),
@@ -946,7 +1069,6 @@ BASE_LAYOUT = [
     ("lamp", 300, 96), ("lamp", 300, 224), ("lamp", 380, 96), ("lamp", 380, 224),
     ("lamp", 420, 300), ("lamp", 548, 380), ("lamp", 300, 460), ("lamp", 380, 548),
     # portões: barreiras, sacos de areia e torres
-    ("barrier", 320, 32), ("watchtower", 286, 34), ("watchtower", 388, 34),
     ("barrier", 640 - 32, 330), ("watchtower", 606, 296), ("watchtower", 606, 400),
     ("sandbags_x", 120, 330), ("sandbags_y", 330, 120),
 ]
@@ -1027,6 +1149,13 @@ def write_map(root, decor_sizes):
                    f'<property name="res_path" type="file" value="../../scenes/base/facility_view.tscn"/>'
                    f'</properties></object>')
         oid += 1
+    gx, gy = GATE_POS
+    fac.append(f'  <object id="{oid}" name="fortification" type="instance" x="{gx}" y="{gy}" '
+               f'width="{GATE_W}" height="{GATE_D}"><properties><property name="facility_id" value="fortification"/>'
+               f'<property name="foot_w" type="int" value="{GATE_W}"/><property name="foot_d" type="int" value="{GATE_D}"/>'
+               f'<property name="res_path" type="file" value="../../scenes/base/facility_view.tscn"/>'
+               f'</properties></object>')
+    oid += 1
     for name, x, y in BASE_LAYOUT + fence_layout():
         objs.append(obj(name, x, y))
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -1251,7 +1380,8 @@ LOCATION_TYPES = ("military_base", "fuel_station", "industrial_district", "super
 
 # ------------------------------------------------------------------ saída
 
-FACILITIES = ("barracks", "shelter", "workshop", "logistics", "farm")
+FACILITIES = ("barracks", "shelter", "workshop", "logistics", "farm", "research", "fortification")
+MAX_LEVEL = {"research": 3, "fortification": 3}
 
 
 def lights_mask(render):
@@ -1291,13 +1421,23 @@ def main(root, preview_dir=None, write_base_map=False):
         d.mkdir(parents=True, exist_ok=True)
     imgs = []
     for fid in FACILITIES:
-        for level in range(6):
+        for level in range(MAX_LEVEL.get(fid, 5) + 1):
             rng = random.Random(f"{fid}-{level}")
-            img = farm(level, rng) if fid == "farm" else facility(fid, level, rng)
+            if fid == "farm":
+                img = farm(level, rng)
+            elif fid == "fortification":
+                img = fortification(level, rng)
+            else:
+                img = facility(fid, level, rng)
             img.save(fac_dir / f"{fid}_{level}.png")
             imgs.append(img)
             lights_path = fac_dir / f"{fid}_{level}_lights.png"
-            mask = None if fid == "farm" else lights_mask(lambda: facility(fid, level, random.Random(f"{fid}-{level}")))
+            if fid == "fortification":
+                mask = lights_mask(lambda: fortification(level, random.Random(f"{fid}-{level}")))
+            elif fid == "farm":
+                mask = None
+            else:
+                mask = lights_mask(lambda: facility(fid, level, random.Random(f"{fid}-{level}")))
             if mask is not None:
                 mask.save(lights_path)
             elif lights_path.exists():
@@ -1316,6 +1456,9 @@ def main(root, preview_dir=None, write_base_map=False):
             lights_mask(lambda: decor_image(name)).save(decor_dir / "lamp_lights.png")
         decor_sizes[name] = img.size
         decor_imgs.append(img)
+    for lvl in (2, 3):  # muros das fortificações (trocam a cerca em BaseScreen)
+        for along in ("x", "y"):
+            wall_image(along, lvl).save(decor_dir / f"wall{lvl}_{along}.png")
     world_dir = root / "assets/world"
     (world_dir / "icons").mkdir(parents=True, exist_ok=True)
     wimg = world_map()
@@ -1325,7 +1468,8 @@ def main(root, preview_dir=None, write_base_map=False):
     if write_base_map:
         write_map(root, decor_sizes)
     if preview_dir:
-        preview(Path(preview_dir) / "iso_facilities_preview.png", imgs, 6)
+        preview(Path(preview_dir) / "iso_facilities_preview.png", imgs[:30], 6)
+        preview(Path(preview_dir) / "iso_new_facilities_preview.png", imgs[30:], 4)
         x, dsheet = 0, Image.new("RGBA", (sum(i.width + 4 for i in decor_imgs), max(i.height for i in decor_imgs)),
                                  (30, 34, 28, 255))
         for im in decor_imgs:

@@ -36,7 +36,8 @@ Opções depois de `--` (validação automatizada):
 | `--select ID` | abre o painel da instalação |
 | `--screen map` | começa no mapa global (`base` é o padrão; `ops` = Central de Operações) |
 | `--zoom Z` | zoom inicial da base (1 a 2,5) |
-| `--ops-tab N` | aba da Central: 0 expedições, 1 soldados, 2 relatórios, 3 acontecimentos, 4 recursos |
+| `--level ID=N` | põe a instalação no nível N no início (validação visual) |
+| `--ops-tab N` | aba da Central: 0 expedições, 1 soldados, 2 relatórios, 3 acontecimentos, 4 pesquisa, 5 recursos |
 | `--dismiss-reports` | fecha os relatórios de volta que abririam (para capturas da Central) |
 | `--explore ID` | revela um local do mapa global (repetível), por exemplo `central_hospital` |
 | `--reveal-all` | revela todo o mapa global |

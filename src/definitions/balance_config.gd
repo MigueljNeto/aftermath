@@ -116,8 +116,6 @@ extends Resource
 ## ~638 tiles (33% do bairro militar) e caía com o núcleo; Quartel e Abrigo (1 nível cada
 ## no início) perdem tudo com metade disso cada. Calibrado.
 @export var damage_per_level: float = 319.0
-## Redução das baixas dos defensores por nível de fortificação. Go: FortLossCut.
-@export var fort_loss_cut: float = 0.2
 ## Hordas (Go: internal/sim/balance.go).
 @export var horde_min_cluster: float = 450.0
 ## Pico da concentração em relação à densidade média da região (no Go, ruído de 0,35× a
@@ -141,8 +139,8 @@ extends Resource
 @export var rebel_raid_hours: int = 48
 ## Fração do dano que defensores dentro da própria base sofrem. Go: FortifiedDamage.
 @export var fortified_damage: float = 0.6
-## Redução do dano sofrido contra humanos por nível de fortificação. Go: FortHumanCut.
-@export var fort_human_cut: float = 0.15
+## Medicamentos por ponto de pesquisa (no consumo diário). Go: MedicinePerPoint.
+@export var research_medicine_per_point: float = 0.5
 ## O atacante rompe a defesa quando sua força passa disto × a defesa. Go: CaptureRatio.
 @export var capture_ratio: float = 1.5
 ## Força excedente por unidade de ruptura (1 tile no Go = 1 ponto de dano e 1 saque), por hora. Go: CapturePerForce.

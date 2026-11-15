@@ -43,7 +43,7 @@ func _finish(e: ExpeditionState) -> void:
 
 
 func test_cinco_abas_na_ordem() -> void:
-	assert_array(Array(_ops.tab_titles())).is_equal(["Expedições", "Soldados", "Relatórios", "Acontecimentos", "Recursos"])
+	assert_array(Array(_ops.tab_titles())).is_equal(["Expedições", "Soldados", "Relatórios", "Acontecimentos", "Pesquisa", "Recursos"])
 	assert_bool(_ops.visible).is_true()
 	assert_int(_ops.current_tab()).is_equal(OperationsScreen.Tab.EXPEDITIONS)
 
@@ -222,3 +222,4 @@ func test_opcoes_da_central() -> void:
 	assert_str(String(opts.screen)).is_equal("ops")
 	assert_int(opts.ops_tab).is_equal(4)
 	assert_int(CommandLineOptions.parse(PackedStringArray(["--ops-tab", "9"])).ops_tab).is_equal(-1)
+	assert_int(CommandLineOptions.parse(PackedStringArray(["--ops-tab", "5"])).ops_tab).is_equal(5)

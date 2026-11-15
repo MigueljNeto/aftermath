@@ -27,6 +27,10 @@ var damage_acc: float = 0.0
 var last_breach_warning: int = -1
 ## Último aviso de saque rebelde (-1 = nunca). Go: lastLoot.
 var last_loot_warning: int = -1
+## Pesquisa (Fase 5d): projeto em andamento (&"" = nenhum), pontos acumulados e concluídos.
+var research_active: StringName = &""
+var research_progress: float = 0.0
+var research_done: Array[StringName] = []
 
 
 static func from_scenario(scenario: ScenarioDefinition) -> BaseState:
@@ -94,6 +98,9 @@ func to_dict() -> Dictionary:
 		"damage_acc": StateIO.encode_float(damage_acc),
 		"last_breach_warning": last_breach_warning,
 		"last_loot_warning": last_loot_warning,
+		"research_active": String(research_active),
+		"research_progress": StateIO.encode_float(research_progress),
+		"research_done": research_done.map(func(id: StringName) -> String: return String(id)),
 	}
 
 
@@ -143,6 +150,18 @@ static func from_dict(d: Dictionary) -> BaseState:
 		push_error("BaseState: aviso de saque inválido")
 		return null
 	b.last_loot_warning = StateIO.to_signed_int(loot_value)
+	var active_value: Variant = d.get("research_active", "")
+	var progress_value: Variant = d.get("research_progress", 0.0)
+	var done_value: Variant = StateIO.string_list(d.get("research_done", []))
+	if not active_value is String or not StateIO.is_float(progress_value) or done_value == null:
+		push_error("BaseState: pesquisa inválida")
+		return null
+	var active_text: String = active_value
+	b.research_active = StringName(active_text)
+	b.research_progress = StateIO.decode_float(progress_value)
+	var done_strings: Array[String] = done_value
+	for id: String in done_strings:
+		b.research_done.append(StringName(id))
 	var facility_dicts: Array[Dictionary] = facility_items
 	for item: Dictionary in facility_dicts:
 		var f: FacilityState = FacilityState.from_dict(item)

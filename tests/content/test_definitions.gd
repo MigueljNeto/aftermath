@@ -62,7 +62,11 @@ func test_mapa_da_base_tem_uma_vista_por_instalacao() -> void:
 			# de um deslocamento igual para todos (não muda a sobreposição)
 			var n: Vector2 = view.position
 			var world := Vector2(n.y + n.x / 2.0, n.y - n.x / 2.0)
-			rects.append(Rect2(world, FacilityView.FOOT))
+			var fw: Variant = view.get_meta(&"foot_w", FacilityView.FOOT.x)
+			var fd: Variant = view.get_meta(&"foot_d", FacilityView.FOOT.y)
+			var w: float = fw
+			var dd: float = fd
+			rects.append(Rect2(world, Vector2(w, dd)))
 	var expected: Array[StringName] = Fixtures.data().scenario.facility_levels.keys()
 	assert_array(ids).contains_exactly_in_any_order(expected)
 	for i: int in rects.size():

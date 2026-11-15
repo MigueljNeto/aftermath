@@ -8,7 +8,7 @@ extends Control
 ## O jogador pediu para ver a expedição no mapa global.
 signal map_requested(expedition_id: int)
 
-enum Tab { EXPEDITIONS, SOLDIERS, REPORTS, LOG, RESOURCES }
+enum Tab { EXPEDITIONS, SOLDIERS, REPORTS, LOG, RESEARCH, RESOURCES }
 
 const TOP: float = 80.0
 const MARGIN: float = 8.0
@@ -20,6 +20,7 @@ var expeditions: ExpeditionsTab
 var soldiers: SoldiersTab
 var reports: ReportsTab
 var log_tab: LogTab
+var research: ResearchTab
 var resources: ResourcesTab
 
 
@@ -45,8 +46,9 @@ func _ready() -> void:
 	soldiers = SoldiersTab.new()
 	reports = ReportsTab.new()
 	log_tab = LogTab.new()
+	research = ResearchTab.new()
 	resources = ResourcesTab.new()
-	for tab: Control in [expeditions, soldiers, reports, log_tab, resources]:
+	for tab: Control in [expeditions, soldiers, reports, log_tab, research, resources]:
 		_tabs.add_child(tab)
 	_tabs.tab_changed.connect(func(_i: int) -> void: refresh())
 	expeditions.map_requested.connect(func(id: int) -> void: map_requested.emit(id))

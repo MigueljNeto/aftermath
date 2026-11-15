@@ -17,6 +17,10 @@ var _selected: StringName = &""
 ## Luzes de postes e fogueiras do mapa (ligadas pelo DayNight).
 var _decor_lights: Array[CanvasItem] = []
 var _decor_glows: Array[PointLight2D] = []
+## Trechos da cerca (Sprite2D → "x" ou "y"), trocados pelo nível das fortificações (5d).
+var _fences: Dictionary[Sprite2D, String] = {}
+var _wall_level: int = -1
+var _session: GameSession
 
 @onready var _camera: PanZoomCamera = $Camera
 @onready var _day_night: DayNight = $DayNight
@@ -33,8 +37,14 @@ func setup(session: GameSession) -> void:
 	_collect_views(self)
 	for v: FacilityView in _views:
 		v.setup(session)
+	_session = session
 	if _decor_glows.is_empty():
 		_add_decor_lights(self)
+	if not session.changed.is_connected(_refresh_walls):
+		session.changed.connect(_refresh_walls)
+		session.session_started.connect(_refresh_walls)
+	_wall_level = -1
+	_refresh_walls()
 	if not _day_night.night_changed.is_connected(_on_night_changed):
 		_day_night.night_changed.connect(_on_night_changed)
 	_day_night.setup(session)
@@ -47,6 +57,33 @@ func day_night() -> DayNight:
 ## Luzes dos itens de decoração (para testes): halos criados.
 func decor_glows() -> Array[PointLight2D]:
 	return _decor_glows
+
+
+## Visual da cerca para o nível das fortificações: tela (0–1), muro (2), muro com arame (3).
+static func wall_texture_path(level: int, along: String) -> String:
+	if level >= 3:
+		return "res://assets/base/decor/wall3_%s.png" % along
+	if level == 2:
+		return "res://assets/base/decor/wall2_%s.png" % along
+	return "res://assets/base/decor/fence_%s.png" % along
+
+
+## Nível de cerca mostrado agora (para testes).
+func wall_level() -> int:
+	return _wall_level
+
+
+func _refresh_walls() -> void:
+	if _session == null or _session.simulation == null:
+		return
+	var level: int = _session.state().base.facility_level(DefenseRules.FORTIFICATION)
+	if level == _wall_level:
+		return
+	_wall_level = level
+	for sprite: Sprite2D in _fences:
+		var tex: Texture2D = load(wall_texture_path(level, _fences[sprite]))
+		sprite.texture = tex
+		sprite.offset = Vector2(0, -tex.get_height() / 2.0) # pé da imagem no ponto do objeto
 
 
 func _on_night_changed(amount: float) -> void:
@@ -79,6 +116,8 @@ func _add_decor_lights(node: Node) -> void:
 				glow.position = Vector2(0, -6)
 				sprite.add_child(glow)
 				_decor_glows.append(glow)
+			elif path.ends_with("decor/fence_x.png") or path.ends_with("decor/fence_y.png"):
+				_fences[sprite] = "x" if path.ends_with("_x.png") else "y"
 			elif path.ends_with("decor/campfire.png"):
 				var fire: PointLight2D = NightLights.glow(Color(1.0, 0.55, 0.25), 0.8)
 				fire.position = Vector2(0, -4)

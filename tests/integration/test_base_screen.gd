@@ -18,7 +18,7 @@ func test_uma_vista_por_instalacao() -> void:
 	var ids: Array[StringName] = []
 	for v: FacilityView in _screen.views():
 		ids.append(v.facility_id)
-	assert_array(ids).contains_exactly_in_any_order([&"barracks", &"shelter", &"farm", &"workshop", &"logistics"])
+	assert_array(ids).contains_exactly_in_any_order([&"barracks", &"shelter", &"farm", &"workshop", &"logistics", &"research", &"fortification"])
 
 
 func test_vista_mostra_o_nivel_atual() -> void:
@@ -69,7 +69,7 @@ func test_instalacao_fica_no_canto_sul_para_a_ordem_de_desenho() -> void:
 	var view: FacilityView = _screen.view(&"barracks")
 	var sprite: Sprite2D = view.get_node("Sprite")
 	# O canto norte da área (onde o Tiled pôs o objeto) cai no pixel IMAGE_ORIGIN da imagem.
-	var north: Vector2 = view.position - FacilityView.front()
+	var north: Vector2 = view.position - view.front()
 	assert_vector(view.position + sprite.position + FacilityView.IMAGE_ORIGIN).is_equal(north)
 
 

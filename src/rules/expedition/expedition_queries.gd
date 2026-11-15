@@ -121,6 +121,8 @@ static func estimate(state: GameState, data: GameData, destination: StringName, 
 	var n: int = members.size()
 	var force: float = ExpeditionCombat.force(members, true, b)
 	var training: float = average_training(members)
+	var kps: float = ResearchRules.kills_per_soldier(state.base, b)
+	var save: float = ResearchRules.medical_save(state.base, b)
 	var losses: float = 0.0
 	var kills: float = 0.0
 	var travel_hours: float = 0.0
@@ -131,12 +133,12 @@ static func estimate(state: GameState, data: GameData, destination: StringName, 
 				leg = WorldQueries.route_hours(r, data.world, b)
 		travel_hours += leg * 2.0
 		for region_id: StringName in [data.world.location(path[i - 1]).region_id, data.world.location(path[i]).region_id]:
-			var hour: Vector2 = _hour_of_combat(density(region_id, state.world, data), force, training, b)
+			var hour: Vector2 = _hour_of_combat(density(region_id, state.world, data), force, training, b, kps)
 			losses += hour.x * b.travel_attrition * leg # meia ida + meia volta
 			kills += hour.y * leg
 	var site_hours: float = b.collect_hours if objective == ExpeditionState.Objective.COLLECT else 0.0
 	var site: Vector2 = _hour_of_combat(density(data.world.location(destination).region_id, state.world, data),
-			force, training, b)
+			force, training, b, kps)
 	losses += site.x * b.travel_attrition * site_hours
 	kills += site.y * site_hours
 	var total_hours: float = travel_hours + site_hours
@@ -146,18 +148,18 @@ static func estimate(state: GameState, data: GameData, destination: StringName, 
 	supplies.set_amount(ResourceType.Kind.FOOD, upkeep.amount(ResourceType.Kind.FOOD))
 	supplies.set_amount(ResourceType.Kind.AMMO, upkeep.amount(ResourceType.Kind.AMMO) + kills * b.ammo_per_kill)
 	supplies.set_amount(ResourceType.Kind.FUEL, b.fuel_per_soldier_hour * n * travel_hours)
-	supplies.set_amount(ResourceType.Kind.MEDICINE, losses * b.medical_save * b.medicine_per_soldier)
+	supplies.set_amount(ResourceType.Kind.MEDICINE, losses * save * b.medicine_per_soldier)
 	supplies = supplies.scale(1.0 + b.supply_margin)
 	for kind: ResourceType.Kind in ResourceType.all():
 		supplies.set_amount(kind, ceilf(supplies.amount(kind)))
-	return {"hours": roundi(total_hours), "losses": losses * (1.0 - b.medical_save), "supplies": supplies}
+	return {"hours": roundi(total_hours), "losses": losses * (1.0 - save), "supplies": supplies}
 
 
 ## Uma hora de combate de campo (Go) contra `here` infectados: (perdas, abates).
-static func _hour_of_combat(here: float, force: float, training: float, b: BalanceConfig) -> Vector2:
+static func _hour_of_combat(here: float, force: float, training: float, b: BalanceConfig, kills_per_soldier: float) -> Vector2:
 	if here <= b.clear_below:
 		return Vector2.ZERO
-	var kills: float = minf(here, force * b.kills_per_soldier)
+	var kills: float = minf(here, force * kills_per_soldier)
 	var excess: float = maxf(0.0, here - kills - force)
 	return Vector2(excess * b.field_loss_rate * (1.0 - 0.5 * training), kills)
 

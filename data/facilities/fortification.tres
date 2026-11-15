@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="FacilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/definitions/resource_amounts.gd" id="1_amounts"]
+[ext_resource type="Script" path="res://src/definitions/facility_effect.gd" id="2_effect"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/fortification_0.png" id="tex_0"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/fortification_1.png" id="tex_1"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/fortification_2.png" id="tex_2"]
+[ext_resource type="Texture2D" path="res://assets/base/facilities/fortification_3.png" id="tex_3"]
+[ext_resource type="Script" path="res://src/definitions/facility_definition.gd" id="9_def"]
+
+[sub_resource type="Resource" id="cost"]
+script = ExtResource("1_amounts")
+materials = 70.0
+fuel = 10.0
+
+[sub_resource type="Resource" id="upkeep"]
+script = ExtResource("1_amounts")
+materials = 1.0
+
+[sub_resource type="Resource" id="effect_0"]
+script = ExtResource("2_effect")
+stat = &"defense_loss_cut"
+label = "Baixas dos defensores (redução)"
+per_level = 0.2
+format = 1
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2_effect")
+stat = &"breach_resistance"
+label = "Resistência a rupturas"
+per_level = 1.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2_effect")
+stat = &"human_damage_cut"
+label = "Dano sofrido contra humanos (redução)"
+per_level = 0.15
+format = 1
+
+[resource]
+script = ExtResource("9_def")
+id = &"fortification"
+display_name = "Fortificações"
+description = "Barricadas, muros e postos de tiro em volta da base. Reduzem as baixas e seguram as rupturas."
+max_level = 3
+base_cost = SubResource("cost")
+upkeep_per_level = SubResource("upkeep")
+effects = Array[ExtResource("2_effect")]([SubResource("effect_0"), SubResource("effect_1"), SubResource("effect_2")])
+level_textures = Array[Texture2D]([ExtResource("tex_0"), ExtResource("tex_1"), ExtResource("tex_2"), ExtResource("tex_3")])

@@ -25,7 +25,7 @@ static func field_hour(ctx: EffectContext, region_id: StringName, here: float, l
 		return 0.0
 	var has_ammo: bool = e.supplies.amount(ResourceType.Kind.AMMO) > 0.0
 	var f: float = force(e.members, has_ammo, b)
-	var kills: float = minf(here, f * b.kills_per_soldier)
+	var kills: float = minf(here, f * ResearchRules.kills_per_soldier(ctx.state.base, b))
 	if has_ammo:
 		_spend(e, ResourceType.Kind.AMMO, kills * b.ammo_per_kill)
 	_count_kills(ctx, region_id, kills)
@@ -83,7 +83,7 @@ static func apply_losses(ctx: EffectContext, expected: float) -> void:
 	var b: BalanceConfig = ctx.data.balance
 	var e: ExpeditionState = ctx.expedition
 	var medicine: float = e.supplies.amount(ResourceType.Kind.MEDICINE)
-	var saved: float = minf(expected * b.medical_save, medicine / b.medicine_per_soldier)
+	var saved: float = minf(expected * ResearchRules.medical_save(ctx.state.base, b), medicine / b.medicine_per_soldier)
 	_spend(e, ResourceType.Kind.MEDICINE, saved * b.medicine_per_soldier)
 	e.report.saved += saved
 	e.loss_acc += expected - saved

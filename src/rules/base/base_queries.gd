@@ -99,6 +99,8 @@ static func daily_balance(base: BaseState, data: GameData) -> DailyBalance:
 			+ workshop_demand(base, data) * data.balance.materials_per_equip)
 	consumption.set_amount(ResourceType.Kind.AMMO, consumption.amount(ResourceType.Kind.AMMO)
 			+ data.balance.training_ammo_per_day * soldiers_in_training(base))
+	consumption.set_amount(ResourceType.Kind.MEDICINE, consumption.amount(ResourceType.Kind.MEDICINE)
+			+ ResearchRules.medicine_per_day(base, data))
 	b.consumption = consumption
 	return b
 
