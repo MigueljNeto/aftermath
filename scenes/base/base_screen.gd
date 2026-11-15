@@ -6,8 +6,18 @@ extends Node2D
 ## Instalação selecionada (&"" = nenhuma).
 signal facility_selected(facility_id: StringName)
 
+## Zoom da câmera (1 = o mapa inteiro cabe na tela).
+const ZOOM_MIN: float = 1.0
+const ZOOM_MAX: float = 2.5
+const ZOOM_STEP: float = 1.15
+## Retângulo do mapa na tela (20 × 20 ladrilhos de 64 × 32), para limitar a câmera.
+const MAP_RECT := Rect2(0, 0, 1280, 640)
+
 var _views: Array[FacilityView] = []
 var _selected: StringName = &""
+var _dragging: bool = false
+
+@onready var _camera: Camera2D = $Camera
 
 
 func setup(session: GameSession) -> void:
@@ -48,8 +58,55 @@ func facility_at(point: Vector2) -> StringName:
 	return &""
 
 
+## Aproxima (fator > 1) ou afasta mantendo fixo o ponto da tela `screen_point`.
+func zoom_at(factor: float, screen_point: Vector2) -> void:
+	var before: Vector2 = _to_world(screen_point)
+	var z: float = clampf(_camera.zoom.x * factor, ZOOM_MIN, ZOOM_MAX)
+	_camera.zoom = Vector2(z, z)
+	_camera.force_update_scroll()
+	_camera.position += before - _to_world(screen_point)
+	_clamp_camera()
+
+
+func zoom() -> float:
+	return _camera.zoom.x
+
+
+## Move a vista pelo arrasto (em pixels da tela).
+func pan(screen_delta: Vector2) -> void:
+	_camera.position -= screen_delta / _camera.zoom.x
+	_clamp_camera()
+
+
+## Mantém o centro da câmera dentro do mapa (com zoom 1, volta ao centro).
+func _clamp_camera() -> void:
+	var view_half: Vector2 = get_viewport_rect().size / (2.0 * _camera.zoom.x)
+	var lo: Vector2 = MAP_RECT.position + view_half - Vector2(0, 80)
+	var hi: Vector2 = MAP_RECT.end - view_half + Vector2(0, 40)
+	var center: Vector2 = MAP_RECT.get_center() - Vector2(0, 20)
+	_camera.position = Vector2(
+			clampf(_camera.position.x, lo.x, hi.x) if lo.x <= hi.x else center.x,
+			clampf(_camera.position.y, lo.y, hi.y) if lo.y <= hi.y else center.y)
+	_camera.force_update_scroll()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and mb.pressed:
+			zoom_at(ZOOM_STEP if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP, mb.position)
+			get_viewport().set_input_as_handled()
+			return
+		if mb.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			_dragging = mb.pressed
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventMouseMotion and _dragging:
+		var drag: InputEventMouseMotion = event
+		pan(drag.relative)
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion:
 		var motion: InputEventMouseMotion = event

@@ -217,6 +217,7 @@ func test_atualiza_so_quando_visivel() -> void:
 func test_opcoes_da_central() -> void:
 	var opts := CommandLineOptions.parse(PackedStringArray(["--screen", "ops", "--ops-tab", "4", "--dismiss-reports"]))
 	assert_bool(opts.dismiss_reports).is_true()
+	assert_float(CommandLineOptions.parse(PackedStringArray(["--zoom", "2"])).zoom).is_equal(2.0)
 	assert_str(String(opts.screen)).is_equal("ops")
 	assert_int(opts.ops_tab).is_equal(4)
 	assert_int(CommandLineOptions.parse(PackedStringArray(["--ops-tab", "9"])).ops_tab).is_equal(-1)

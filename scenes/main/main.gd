@@ -104,6 +104,8 @@ func _prepare(options: CommandLineOptions) -> void:
 			_report_dialog.close_report()
 	_session.set_speed(options.speed)
 	show_screen(options.screen)
+	if options.zoom != 1.0:
+		_base_screen.zoom_at(options.zoom, get_viewport().get_visible_rect().size / 2.0)
 	if options.ops_tab >= 0:
 		_operations.show_tab(options.ops_tab as OperationsScreen.Tab)
 	if options.select != &"":

@@ -72,3 +72,29 @@ func test_instalacao_fica_no_canto_sul_para_a_ordem_de_desenho() -> void:
 	var north: Vector2 = view.position - FacilityView.front()
 	assert_vector(view.position + sprite.position + FacilityView.IMAGE_ORIGIN).is_equal(north)
 
+
+
+func test_zoom_mantem_o_ponto_do_cursor_e_respeita_os_limites() -> void:
+	assert_float(_screen.zoom()).is_equal(1.0)
+	var cursor := Vector2(400, 300)
+	var before: Vector2 = _screen.get_canvas_transform().affine_inverse() * cursor
+	_screen.zoom_at(1.5, cursor)
+	assert_float(_screen.zoom()).is_equal_approx(1.5, 0.001)
+	var after: Vector2 = _screen.get_canvas_transform().affine_inverse() * cursor
+	assert_float(before.distance_to(after)).is_less(2.0)
+	for _i: int in 20:
+		_screen.zoom_at(1.5, cursor)
+	assert_float(_screen.zoom()).is_equal(BaseScreen.ZOOM_MAX)
+	for _i: int in 20:
+		_screen.zoom_at(0.5, cursor)
+	assert_float(_screen.zoom()).is_equal(BaseScreen.ZOOM_MIN)
+
+
+func test_arrastar_move_a_vista_sem_sair_do_mapa() -> void:
+	_screen.zoom_at(2.0, Vector2(640, 360))
+	var camera: Camera2D = _screen.get_node("Camera")
+	var start: Vector2 = camera.position
+	_screen.pan(Vector2(100, 0))
+	assert_float(camera.position.x).is_less(start.x)
+	_screen.pan(Vector2(100000, 100000))
+	assert_bool(BaseScreen.MAP_RECT.grow(200).has_point(camera.position)).is_true()

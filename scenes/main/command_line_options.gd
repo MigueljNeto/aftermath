@@ -8,6 +8,7 @@ extends RefCounted
 ##   --hours N          simula N horas antes de mostrar
 ##   --speed S          velocidade inicial (0 = pausado)
 ##   --select ID        abre o painel da instalação ID
+##   --zoom Z           zoom inicial da base (1 a 2,5)
 ##   --screen NOME      tela inicial: base, map ou ops (Central de Operações)
 ##   --ops-tab N        aba da Central (0 expedições, 1 soldados, 2 relatórios,
 ##                      3 acontecimentos, 4 recursos)
@@ -33,6 +34,7 @@ var upgrades: Array[StringName] = []
 var recruit: bool = false
 var screen: StringName = &"base"
 var ops_tab: int = -1
+var zoom: float = 1.0
 var explore: Array[StringName] = []
 var reveal_all: bool = false
 var select_map: StringName = &""
@@ -68,6 +70,8 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 				consumed = 1
 			"screen" when value in ["base", "map", "ops"]:
 				opts.screen = StringName(value)
+			"zoom" when value.is_valid_float():
+				opts.zoom = value.to_float()
 			"ops-tab" when value.is_valid_int() and int(value) >= 0 and int(value) <= 4:
 				opts.ops_tab = int(value)
 			"explore" when value != "":

@@ -35,6 +35,7 @@ Opções depois de `--` (validação automatizada):
 | `--speed S` | velocidade inicial (0 = pausado, 1–3) |
 | `--select ID` | abre o painel da instalação |
 | `--screen map` | começa no mapa global (`base` é o padrão; `ops` = Central de Operações) |
+| `--zoom Z` | zoom inicial da base (1 a 2,5) |
 | `--ops-tab N` | aba da Central: 0 expedições, 1 soldados, 2 relatórios, 3 acontecimentos, 4 recursos |
 | `--dismiss-reports` | fecha os relatórios de volta que abririam (para capturas da Central) |
 | `--explore ID` | revela um local do mapa global (repetível), por exemplo `central_hospital` |
@@ -65,6 +66,8 @@ verificam dados inválidos são esperadas.
 | Fechar o painel | Esc · botão Fechar · clique no pátio vazio |
 | Detalhar um recurso | passar o mouse sobre ele na barra superior |
 | Trocar de tela (Base → Mapa global → Operações) | Tab · abas no topo |
+| Zoom na base | roda do mouse (mira no cursor) |
+| Mover a vista da base | arrastar com o botão direito ou do meio |
 | Ver uma região ou um local | clique no mapa global (o local tem prioridade sobre a região) |
 
 ## Estrutura
