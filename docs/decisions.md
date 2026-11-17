@@ -746,3 +746,43 @@ das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. *
 - **5a:** `InfectionRules` no tick horário, depois da base e antes das expedições.
   `RegionState.infected` passou a fracionário (saves antigos com inteiro continuam
   válidos); acumuladores de contágio em `BaseState` e de sobreviventes em `RegionState`.
+
+## ADR-038 — Cidade procedural como mapa global futuro (Proposta, adiada em 2026-11-16)
+
+- **Contexto:** o mapa global é um diagrama (6 regiões retangulares, 9 locais, 11 rotas
+  em linha reta) sobre uma imagem fixa gerada por `tools/iso_art.py`. Não comporta bairros
+  irregulares, ruas como dados, prédios com estado nem destruição.
+- **Direção aprovada pelo responsável:** cidade de escala média; urbanismo híbrido (centro
+  planejado, residenciais irregulares, industriais organizados); geração procedural uma
+  única vez no início da campanha; expedições estratégicas; cidade persistente, com
+  exploração, destruição e alterações.
+- **Arquitetura:** `CityGenerator` (puro, determinístico, aritmética inteira, semente) →
+  `CityDefinition` (fixa na campanha, salva inteira no save com a versão do gerador) →
+  `WorldBuilder` → o mesmo `WorldDefinition` de hoje (regiões = conjuntos de células,
+  locais = prédios notáveis com os IDs atuais como âncoras, rotas = caminhos pelas vias).
+  `CityState` em `GameState` (prédios alterados, névoa por célula). `CityMapScreen` com
+  `TileMapLayer`, prédios com y-sort, névoa e o desenho atual de rotas e marcadores.
+  As regras de infecção, facções, hordas, recursos e expedições continuam sobre o
+  `WorldDefinition`.
+- **Etapas futuras:** C0 proposta e números → C1 preparar o modelo (área, comprimento de
+  rota, índices, `world_changed`; `sim_report` idêntico) → C2 gerador → C3 `CityState` e
+  save v2 (migração de v1) → C4 tela → C5 integração (ruas, névoa, destruição) → C6
+  tornar padrão e remover a imagem fixa.
+- **Adiada:** a prioridade é a jogabilidade (seção 25 de `docs/migracao-godot.md`).
+  Nenhum item é antecipado sem necessidade comprovada (gatilhos na seção 25).
+
+## ADR-039 — J1: slots de salvamento sem mudar o formato (Confirmada em 2026-11-16)
+
+- **Proposta aprovada** em `docs/proposta-salvamento-j1.md`: 5 slots manuais, 3
+  automáticos em rodízio (diário à 00:00 e ao fechar a janela), 1 rápido (F5/F9); menu
+  de pausa no Esc e botão Menu no HUD.
+- **Formato:** continua `SAVE_VERSION = 1`. O resumo para a lista vai numa chave
+  opcional `meta`, ignorada ao carregar; `report_seen` é opcional na expedição (ausente =
+  visto). Nenhuma migração.
+- **Separação:** `SaveService` cuida do formato e da gravação atômica; `SaveCatalog`
+  cuida dos slots; `GameSession` decide quando salvar; a interface só chama a sessão.
+- **Salvamento automático** desligado por padrão na sessão (testes e ferramentas) e
+  ligado por Main fora do modo de captura.
+- **Regra para o balanceamento (J3):** não remover IDs de conteúdo (instalações, locais,
+  acontecimentos, pistas); um save carrega com os números atuais dos `.tres`.
+

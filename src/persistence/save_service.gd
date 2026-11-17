@@ -2,21 +2,36 @@ class_name SaveService
 extends RefCounted
 ## Salva e restaura a partida como JSON versionado (ADR-025).
 ##
-## Formato: {"save_version": int, "state": GameState.to_dict()}.
-## Quando o formato mudar, SAVE_VERSION sobe e uma migração da versão anterior
-## é adicionada em `_migrate`. Saves de versões futuras são recusados.
+## Formato: {"save_version": int, "meta": {...} (opcional), "state": GameState.to_dict()}.
+## `meta` é um resumo para a lista de saves (J1, docs/proposta-salvamento-j1.md) e é
+## ignorado ao carregar. Quando o formato mudar, SAVE_VERSION sobe e uma migração da
+## versão anterior é adicionada em `_migrate`. Saves de versões futuras são recusados.
 
 const SAVE_VERSION: int = 1
 const SAVE_DIR: String = "user://saves"
+## Variável de ambiente que troca a pasta padrão (tools/run_tests.sh a usa para os
+## testes não tocarem nos saves do jogador).
+const SAVE_DIR_ENV: String = "AFTERMATH_SAVE_DIR"
 
 ## Mensagem do último erro (vazia se a última operação deu certo).
 var last_error: String = ""
+## Pasta dos slots.
+var dir: String = default_dir()
 
 
-func serialize(state: GameState) -> String:
+## Pasta padrão dos saves: SAVE_DIR, ou a da variável de ambiente SAVE_DIR_ENV.
+static func default_dir() -> String:
+	var env: String = OS.get_environment(SAVE_DIR_ENV)
+	return env if env != "" else SAVE_DIR
+
+
+func serialize(state: GameState, meta: Dictionary = {}) -> String:
+	var envelope: Dictionary = {"save_version": SAVE_VERSION, "state": state.to_dict()}
+	if not meta.is_empty():
+		envelope["meta"] = meta
 	# full_precision: sem isso o Godot grava floats com menos dígitos e a partida
 	# carregada diverge da original (verificado pelo teste "salvar no meio").
-	return JSON.stringify({"save_version": SAVE_VERSION, "state": state.to_dict()}, "\t", true, true)
+	return JSON.stringify(envelope, "\t", true, true)
 
 
 ## Reconstrói o estado a partir do texto JSON; devolve null e preenche last_error se falhar.
@@ -44,31 +59,55 @@ func deserialize(text: String) -> GameState:
 	return state
 
 
-## Grava a partida em `user://saves/<slot>.json`.
-func save_slot(slot: String, state: GameState) -> Error:
+## Grava a partida em `<dir>/<slot>.json`.
+func save_slot(slot: String, state: GameState, meta: Dictionary = {}) -> Error:
 	last_error = ""
-	var err: Error = DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	var err: Error = DirAccess.make_dir_recursive_absolute(dir)
 	if err != OK:
 		last_error = "não foi possível criar a pasta de saves (%s)" % error_string(err)
 		return err
-	return save_to(slot_path(slot), state)
+	return save_to(path_for(slot), state, meta)
 
 
-## Carrega a partida de `user://saves/<slot>.json`; null se falhar (ver last_error).
+## Carrega a partida de `<dir>/<slot>.json`; null se falhar (ver last_error).
 func load_slot(slot: String) -> GameState:
-	return load_from(slot_path(slot))
+	return load_from(path_for(slot))
 
 
-func save_to(path: String, state: GameState) -> Error:
+## Apaga o slot (não existir não é erro).
+func delete_slot(slot: String) -> Error:
 	last_error = ""
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var path: String = path_for(slot)
+	if not FileAccess.file_exists(path):
+		return OK
+	var err: Error = DirAccess.remove_absolute(path)
+	if err != OK:
+		last_error = "não foi possível apagar %s (%s)" % [path, error_string(err)]
+	return err
+
+
+## Grava de forma atômica: escreve em `<path>.tmp` e só então troca pelo arquivo
+## final. Se algo falhar no meio, o save anterior continua intacto.
+func save_to(path: String, state: GameState, meta: Dictionary = {}) -> Error:
+	last_error = ""
+	var tmp: String = path + ".tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
 		var err: Error = FileAccess.get_open_error()
 		last_error = "não foi possível gravar %s (%s)" % [path, error_string(err)]
 		return err
-	file.store_string(serialize(state))
+	file.store_string(serialize(state, meta))
+	var write_err: Error = file.get_error()
 	file.close()
-	return OK
+	if write_err != OK:
+		DirAccess.remove_absolute(tmp)
+		last_error = "não foi possível gravar %s (%s)" % [path, error_string(write_err)]
+		return write_err
+	var rename_err: Error = DirAccess.rename_absolute(tmp, path)
+	if rename_err != OK:
+		DirAccess.remove_absolute(tmp)
+		last_error = "não foi possível gravar %s (%s)" % [path, error_string(rename_err)]
+	return rename_err
 
 
 func load_from(path: String) -> GameState:
@@ -78,8 +117,14 @@ func load_from(path: String) -> GameState:
 	return deserialize(FileAccess.get_file_as_string(path))
 
 
+## Caminho do slot nesta instância (pasta `dir`).
+func path_for(slot: String) -> String:
+	return "%s/%s.json" % [dir, slot.validate_filename()]
+
+
+## Caminho do slot na pasta padrão.
 static func slot_path(slot: String) -> String:
-	return "%s/%s.json" % [SAVE_DIR, slot.validate_filename()]
+	return "%s/%s.json" % [default_dir(), slot.validate_filename()]
 
 
 ## Converte um save antigo para o formato atual. Versão 1 é a primeira: nada a fazer.

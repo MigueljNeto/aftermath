@@ -2,7 +2,10 @@ class_name TimePanel
 extends PanelContainer
 ## Data, hora e controle de velocidade, como `drawTime` do Go (internal/ui/ui.go):
 ## "Dia N · HH:00", "PAUSADO"/"Velocidade N", botão de pausa e um degrau por
-## velocidade (clicar no degrau N define a velocidade N).
+## velocidade (clicar no degrau N define a velocidade N). O botão Menu abre o menu
+## de pausa (J1).
+
+signal menu_requested
 
 var _session: GameSession
 
@@ -10,10 +13,12 @@ var _session: GameSession
 @onready var _status_label: Label = %StatusLabel
 @onready var _pause_button: Button = %PauseButton
 @onready var _speed_buttons: Array[Button] = [%Speed1, %Speed2, %Speed3]
+@onready var _menu_button: Button = %MenuButton
 
 
 func _ready() -> void:
 	_pause_button.pressed.connect(func() -> void: _session.toggle_pause())
+	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	for i: int in _speed_buttons.size():
 		var speed: int = i + 1
 		_speed_buttons[i].pressed.connect(func() -> void: _session.set_speed(speed))

@@ -23,6 +23,12 @@ extends RefCounted
 ##   --dismiss-reports  fecha os relatórios de volta que abririam (capturas da Central)
 ##   --plan ID          abre a janela de planejamento de expedição para o local ID
 ##   --screenshot ARQ   salva a tela em ARQ (PNG) após alguns quadros e encerra
+##                      (nesse modo o salvamento automático fica desligado)
+##   --load SLOT        carrega o slot (manual_1…manual_5, auto_1…auto_3, quick) antes
+##                      das outras opções
+##   --save SLOT        salva no slot depois das outras opções e das horas simuladas
+##   --menu             abre o menu de pausa (validação visual)
+##   --saves MODO       abre a janela de saves: save ou load (validação visual)
 
 const DEFAULT_SEED: int = 2026
 
@@ -44,6 +50,10 @@ var launch: Array[StringName] = []
 var plan: StringName = &""
 var choose: int = -1
 var dismiss_reports: bool = false
+var load_slot: String = ""
+var save_slot: String = ""
+var menu: bool = false
+var saves_mode: String = ""
 
 
 ## Lê as opções. Desconhecidas ou sem valor válido geram um aviso e são ignoradas.
@@ -63,6 +73,15 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 				opts.speed = value.to_int()
 			"screenshot" when value != "":
 				opts.screenshot = value
+			"load" when value != "":
+				opts.load_slot = value
+			"save" when value != "":
+				opts.save_slot = value
+			"menu":
+				opts.menu = true
+				consumed = 1
+			"saves" when value in ["save", "load"]:
+				opts.saves_mode = value
 			"select" when value != "":
 				opts.select = StringName(value)
 			"upgrade" when value != "":

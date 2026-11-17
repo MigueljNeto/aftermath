@@ -13,6 +13,8 @@
 | 9 | 2026-11-11 | **Fase 4b-1 (MVP jogável) concluída** (seção 20): planejamento, decisão com baixas estimadas, expedições no mapa e relatório. |
 | 10 | 2026-11-15 | Código Go removido e projeto Godot na raiz (ADR-033). **Fase 4b-2 concluída** (seção 22): Central de Operações. |
 | 11 | 2026-11-15 | Repaginação visual (seção 23). **Fase 5 concluída** (seção 24; proposta em `docs/proposta-mundo-vivo-fase5.md`): infecção dinâmica, defesa, hordas, rebeldes, pesquisa e fortificações. |
+| 12 | 2026-11-16 | **Plano da Fase 6 revisto** (seção 25): jogabilidade primeiro (J1–J6); cidade procedural adiada como arquitetura futura (ADR-038, Proposta). Narrativa inicial em `docs/narrativa.md`. |
+| 13 | 2026-11-16 | **J1 concluído** (seção 26): salvar e carregar no jogo. |
 
 Base auditada: commit `7247017` (Go 1.27, Ebitengine 2.10.6, ~10,6 mil linhas, 126 testes
 que passam). O código Go **não foi alterado** e continua como referência executável.
@@ -1323,6 +1325,87 @@ calibração.
   nível 2 e muro com arame farpado no 3. `FacilityView` aceita área por objeto
   (`foot_w`/`foot_d` no Tiled). Opção `--level id=N` para validação visual.
 - **Fase 5 concluída** (sem a expansão rebelde, por decisão do responsável).
+
+---
+
+## 25. Fase 6 revista: jogabilidade primeiro (2026-11-16)
+
+**Confirmado:** a prioridade é tornar o jogo jogável. A cidade procedural (ADR-038) fica
+como arquitetura futura; nada de geração procedural, renderização nova ou migração de
+saves agora, nem refatoração preventiva sem necessidade comprovada.
+
+### Desacoplamento necessário agora: nenhum
+A imagem fixa (`assets/world/world_map_iso.png`) só é usada em
+`scenes/world_map/world_map_screen.gd` e em `tools/iso_art.py`. Regras, estado e saves
+usam só IDs e o grafo (ADR-021); o estado das expedições, hordas e incursões guarda IDs
+de locais e progresso, nunca posições de tela. Os pontos geométricos das regras
+(`bounds.get_area()` em `infection_rules.gd`, `horde_rules.gd` e `expedition_queries.gd`;
+distância em linha reta em `WorldQueries.route_hours` e nos `map_position`) funcionam com
+o mapa atual e só mudam com o mapa novo.
+
+### Agora — jogabilidade
+| # | Item | Situação |
+|---|---|---|
+| J1 | Salvar e carregar no jogo (slots + automático) | `SaveService` existe (v1); falta o fluxo e a interface. Formato inalterado |
+| J2 | Objetivo e fim de partida | **Condição de vitória em aberto** (decisão do responsável). Contexto narrativo em `docs/narrativa.md` |
+| J3 | Balanceamento de 30–40 dias | Com `tools/sim_report.gd` |
+| J4 | Fluxo de partida (tela inicial, nova/continuar, menu de pausa) | Hoje o jogo abre direto numa partida |
+| J5 | Legibilidade para o primeiro jogo (dicas, ajuda) | A definir em teste de jogo; a narrativa prevê a etapa "Operação", em que o governo orienta o jogador |
+| J6 | Correções do mapa atual vistas em teste de jogo | Só dentro da `WorldMapScreen` atual |
+
+Ordem: J1 → J2 → J4 → J3 → J5; J6 quando surgir. Cada item tem proposta própria;
+números sem origem no Go são propostos e aprovados.
+
+### Regras de convivência (sem código)
+1. Nenhuma regra, estado ou save usa coordenadas de tela ou pixels da imagem; a projeção
+   fica em `WorldMapScreen.to_screen`.
+2. Conteúdo novo se liga ao **tipo** de local, nunca ao ID ou à posição.
+3. Regras novas consultam o mundo por `WorldDefinition`/`WorldQueries`, sem novos usos de
+   `bounds`.
+4. Os saves guardam só IDs e estado (formato v1).
+5. Mudar a geometria do mapa (regiões, posições) é item do mapa novo.
+
+### Gatilhos para antecipar itens do mapa novo
+| Se… | …então só |
+|---|---|
+| o balanceamento exigir mudar forma ou tamanho de região | uma fonte única para a geometria (`iso_art.py` × `world.tres`) |
+| muitas rotas ou locais deixarem o mapa lento | índices por ID e `AStar2D` |
+| uma medição mostrar custo no redesenho por tick | sinal `world_changed` |
+| uma região precisar de forma não retangular | `RegionDefinition.area()` nas 3 regras |
+
+### Narrativa e o jogo atual
+`docs/narrativa.md` (versão 1.0) registra a história inicial. Pontos que ainda **não
+existem** no jogo e ficam para propostas futuras, sem decisão agora: água como recurso;
+comunicação com o governo e sua interrupção; contato e relações com os rebeldes
+(caminhos governo, aliança e independência); reputação do coronel; conflitos internos
+na base.
+
+---
+
+## 26. Resultado do J1 (2026-11-16): salvar e carregar
+
+Proposta aprovada em `docs/proposta-salvamento-j1.md` (S1–S5 conforme recomendado), ADR-039.
+
+| Camada | Arquivos | O quê |
+|---|---|---|
+| Persistência | `save_service.gd` | `meta` opcional no envelope (ignorado ao carregar), gravação atômica (`.tmp` + renomear), `delete_slot`, pasta por instância (`dir`) e variável `AFTERMATH_SAVE_DIR` |
+| | `save_catalog.gd` (novo) | 5 manuais, 3 automáticos em rodízio (o vazio ou o mais antigo), 1 rápido; lista com resumo, mais recente, corrompidos sem travar |
+| Estado | `expedition_state.gd` | `report_seen` (apresentação; saves antigos = visto) |
+| Sessão | `game_session.gd` | `save_game`, `load_game`, `autosave` (desligado por padrão; Main liga), sinais `saved`/`save_failed`; automático em `day_passed` (00:00) |
+| Interface | `pause_menu`, `save_dialog`, `confirm_dialog`, `notice_label` (novos); `time_panel` (botão Menu); `report_dialog` (usa `report_seen`) | Menu de pausa (pausa e retoma), janela de saves (salvar / carregar / apagar, com confirmação), aviso "Partida salva" |
+| Main | `main.gd`, `main.tscn`, `command_line_options.gd`, `project.godot` | Esc em camadas (confirmação → saves → menu → planejador → relatório → seleção → abre o menu); F5/F9; salvar ao fechar a janela e ao sair pelo menu; `--load`, `--save`, `--menu`, `--saves` |
+
+- **Formato do save inalterado** (`SAVE_VERSION = 1`); saves de antes do J1 carregam e
+  aparecem na lista pelo dia do estado.
+- **Salvamento automático** só no jogo: desligado durante `--hours` e em capturas
+  (`--screenshot`), para a validação não gravar nos saves do jogador. Os testes usam
+  `user://test_saves` (`tools/run_tests.sh`).
+- **HUD:** a barra de recursos ficou 50 px mais estreita (colunas de 108 px) e as abas
+  foram para a esquerda, para caber o botão Menu.
+- **Testes:** 309 (33 novos: catálogo, sessão, interface; o teste antigo "não reabre
+  relatórios" virou dois: vistos não reabrem, não vistos reabrem).
+- **Pendente conhecido (anterior ao J1):** na largura mínima da janela (1200 px), o
+  painel de tempo sobrepõe as abas.
 
 ---
 

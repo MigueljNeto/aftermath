@@ -19,6 +19,9 @@ signal speed_changed(speed: int, resume_speed: int)
 signal decision_required(expedition_id: int)
 ## A base caiu (Q9): o tempo parou de vez.
 signal defeated
+## A partida foi salva no slot (J1). Falhas do salvamento automático chegam em `save_failed`.
+signal saved(slot: String)
+signal save_failed(slot: String, reason: String)
 
 ## Evita travar se um quadro demorar muito (mesmo teto do Go: internal/game/game.go).
 const MAX_TICKS_PER_FRAME: int = 48
@@ -26,6 +29,11 @@ const MAX_TICKS_PER_FRAME: int = 48
 var simulation: Simulation
 var data: GameData
 var clock := GameClock.new()
+## Slots de salvamento (J1).
+var saves := SaveCatalog.new()
+## Salvamento automático diário (00:00). Desligado por padrão para testes e
+## ferramentas; Main liga no jogo.
+var autosave_enabled: bool = false
 
 
 func start_new_game(game_data: GameData, seed_value: int) -> void:
@@ -43,12 +51,14 @@ func use_state(state: GameState) -> void:
 		simulation.event_logged.disconnect(_on_event_logged)
 		simulation.decision_required.disconnect(_on_decision_required)
 		simulation.defeated.disconnect(_on_defeated)
+		simulation.day_passed.disconnect(_on_day_passed)
 	simulation = Simulation.new(state, data)
 	simulation.hour_passed.connect(_on_hour_passed)
 	simulation.changed.connect(_on_changed)
 	simulation.event_logged.connect(_on_event_logged)
 	simulation.decision_required.connect(_on_decision_required)
 	simulation.defeated.connect(_on_defeated)
+	simulation.day_passed.connect(_on_day_passed)
 	clock.set_speed(0)
 	session_started.emit()
 	changed.emit()
@@ -77,6 +87,41 @@ func _process(delta: float) -> void:
 		if clock.is_paused() or decision_pending():
 			break # uma decisão pausou o tempo no meio do quadro
 		simulation.tick()
+
+
+## Salva a partida no slot. Devolve "" ou o motivo da recusa ou da falha.
+func save_game(slot: String) -> String:
+	if simulation == null:
+		return "Não há partida em andamento."
+	if is_over():
+		return "A partida terminou: não é possível salvar."
+	var reason: String = saves.save(slot, simulation.state)
+	if reason == "":
+		saved.emit(slot)
+	return reason
+
+
+## Carrega a partida do slot (pausada). Devolve "" ou o motivo da falha.
+func load_game(slot: String) -> String:
+	if data == null:
+		return "As definições do jogo não foram carregadas."
+	var loaded: GameState = saves.load_state(slot)
+	if loaded == null:
+		return saves.last_error
+	use_state(loaded)
+	return ""
+
+
+## Salvamento automático no próximo slot do rodízio. Não faz nada se estiver
+## desligado ou se a partida terminou. Devolve "" ou o motivo da falha.
+func autosave() -> String:
+	if not autosave_enabled or simulation == null or is_over():
+		return ""
+	var slot: String = saves.next_auto_slot()
+	var reason: String = save_game(slot)
+	if reason != "":
+		save_failed.emit(slot, reason)
+	return reason
 
 
 ## Há expedição esperando decisão? Enquanto houver, o tempo não volta a correr (Q3).
@@ -118,6 +163,10 @@ func slower() -> void:
 
 func _on_hour_passed(hour: int) -> void:
 	hour_passed.emit(hour)
+
+
+func _on_day_passed(_day: int) -> void:
+	autosave()
 
 
 func _on_changed() -> void:

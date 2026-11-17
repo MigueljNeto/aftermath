@@ -7,5 +7,7 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 # Importa os recursos (necessário num checkout limpo, sem a pasta .godot/).
 "$GODOT" --headless --path . --import >/dev/null 2>&1
+# Saves dos testes numa pasta própria, longe dos saves do jogador (J1).
+export AFTERMATH_SAVE_DIR="${AFTERMATH_SAVE_DIR:-user://test_saves}"
 exec "$GODOT" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
 	-a "${1:-res://tests}" --ignoreHeadlessMode

@@ -63,3 +63,10 @@ layout_mode = 2
 focus_mode = 0
 toggle_mode = true
 text = "3"
+
+[node name="MenuButton" type="Button" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Menu: salvar, carregar, nova partida (Esc)"
+text = "Menu"

@@ -42,6 +42,9 @@ var fired: Array[StringName] = []
 var pending_event: StringName = &""
 var rng: SimRng = SimRng.with_seed(0)
 var report := ExpeditionReport.new()
+## O jogador já viu o relatório de volta (estado de apresentação, J1: a simulação não
+## lê; o ReportDialog marca ao fechar). Saves antigos sem o campo contam como visto.
+var report_seen: bool = false
 
 
 static func objective_name(o: Objective) -> String:
@@ -89,7 +92,7 @@ func to_dict() -> Dictionary:
 		"survivors": survivors, "supplies": supplies.to_dict(), "cargo": cargo.to_dict(),
 		"loss_acc": StateIO.encode_float(loss_acc), "starving_hours": starving_hours,
 		"fired": fired_list, "pending_event": String(pending_event), "rng": rng.to_dict(),
-		"report": report.to_dict(),
+		"report": report.to_dict(), "report_seen": report_seen,
 	}
 
 
@@ -102,6 +105,9 @@ static func from_dict(d: Dictionary) -> ExpeditionState:
 		if not d.get(key) is bool:
 			push_error("ExpeditionState: %s inválido" % key)
 			return null
+	if not d.get("report_seen", true) is bool:
+		push_error("ExpeditionState: report_seen inválido")
+		return null
 	var objective_value: Variant = d.get("objective")
 	var phase_value: Variant = d.get("phase")
 	var destination_value: Variant = d.get("destination")
@@ -174,4 +180,6 @@ static func from_dict(d: Dictionary) -> ExpeditionState:
 	e.cargo = cargo_bag
 	e.rng = rng_state
 	e.report = report_state
+	var seen: bool = d.get("report_seen", true)
+	e.report_seen = seen
 	return e

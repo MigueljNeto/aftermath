@@ -180,3 +180,19 @@ static func run_expedition(sim: Simulation, e: ExpeditionState, choice: int = 0,
 		sim.tick()
 		hours += 1
 	return hours
+
+
+## Pasta de saves só do teste (dentro da pasta de saves dos testes), vazia.
+static func save_dir(test_name: String) -> String:
+	var path: String = "user://test_saves/" + test_name
+	clear_save_dir(path)
+	DirAccess.make_dir_recursive_absolute(path)
+	return path
+
+
+## Apaga os arquivos da pasta de saves do teste.
+static func clear_save_dir(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for file: String in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(file))

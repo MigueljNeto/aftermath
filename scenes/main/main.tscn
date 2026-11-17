@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/game_session.gd" id="2_session"]
@@ -15,6 +15,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/decision_dialog.tscn" id="13_decision"]
 [ext_resource type="PackedScene" path="res://scenes/operations/operations_screen.tscn" id="14_ops"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/defeat_dialog.tscn" id="15_defeat"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud/notice_label.tscn" id="16_notice"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/pause_menu.tscn" id="17_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/save_dialog.tscn" id="18_saves"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogs/confirm_dialog.tscn" id="19_confirm"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -73,4 +77,16 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="DefeatDialog" parent="HUD" instance=ExtResource("15_defeat")]
+unique_name_in_owner = true
+
+[node name="NoticeLabel" parent="HUD" instance=ExtResource("16_notice")]
+unique_name_in_owner = true
+
+[node name="PauseMenu" parent="HUD" instance=ExtResource("17_pause")]
+unique_name_in_owner = true
+
+[node name="SaveDialog" parent="HUD" instance=ExtResource("18_saves")]
+unique_name_in_owner = true
+
+[node name="ConfirmDialog" parent="HUD" instance=ExtResource("19_confirm")]
 unique_name_in_owner = true

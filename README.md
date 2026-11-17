@@ -42,7 +42,11 @@ Opções depois de `--` (validação automatizada):
 | `--explore ID` | revela um local do mapa global (repetível), por exemplo `central_hospital` |
 | `--reveal-all` | revela todo o mapa global |
 | `--select-map ID` | seleciona uma região (`hospital`) ou um local (`central_supermarket`) no mapa |
-| `--screenshot ARQ` | salva a tela em PNG e encerra |
+| `--load SLOT` | carrega um save antes das outras opções (`manual_1`…`manual_5`, `auto_1`…`auto_3`, `quick`) |
+| `--save SLOT` | salva depois das outras opções e das horas simuladas |
+| `--menu` | abre o menu de pausa |
+| `--saves MODO` | abre a janela de saves: `save` ou `load` |
+| `--screenshot ARQ` | salva a tela em PNG e encerra (sem salvamento automático) |
 
 Exemplo: `godot --path . -- --upgrade barracks --recruit --hours 30 --select barracks --screenshot /tmp/base.png`
 
@@ -55,7 +59,8 @@ tools/run_tests.sh res://tests/unit/core
 
 Os testes usam o gdUnit4 (em `addons/gdUnit4`) e rodam sem janela. O código de saída é
 diferente de 0 em caso de falha. Mensagens `ERROR`/`WARNING` durante os testes que
-verificam dados inválidos são esperadas.
+verificam dados inválidos são esperadas. O script grava os saves dos testes em
+`user://test_saves` (variável `AFTERMATH_SAVE_DIR`), longe dos saves do jogador.
 
 ## Controles
 
@@ -65,6 +70,8 @@ verificam dados inválidos são esperadas.
 | Velocidade do tempo | `+` / `-` · botões 1, 2, 3 (2, 6 e 24 horas de jogo por segundo) |
 | Selecionar instalação | clique esquerdo no prédio (abre o painel) |
 | Fechar o painel | Esc · botão Fechar · clique no pátio vazio |
+| Menu (salvar, carregar, nova partida, sair) | Esc com nada aberto · botão Menu |
+| Salvamento rápido / carregar o rápido | F5 / F9 |
 | Detalhar um recurso | passar o mouse sobre ele na barra superior |
 | Trocar de tela (Base → Mapa global → Operações) | Tab · abas no topo |
 | Zoom na base | roda do mouse (mira no cursor) |
@@ -82,7 +89,8 @@ src/            código sem cena
   rules/base/     regras da base (economia, obras, pessoal, população) e consultas (BaseQueries)
   rules/world/    mapa global: rotas, perigo, caminhos (WorldQueries) e descoberta (DiscoveryRules)
   simulation/     Simulation (tick e comandos) e commands/
-  persistence/    SaveService: JSON versionado em user://saves/
+  persistence/    SaveService (JSON versionado em user://saves/, gravação atômica) e SaveCatalog
+                  (5 slots manuais, 3 automáticos em rodízio, 1 rápido)
 data/           definições (.tres): balance/, facilities/, scenarios/, world/
 maps/base/      layout da base no Tiled (.tmx/.tsx), importado pelo YATI
 assets/         pixel art isométrica gerada por tools/iso_art.py: base/ e world/; ui/theme.tres (tema)

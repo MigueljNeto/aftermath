@@ -137,6 +137,11 @@ func expedition_at(point: Vector2) -> int:
 	return -1
 
 
+## Tipo do que está selecionado (&"" = nada).
+func selected_kind() -> StringName:
+	return _selected_kind
+
+
 ## Seleciona (kind &"" desfaz) e avisa a interface.
 func select(kind: StringName, id: StringName) -> void:
 	_selected_kind = kind

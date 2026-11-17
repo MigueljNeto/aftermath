@@ -181,15 +181,32 @@ func test_relatorio_ao_voltar() -> void:
 	assert_bool(_report.visible).is_false()
 
 
-func test_partida_carregada_nao_reabre_relatorios_antigos() -> void:
+func test_partida_carregada_nao_reabre_relatorios_ja_vistos() -> void:
 	var e: ExpeditionState = _launch_from_map(&"avenue_fuel_station")
 	_run_until(func() -> bool:
 		if e.pending_event != &"":
 			_decision.choose(0)
 		return not e.is_active())
+	_report.close_report()
 	var copy: GameState = GameState.from_dict(_session.state().to_dict())
 	_session.use_state(copy)
 	assert_bool(_report.visible).is_false()
+
+
+func test_partida_carregada_reabre_relatorio_nao_visto() -> void:
+	# J1 (S5): salvo antes de fechar o relatório, ele volta ao carregar.
+	var e: ExpeditionState = _launch_from_map(&"avenue_fuel_station")
+	_run_until(func() -> bool:
+		if e.pending_event != &"":
+			_decision.choose(0)
+		return not e.is_active())
+	assert_bool(_report.visible).is_true()
+	var copy: GameState = GameState.from_dict(_session.state().to_dict())
+	_session.use_state(copy)
+	assert_bool(_report.visible).is_true()
+	assert_int(_report.expedition_id()).is_equal(e.id)
+	_report.close_report()
+	assert_bool(_session.state().expeditions[0].report_seen).is_true()
 
 
 func test_partida_carregada_com_decisao_pendente_abre_o_dialogo() -> void:

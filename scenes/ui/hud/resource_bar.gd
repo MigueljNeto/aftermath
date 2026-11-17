@@ -15,7 +15,7 @@ var _boxes: Array[Control] = []
 func _ready() -> void:
 	for kind: ResourceType.Kind in ResourceType.all():
 		var box := VBoxContainer.new()
-		box.custom_minimum_size = Vector2(118, 0)
+		box.custom_minimum_size = Vector2(108, 0)
 		box.mouse_filter = Control.MOUSE_FILTER_STOP
 		box.add_theme_constant_override(&"separation", 0)
 		var title := Label.new()
