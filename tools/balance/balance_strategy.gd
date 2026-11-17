@@ -10,6 +10,7 @@ extends RefCounted
 
 ## Hora do dia das decisões de rotina.
 const ROUTINE_HOUR: int = 8
+const FARM: StringName = &"farm"
 ## Soldados que ficam na base quando sai uma expedição.
 const HOME_RESERVE: int = 5
 
@@ -60,10 +61,18 @@ func resolve_decisions(sim: Simulation) -> void:
 			try_apply(sim, ChooseEventOptionCommand.new(e.id, best))
 
 
-## Ordena uma obra: entre as instalações da lista que ainda podem subir, a de menor
-## nível (empate: a ordem da lista). Se ela não couber no estoque, espera (não gasta
-## com outra mais barata). Devolve true se ordenou.
+## Ordena uma obra. Com o saldo de comida negativo (o que a barra de recursos mostra em
+## vermelho), a Horta vem primeiro, se ainda puder subir. Fora isso, entre as
+## instalações da lista que ainda podem subir, a de menor nível (empate: a ordem da
+## lista). Se a escolhida não couber no estoque, espera (não gasta com outra mais
+## barata). Devolve true se ordenou.
 func try_upgrade(sim: Simulation, priority: Array[StringName]) -> bool:
+	var farm: FacilityState = sim.state.base.facility(FARM)
+	var farm_def: FacilityDefinition = sim.data.facility(FARM)
+	if farm != null and farm_def != null and FARM in priority and farm.level < farm_def.max_level \
+			and not farm.is_under_construction() \
+			and BaseQueries.daily_balance(sim.state.base, sim.data).net().amount(ResourceType.Kind.FOOD) < 0.0:
+		return try_apply(sim, UpgradeFacilityCommand.new(FARM))
 	var best: StringName = &""
 	var best_level: int = 1 << 30
 	for id_: StringName in priority:

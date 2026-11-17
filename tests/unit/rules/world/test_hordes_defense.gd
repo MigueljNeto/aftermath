@@ -15,8 +15,9 @@ func _quiet(sim: Simulation) -> void:
 
 func test_hospital_tem_a_maior_concentracao_no_inicio() -> void:
 	var sim := _sim()
-	# concentração de 12 × 12 tiles: 6604 × 144 / (40 × 46) × pico 1,5 ≈ 775 ≥ 450
-	assert_float(HordeRules.cluster(&"hospital", sim.state, sim.data)).is_equal_approx(6604.0 * 144.0 / 1840.0 * 1.5, 0.01)
+	# concentração de 12 × 12 tiles: 6604 × 144 / (40 × 46) × pico (2,5 no J3b) ≥ 450
+	var peak: float = sim.data.balance.horde_cluster_peak
+	assert_float(HordeRules.cluster(&"hospital", sim.state, sim.data)).is_equal_approx(6604.0 * 144.0 / 1840.0 * peak, 0.01)
 	assert_str(String(HordeRules.best_source(sim.state, sim.data))).is_equal("hospital")
 
 
@@ -32,7 +33,8 @@ func test_horda_se_forma_marcha_e_ataca_a_base() -> void:
 	var before: float = hospital.infected
 	var h: HordeState = HordeRules.form(sim.state, sim.data, &"hospital")
 	assert_object(h).is_not_null()
-	assert_float(h.count).is_equal_approx(6604.0 * 144.0 / 1840.0 * 1.5 * 0.6, 0.01) # 60% da concentração
+	var peak: float = sim.data.balance.horde_cluster_peak
+	assert_float(h.count).is_equal_approx(6604.0 * 144.0 / 1840.0 * peak * 0.6, 0.01) # 60% da concentração
 	assert_float(hospital.infected).is_less(before)
 	assert_str(String(h.path[-1])).is_equal(String(sim.data.world.home_location))
 	assert_str(sim.state.events.entries[-1].text).contains("Uma horda de ~")

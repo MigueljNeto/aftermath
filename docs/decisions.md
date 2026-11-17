@@ -799,3 +799,17 @@ das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. *
   tela inicial e usa a semente padrão (2026) sem `--seed`. Os testes usam
   `Fixtures.main_scene()`, que desliga a tela inicial e a semente aleatória.
 - **Ordem de missão** na abertura fica para o J5, junto com a orientação do governo.
+
+## ADR-041 — J3b: balanceamento pela configuração B (Confirmada em 2026-11-16)
+
+- **Método:** jogadores automáticos (`tools/balance/`) em 20 sementes; o responsável
+  escolheu entre três configurações medidas (`docs/proposta-balanceamento-j3.md`, seção 9).
+- **Metas (J3, B1–B3):** o jogador parado cai nos dias 25–35; o equilibrado sobrevive
+  aos 40 dias com perdas; começo mais calmo.
+- **Mudanças:** carência das hordas 3 → 10 dias e incursões a partir do dia 14 (começo
+  calmo); Oficina 2 → 1 material por equipamento, Horta +3 → +5, recrutamento 5 → 2 de
+  munição e posto 6/8 → 8/6 de materiais/combustível (economia); hordas maiores (pico
+  1,5 → 2,5) e rebeldes que atacam também base forte (proporção 1,5 → 0,5, fração 0,4 →
+  0,6, recrutamento 1 → 2/dia) (pressão). Origem de cada número anotada no código.
+- **Sem regras novas.** Os problemas que pedem regra (construir sempre seguro,
+  expedições sem risco e de pouco retorno, pesquisa tardia) ficam para propostas próprias.

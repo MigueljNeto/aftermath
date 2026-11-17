@@ -4,7 +4,9 @@
 |---|---|---|
 | 1 | 2026-11-16 | Proposta (perguntas na seção 7) |
 | 2 | 2026-11-16 | **Aprovada**: B1, B2 e B5 conforme recomendado; **B3: começo mais calmo**; B4 (as 4 estratégias) segue a recomendação |
-| 3 | 2026-11-16 | **J3a concluída**: ferramenta e diagnóstico (seção 8); aguardando revisão para o J3b |
+| 3 | 2026-11-16 | **J3a concluída**: ferramenta e diagnóstico (seção 8) |
+| 4 | 2026-11-16 | J3b proposto: configurações A, B e C (seção 9) |
+| 5 | 2026-11-16 | **Configuração B escolhida e aplicada** (ADR-041; `docs/migracao-godot.md`, seção 29) |
 
 Contexto: item J3 da Fase 6 revista (`docs/migracao-godot.md`, seção 25). O plano original
 pede partidas de **30–40 dias** (seção 9, "Polimento", como nos ADRs 13–15 do Go). Até
@@ -61,7 +63,7 @@ até vencer.
    | Estratégia | Regras simples |
    |---|---|
    | Parado | Nenhuma ação (a referência de hoje) |
-   | Construtor | Restaura e melhora instalações por prioridade (Horta → Abrigo → Fortificações → Quartel → o resto) quando há recursos; recruta quando há vaga; sem expedições |
+   | Construtor | Restaura e melhora instalações por prioridade (Horta → Abrigo → Fortificações → Quartel → o resto) quando há recursos, a de menor nível primeiro; com saldo de comida negativo, a Horta antes (ajuste do J3b); recruta quando há vaga; sem expedições |
    | Explorador | Expedições contínuas (Recolher no local conhecido com mais estoque; Explorar quando não há) com os mais preparados e a sugestão de suprimentos; sem obras |
    | Equilibrado | Construtor + uma expedição por vez + pesquisa (Tratamento de campo → Estudo das hordas → o resto) |
 
@@ -224,4 +226,92 @@ Respostas do responsável (2026-11-16):
 
 Na J3b, cada direção vira uma tabela "atual → proposto → origem → efeito medido" com
 configurações para você escolher.
+
+---
+
+## 9. J3b — configurações para escolher (2026-11-16)
+
+Medido com `tools/balance_report.gd` (20 sementes, até 60 dias), depois de dois ajustes
+nos automáticos (não no jogo):
+- **Construtor e Equilibrado:** com saldo de comida negativo, melhoram a Horta antes
+  (antes, a regra "menor nível primeiro" deixava a Horta no 1 e a base passava fome por
+  causa do automático, não do jogo).
+- **Equilibrado:** o Centro de pesquisa entra na lista de obras logo depois do Quartel
+  (no fim, nunca dava tempo de pesquisar).
+
+Com esses ajustes, os números de hoje dão: Parado cai no dia **44**; Construtor e
+Equilibrado **nunca caem** e chegam ao dia 40 com **37–38 soldados e 200 sobreviventes**,
+quase sem perdas; a 1ª horda pode atacar já no **dia 6**.
+
+### 9.1 Mudanças comuns às três (começo calmo + economia)
+
+| Número | Atual | Proposto | Origem | Por quê |
+|---|---|---|---|---|
+| `horde_grace_days` (carência das hordas) | 3 | **10** | Go | B3: 1ª horda na mediana do dia 18 (mín. 13), não mais no dia 6 |
+| `rebel_raid_from_day` (incursões a partir do dia) | 10 | **14** | Go | B3: rebeldes depois da primeira horda |
+| `materials_per_equip` (material por soldado equipado) | 2,0 | **1,0** | Go | A Oficina gastava toda a produção de materiais |
+| Horta: alimentos por nível | +3 | **+5** | aprovado na Fase 2b | Com a Horta melhorada, a comida deixa de acabar |
+| `recruit_cost` munição (por lote) | 5 | **2** | Go | A munição acabava no dia 5 só de recrutar |
+| Posto: materiais / combustível por dia | 6 / 8 | **8 / 6** | Fase 2b (medido no Go) | Combustível sobrava (500 no dia 45) e faltava material; total igual |
+
+### 9.2 O que muda entre elas (pressão)
+
+| Número | Atual | A — moderada | B — dura | C — dura + expedições |
+|---|---|---|---|---|
+| `horde_cluster_peak` (tamanho das hordas) | 1,5 | **2,5** | **2,5** | **2,5** |
+| `rebel_raid_ratio` (rebeldes atacam se força ≥ × defesa) | 1,5 | **0,8** | **0,5** | **0,5** |
+| `rebel_raid_share` (fração dos rebeldes que ataca) | 0,4 | 0,4 | **0,6** | **0,6** |
+| `rebel_recruit_per_day` | 1 | 1 | **2** | **2** |
+| Posto: munição por dia | 10 | 10 | 10 | **14** |
+| `carry_per_soldier` (carga) | 10 | 10 | 10 | **20** |
+| `supply_margin` (margem dos suprimentos) | 0,5 | 0,5 | 0,5 | **0,25** |
+
+Origens: `horde_cluster_peak` e as três de expedição foram aprovadas nas Fases 4–5; as
+de rebeldes são do Go; a munição do posto vem da Fase 2b.
+
+### 9.3 Resultado (mediana [mín–máx], 20 sementes)
+
+| Métrica | Atual | A | B | C |
+|---|---|---|---|---|
+| **Parado cai** (meta B1: 25–35) | 44 [29–56] | **34** [23–53] | **33** [22–52] | **33** [22–52] |
+| Explorador cai | 44 [24–>60] | 33 [20–47] | 30 [20–47] | 26 [20–45] |
+| **Equilibrado cai antes do dia 60** (meta B2) | 0/20 | 0/20 | **3/20** (mín. dia 36) | 0/20 |
+| Equilibrado: soldados no dia 40 | 37 | 38 | 36 [0–39] | 39 |
+| Equilibrado: mortos na defesa | 7 | 14 | **49** | 39 |
+| Construtor: mortos na defesa | 5,5 | 12 | 23 | 22 |
+| 1ª horda ataca (meta B3: começo calmo) | 11 [6–28] | 18 [13–48] | 18 [13–48] | 18 [13–48] |
+| 1ª incursão ataca | 29 (só contra base fraca) | 23–25 | 17 | 17 |
+| Incursões contra o Construtor | 0 | 2 | 5 | 5 |
+| Equilibrado: expedições enviadas | 10 | 5 | 5 | 9 |
+| Explorador: recursos trazidos | 391 | 471 | 446 | **692** |
+| Soma dos níveis no fim (Construtor) | 7 | 10 | 10 | 10 |
+
+Leitura:
+- **A:** acerta o Parado e o começo calmo; quem joga ativamente ainda fica confortável
+  (poucas perdas).
+- **B:** acerta o Parado e é a única em que o Equilibrado **sobrevive com perdas
+  reais** (49 mortos repostos por recrutas; 3 de 20 partidas caem depois do dia 36). As
+  expedições continuam raras (falta munição).
+- **C:** B + munição e carga: as expedições passam a render (Explorador traz quase o
+  dobro; Equilibrado envia 9), e o Equilibrado volta a não cair.
+
+### 9.4 Decisão
+
+**Configuração B (dura)**, escolhida pelo responsável em 2026-11-16 e aplicada nos dados
+(`balance_config.gd`/`.tres`, `farm.tres`, `default.tres`). O relatório sem `--set`
+reproduz exatamente a tabela da B.
+
+### 9.5 O que números não resolvem (para propostas próprias, depois)
+
+1. **Construir é sempre seguro.** Em todas as configurações o Construtor nunca cai: as
+   perdas são repostas por recrutas. Mudar isso pede regra (por exemplo, limite de
+   recrutamento pela população ou custo crescente), não número.
+2. **Expedições sem risco.** Escolhendo sempre a opção de menos baixas, nenhuma
+   expedição se perde em 20 sementes. As opções seguras dos 16 acontecimentos (conteúdo
+   aprovado na Fase 4) não custam o bastante.
+3. **Expedir rende menos que guardar soldados.** O Equilibrado não vai melhor que o
+   Construtor em nenhuma configuração. Na C as expedições passam a valer, mas não superam
+   ficar na base.
+4. **Pesquisa chega tarde.** O Centro de pesquisa só é restaurado perto do dia 40 e os
+   medicamentos acabam por volta do dia 17–19 no Equilibrado (contágio + pesquisa).
 

@@ -67,7 +67,7 @@ func test_recrutar_so_no_quartel() -> void:
 	_panel.show_facility(&"barracks")
 	var recruit: Button = _button("RecruitButton")
 	assert_bool(recruit.is_visible_in_tree()).is_true()
-	assert_str(recruit.text).is_equal("Recrutar 5 (10 alimentos, 5 materiais, 5 munição)")
+	assert_str(recruit.text).is_equal("Recrutar 5 (10 alimentos, 5 materiais, 2 munição)")
 	recruit.pressed.emit()
 	assert_int(_session.state().base.recruit_queue.size()).is_equal(1)
 	assert_bool(recruit.disabled).is_true()

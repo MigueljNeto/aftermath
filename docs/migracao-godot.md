@@ -17,6 +17,7 @@
 | 13 | 2026-11-16 | **J1 concluído** (seção 26): salvar e carregar no jogo. |
 | 14 | 2026-11-16 | **J4 concluído** (seção 27): tela inicial e volta a ela. |
 | 15 | 2026-11-16 | **J3a concluída** (seção 28): jogadores automáticos e diagnóstico do balanceamento. |
+| 16 | 2026-11-16 | **J3b concluída** (seção 29): configuração B de balanceamento aplicada. |
 
 Base auditada: commit `7247017` (Go 1.27, Ebitengine 2.10.6, ~10,6 mil linhas, 126 testes
 que passam). O código Go **não foi alterado** e continua como referência executável.
@@ -1444,6 +1445,37 @@ Proposta aprovada em `docs/proposta-balanceamento-j3.md` (diagnóstico na seçã
 - **Bug corrigido:** recuar antes de a expedição sair do lugar levava o índice do trajeto
   a −1 (`ExpeditionRules._travel`).
 - Nenhum número mudou. Testes: 325 (6 dos automáticos, 1 do recuo).
+
+---
+
+## 29. J3b (2026-11-16): balanceamento aplicado (configuração B)
+
+Escolha do responsável entre as configurações A, B e C (`docs/proposta-balanceamento-j3.md`,
+seção 9), ADR-041.
+
+| Número | Antes | Agora | Origem |
+|---|---|---|---|
+| `horde_grace_days` | 3 | 10 | Go |
+| `rebel_raid_from_day` | 10 | 14 | Go |
+| `materials_per_equip` | 2,0 | 1,0 | Go |
+| Horta, alimentos por nível | +3 | +5 | Fase 2b |
+| Recrutamento, munição | 5 | 2 | Go |
+| Posto, materiais / combustível | 6 / 8 | 8 / 6 | Fase 2b |
+| `horde_cluster_peak` | 1,5 | 2,5 | Fase 5 |
+| `rebel_raid_ratio` | 1,5 | 0,5 | Go |
+| `rebel_raid_share` | 0,4 | 0,6 | Go |
+| `rebel_recruit_per_day` | 1 | 2 | Go |
+
+- **Resultado** (20 sementes): Parado cai no dia 33 [22–52] (meta 25–35); Equilibrado
+  sobrevive aos 40 dias com perdas (49 mortos repostos; 3/20 caem depois do dia 36);
+  1ª horda no dia 18 [13–48]; rebeldes a partir do dia 17, também contra base forte.
+- **Automáticos ajustados** (só as ferramentas): Horta primeiro com saldo de comida
+  negativo; Centro de pesquisa antes na lista do Equilibrado.
+- **Testes** que fixavam os números antigos foram atualizados com a origem anotada. 325
+  testes passam.
+- **Para propostas próprias** (precisam de regra, não de número): construir é sempre
+  seguro; expedições sem risco com as opções seguras; expedir rende menos que guardar
+  soldados; pesquisa chega tarde.
 
 ---
 

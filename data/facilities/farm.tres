@@ -19,7 +19,7 @@ fuel = 10.0
 script = ExtResource("2_62elv")
 stat = &"production_food"
 label = "Alimentos produzidos por dia"
-per_level = 3.0
+per_level = 5.0
 
 [sub_resource type="Resource" id="Resource_jlgh0"]
 script = ExtResource("1_yaxyf")

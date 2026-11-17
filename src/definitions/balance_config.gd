@@ -31,8 +31,9 @@ extends Resource
 @export var training_per_day: float = 0.10
 ## Munição por soldado em treinamento, por dia. Go: TrainingAmmoPerDay.
 @export var training_ammo_per_day: float = 0.10
-## Materiais por soldado equipado pela oficina. Go: MaterialsPerEquip (facilities_ext.go).
-@export var materials_per_equip: float = 2.0
+## Materiais por soldado equipado pela oficina. Go: MaterialsPerEquip (facilities_ext.go) = 2,0;
+## J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 1,0 (a Oficina gastava toda a produção de materiais).
+@export var materials_per_equip: float = 1.0
 
 @export_group("Mapa global")
 ## Velocidade de viagem, em tiles da cidade do Go por hora. Go: UnitSpeed = 2,5.
@@ -119,22 +120,29 @@ extends Resource
 ## Hordas (Go: internal/sim/balance.go).
 @export var horde_min_cluster: float = 450.0
 ## Pico da concentração em relação à densidade média da região (no Go, ruído de 0,35× a
-## 1,65× e o foco do surto em volta do hospital). Calibrado em 1,5 (configuração B).
-@export var horde_cluster_peak: float = 1.5
+## 1,65× e o foco do surto em volta do hospital). Calibrado em 1,5 (configuração B da Fase 5);
+## J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 2,5 (mais pressão depois do começo calmo).
+@export var horde_cluster_peak: float = 2.5
 @export var horde_take: float = 0.6
 @export var horde_daily_chance: float = 0.15
 ## Tiles por hora (os soldados andam travel_speed).
 @export var horde_speed: float = 1.0
 @export var horde_min_size: float = 30.0
 @export var horde_forming_hours: int = 6
-@export var horde_grace_days: int = 3
+## Go: 3; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 10 (começo mais calmo, B3).
+@export var horde_grace_days: int = 10
 ## Rebeldes e guerra entre facções (Go: internal/sim/balance.go). Sem expansão por enquanto.
-@export var rebel_recruit_per_day: int = 1
+## Go: 1; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 2.
+@export var rebel_recruit_per_day: int = 2
 ## Recrutam só se a população da região passar disto. Go: rebels.go (> 100).
 @export var rebel_recruit_min_population: int = 100
-@export var rebel_raid_from_day: int = 10
-@export var rebel_raid_ratio: float = 1.5
-@export var rebel_raid_share: float = 0.4
+## Go: dia 10; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 14 (começo mais calmo, B3).
+@export var rebel_raid_from_day: int = 14
+## Os rebeldes atacam se a força da incursão ≥ isto × a defesa. Go: 1,5; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 0,5
+## (antes, nunca atacavam uma base forte).
+@export var rebel_raid_ratio: float = 0.5
+## Fração dos soldados rebeldes que sai em incursão. Go: 0,4; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 0,6.
+@export var rebel_raid_share: float = 0.6
 @export var rebel_raid_min: int = 10
 @export var rebel_raid_hours: int = 48
 ## Fração do dano que defensores dentro da própria base sofrem. Go: FortifiedDamage.

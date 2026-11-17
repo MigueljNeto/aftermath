@@ -4,7 +4,10 @@ extends SceneTree
 ## (mínimo–máximo). Uso:
 ##   godot --headless --path . -s res://tools/balance_report.gd -- [--seeds 20] [--days 60]
 ##       [--strategy parado|construtor|explorador|equilibrado] (repetível; padrão: todas)
-##       [--set campo=valor ...]   (troca um número do BalanceConfig, para comparar)
+##       [--set chave=valor ...]   (troca um número, para comparar; ver apply_override:
+##                                  campo do BalanceConfig, campo.recurso (ex.:
+##                                  recruit_cost.ammo), producao.recurso (posto) ou
+##                                  instalacao:efeito (ex.: farm:production_food, por nível))
 ##       [--runs]                  (também imprime uma linha por partida)
 ##
 ## Métricas de dia ("acontece no dia"): "mediana [mín–máx] (k/n)", em que k/n é em
@@ -68,7 +71,11 @@ func _init() -> void:
 				per_run = true
 	var data: GameData = GameData.load_default()
 	for key: String in overrides:
-		data.balance.set(key, overrides[key])
+		var error: String = apply_override(data, key, overrides[key])
+		if error != "":
+			push_error(error)
+			quit(1)
+			return
 		print("%s = %s" % [key, overrides[key]])
 	var strategies: Array[BalanceStrategy] = []
 	for s: BalanceStrategy in all_strategies():
@@ -93,6 +100,36 @@ func _init() -> void:
 						id_, r.seed_value, str(r.defeat_day) if r.defeat_day > 0 else "não", r.food_out,
 						r.soldiers_at, r.expeditions_sent, r.expeditions_lost])
 	quit(0)
+
+
+## Troca um número das definições (só nesta execução). Devolve "" ou o erro.
+##   campo            → BalanceConfig.campo
+##   campo.recurso    → BalanceConfig.campo (ResourceAmounts).recurso, ex.: recruit_cost.ammo
+##   producao.recurso → produção diária do posto (cenário)
+##   inst:efeito      → per_level do efeito da instalação, ex.: farm:production_food
+static func apply_override(data: GameData, key: String, value: float) -> String:
+	if key.contains(":"):
+		var def: FacilityDefinition = data.facility(StringName(key.get_slice(":", 0)))
+		if def == null:
+			return "instalação desconhecida: " + key
+		for effect: FacilityEffect in def.effects:
+			if effect.stat == StringName(key.get_slice(":", 1)):
+				effect.per_level = value
+				return ""
+		return "efeito desconhecido: " + key
+	if key.contains("."):
+		var field: String = key.get_slice(".", 0)
+		var resource: String = key.get_slice(".", 1)
+		var amounts: Variant = data.scenario.base_production if field == "producao" else data.balance.get(field)
+		if not amounts is ResourceAmounts or not resource in ["food", "materials", "fuel", "medicine", "ammo"]:
+			return "campo de recursos desconhecido: " + key
+		var bag: ResourceAmounts = amounts
+		bag.set(resource, value)
+		return ""
+	if not key in data.balance:
+		return "campo desconhecido: " + key
+	data.balance.set(key, value)
+	return ""
 
 
 static func all_strategies() -> Array[BalanceStrategy]:

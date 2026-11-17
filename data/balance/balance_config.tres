@@ -12,7 +12,7 @@ medicine = 0.005
 script = ExtResource("1_1hl6w")
 food = 10.0
 materials = 5.0
-ammo = 5.0
+ammo = 2.0
 
 [sub_resource type="Resource" id="Resource_h4lnd"]
 script = ExtResource("1_1hl6w")

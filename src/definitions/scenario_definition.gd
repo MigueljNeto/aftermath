@@ -7,6 +7,8 @@ extends Resource
 ## Produção própria do posto, por dia, independente de instalações (Q1, opção d).
 ## Valor do Go: rendimento do distrito Militar × fração inicial da zona (~33%),
 ## arredondado: 4 alimentos, 6 materiais, 8 combustível, 2 medicamentos, 10 munição.
+## J3b (docs/proposta-balanceamento-j3.md, configuração B): materiais e combustível
+## trocados (8 e 6); o combustível sobrava e faltava material.
 @export var base_production: ResourceAmounts
 @export var population: int = 180
 @export var soldiers: int = 24

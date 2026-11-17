@@ -16,28 +16,33 @@ func _raid_at_base(sim: Simulation, soldiers: int) -> RaidState:
 	return r
 
 
-func test_recrutam_um_por_dia_com_populacao() -> void:
+func test_recrutam_por_dia_com_populacao() -> void:
 	var sim := _sim()
+	var per_day: int = sim.data.balance.rebel_recruit_per_day # Go: 1; J3b: 2
 	var r: RegionState = sim.state.world.region(&"outskirts")
 	var soldiers: int = r.faction_soldiers
 	var survivors: int = r.survivors
 	RebelRules._recruit(sim.state, sim.data)
-	assert_int(r.faction_soldiers).is_equal(soldiers + 1)
-	assert_int(r.survivors).is_equal(survivors - 1)
+	assert_int(r.faction_soldiers).is_equal(soldiers + per_day)
+	assert_int(r.survivors).is_equal(survivors - per_day)
 	r.survivors = 100 # precisa passar de 100
 	RebelRules._recruit(sim.state, sim.data)
-	assert_int(r.faction_soldiers).is_equal(soldiers + 1)
+	assert_int(r.faction_soldiers).is_equal(soldiers + per_day)
 
 
 func test_sem_incursao_contra_base_forte_e_com_incursao_contra_base_fraca() -> void:
 	var sim := _sim()
-	# 40 rebeldes → grupo de 16 × 0,50 ≈ 8 contra 1,5 × defesa de 24 soldados: não sai
+	var b: BalanceConfig = sim.data.balance
+	# 40 rebeldes → grupo de 40 × share; sai só se grupo × eficiência ≥ ratio × defesa.
+	var party: int = int(40 * b.rebel_raid_share)
+	while DefenseRules.force(sim.state, sim.data) * b.rebel_raid_ratio <= party * RebelRules.efficiency(sim.data):
+		sim.state.base.add_soldier(0.3, 0.3) # base forte
 	assert_int(RebelRules.raid_party(sim.state, sim.data)).is_equal(0)
 	sim.state.base.soldiers.resize(4) # base esvaziada (expedições, baixas)
-	assert_int(RebelRules.raid_party(sim.state, sim.data)).is_equal(16)
+	assert_int(RebelRules.raid_party(sim.state, sim.data)).is_equal(party)
 	var raid: RaidState = RebelRules.try_raid(sim.state, sim.data)
 	assert_object(raid).is_not_null()
-	assert_int(sim.state.world.region(&"outskirts").faction_soldiers).is_equal(40 - 16)
+	assert_int(sim.state.world.region(&"outskirts").faction_soldiers).is_equal(40 - party)
 	assert_str(String(raid.path[-1])).is_equal(String(sim.data.world.home_location))
 	assert_int(RebelRules.raid_party(sim.state, sim.data)).override_failure_message("uma de cada vez").is_equal(0)
 

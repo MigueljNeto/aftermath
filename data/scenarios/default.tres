@@ -6,8 +6,8 @@
 [sub_resource type="Resource" id="Resource_5e5y7"]
 script = ExtResource("2_xwjam")
 food = 4.0
-materials = 6.0
-fuel = 8.0
+materials = 8.0
+fuel = 6.0
 medicine = 2.0
 ammo = 10.0
 

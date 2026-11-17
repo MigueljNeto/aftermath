@@ -10,7 +10,7 @@ func test_saldo_diario_inicial() -> void:
 	var base: BaseState = sim.state.base
 	var data: GameData = Fixtures.data()
 	var b: DailyBalance = BaseQueries.daily_balance(base, data)
-	assert_bool(b.production.equals(ResourceBag.of(4, 6, 8, 2, 10))).override_failure_message("produção do posto (Go)").is_true()
+	assert_bool(b.production.equals(ResourceBag.of(4, 8, 6, 2, 10))).override_failure_message("produção do posto (Go; materiais/combustível trocados no J3b)").is_true()
 	var want_upkeep: ResourceBag = data.facility(&"barracks").upkeep(1).add(data.facility(&"shelter").upkeep(1))
 	assert_bool(b.upkeep.equals(want_upkeep)).is_true()
 	var want_food: float = base.population / 40.0 + base.soldiers.size() * 0.15

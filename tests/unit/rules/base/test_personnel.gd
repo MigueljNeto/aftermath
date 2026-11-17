@@ -107,7 +107,10 @@ func test_oficina_equipa_os_menos_equipados_primeiro() -> void:
 
 
 func test_oficina_para_sem_materiais() -> void:
-	var sim := Fixtures.rich_sim()
+	# Sem produção do posto: com materiais a 1 por equipamento (J3b), a produção diária
+	# passou a superar o gasto da oficina e o estoque não ficaria em zero.
+	var sim := Fixtures.sim_without_production()
+	sim.state.base.stock = ResourceBag.of(900, 900, 900, 900, 900)
 	assert_str(Fixtures.upgrade(sim, &"workshop")).is_empty()
 	sim.state.base.stock.set_amount(ResourceType.Kind.MATERIALS, 0)
 	var before: float = BaseQueries.average_equipment(sim.state.base)
