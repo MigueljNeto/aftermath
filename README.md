@@ -24,6 +24,10 @@ godot -e --path .                   # abre o editor
 godot --path . -- --hours 30 --screenshot /tmp/aftermath.png
 ```
 
+Sem opções, o jogo abre na **tela inicial** (Continuar, Nova partida, Carregar, Sair)
+e cada partida nova tem semente aleatória. Qualquer opção abaixo (menos `--title`) pula
+a tela inicial e usa a semente padrão, se `--seed` não for dada.
+
 Opções depois de `--` (validação automatizada):
 
 | Opção | Efeito |
@@ -46,6 +50,7 @@ Opções depois de `--` (validação automatizada):
 | `--save SLOT` | salva depois das outras opções e das horas simuladas |
 | `--menu` | abre o menu de pausa |
 | `--saves MODO` | abre a janela de saves: `save` ou `load` |
+| `--title` | mostra a tela inicial mesmo com outras opções |
 | `--screenshot ARQ` | salva a tela em PNG e encerra (sem salvamento automático) |
 
 Exemplo: `godot --path . -- --upgrade barracks --recruit --hours 30 --select barracks --screenshot /tmp/base.png`
@@ -70,7 +75,7 @@ verificam dados inválidos são esperadas. O script grava os saves dos testes em
 | Velocidade do tempo | `+` / `-` · botões 1, 2, 3 (2, 6 e 24 horas de jogo por segundo) |
 | Selecionar instalação | clique esquerdo no prédio (abre o painel) |
 | Fechar o painel | Esc · botão Fechar · clique no pátio vazio |
-| Menu (salvar, carregar, nova partida, sair) | Esc com nada aberto · botão Menu |
+| Menu (salvar, carregar, nova partida, menu principal, sair) | Esc com nada aberto · botão Menu |
 | Salvamento rápido / carregar o rápido | F5 / F9 |
 | Detalhar um recurso | passar o mouse sobre ele na barra superior |
 | Trocar de tela (Base → Mapa global → Operações) | Tab · abas no topo |

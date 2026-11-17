@@ -6,8 +6,7 @@ var _session: GameSession
 
 
 func before_test() -> void:
-	var scene: PackedScene = load("res://scenes/main/main.tscn")
-	_main = auto_free(scene.instantiate())
+	_main = auto_free(Fixtures.main_scene())
 	add_child(_main)
 	_session = _main.get_node("GameSession")
 

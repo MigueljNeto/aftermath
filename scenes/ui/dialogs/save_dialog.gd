@@ -16,6 +16,9 @@ enum Mode { SAVE, LOAD }
 const WIDTH: float = 620.0
 
 var mode: Mode = Mode.SAVE
+## Carregar avisa que o progresso não salvo será perdido (falso vindo da tela inicial
+## ou da derrota, J4).
+var warn_progress: bool = true
 
 var _session: GameSession
 var _confirm: ConfirmDialog
@@ -51,8 +54,9 @@ func setup(session: GameSession, confirm: ConfirmDialog) -> void:
 	_confirm = confirm
 
 
-func open(new_mode: Mode) -> void:
+func open(new_mode: Mode, warn: bool = true) -> void:
 	mode = new_mode
+	warn_progress = warn
 	_message.text = ""
 	_title.text = "Salvar partida" if mode == Mode.SAVE else "Carregar partida"
 	refresh()
@@ -158,6 +162,9 @@ func _ask_save(e: SaveCatalog.Entry) -> void:
 
 
 func _ask_load(e: SaveCatalog.Entry) -> void:
+	if not warn_progress:
+		_load(e.slot)
+		return
 	_confirm.ask("Carregar partida?", "O progresso não salvo da partida atual será perdido.",
 			"Carregar", _load.bind(e.slot))
 

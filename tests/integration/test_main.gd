@@ -4,8 +4,7 @@ extends GdUnitTestSuite
 
 
 func _new_main() -> Node:
-	var scene: PackedScene = load("res://scenes/main/main.tscn")
-	var main: Node = auto_free(scene.instantiate())
+	var main: Node = auto_free(Fixtures.main_scene())
 	add_child(main)
 	return main
 

@@ -21,7 +21,7 @@ func _button(root: Node, text: String) -> Button:
 
 
 func test_enviar_decidir_e_voltar_com_cliques() -> void:
-	_runner = scene_runner("res://scenes/main/main.tscn")
+	_runner = scene_runner(auto_free(Fixtures.main_scene()))
 	var main: Node = _runner.scene()
 	var session: GameSession = main.get_node("GameSession")
 	var map: WorldMapScreen = main.get_node("WorldMapScreen")

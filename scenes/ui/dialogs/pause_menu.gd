@@ -1,11 +1,13 @@
 class_name PauseMenu
 extends Control
-## Menu de pausa (J1): Continuar, Salvar, Carregar, Nova partida e Sair. Abrir pausa
-## o tempo; fechar (Continuar) retoma a velocidade de antes, se estava correndo.
+## Menu de pausa (J1): Continuar, Salvar, Carregar, Nova partida, Menu principal (J4) e
+## Sair. Abrir pausa o tempo; fechar (Continuar) retoma a velocidade de antes, se estava
+## correndo.
 
 signal save_requested
 signal load_requested
 signal new_game_requested
+signal main_menu_requested
 signal quit_requested
 
 const WIDTH: float = 300.0
@@ -27,9 +29,11 @@ func _ready() -> void:
 	load_button.pressed.connect(func() -> void: load_requested.emit())
 	var new_game := _button("NewGameButton", "Nova partida", false)
 	new_game.pressed.connect(func() -> void: new_game_requested.emit())
+	var main_menu := _button("MainMenuButton", "Menu principal", false)
+	main_menu.pressed.connect(func() -> void: main_menu_requested.emit())
 	var quit := _button("QuitButton", "Sair do jogo", false)
 	quit.pressed.connect(func() -> void: quit_requested.emit())
-	for b: Button in [resume, _save_button, load_button, new_game, quit]:
+	for b: Button in [resume, _save_button, load_button, new_game, main_menu, quit]:
 		content.add_child(b)
 	content.add_child(ModalFrame.label("F5 salva rápido · F9 carrega o rápido", 12, Fmt.COLOR_MUTED))
 	visible = false

@@ -786,3 +786,16 @@ das ADRs abaixo que dependiam dessas questões estão marcados como aprovados. *
 - **Regra para o balanceamento (J3):** não remover IDs de conteúdo (instalações, locais,
   acontecimentos, pistas); um save carrega com os números atuais dos `.tres`.
 
+## ADR-040 — J4: tela inicial como camada da cena principal (Confirmada em 2026-11-16)
+
+- **Proposta aprovada** em `docs/proposta-fluxo-j4.md`.
+- **Camada, não cena:** a `Main` continua sendo a cena inicial, cria a sessão e mostra a
+  `TitleScreen` por cima (base escurecida). Sem troca de cena nem estado global para
+  passar a escolha; telas, HUD e testes continuam iguais.
+- **Fluxo:** Continuar carrega `SaveCatalog.latest()`; Nova partida usa semente
+  aleatória; o menu de pausa (Menu principal, com salvamento automático) e a janela de
+  derrota (Carregar, Menu principal) voltam à tela inicial.
+- **Validação:** qualquer opção de linha de comando reconhecida, menos `--title`, pula a
+  tela inicial e usa a semente padrão (2026) sem `--seed`. Os testes usam
+  `Fixtures.main_scene()`, que desliga a tela inicial e a semente aleatória.
+- **Ordem de missão** na abertura fica para o J5, junto com a orientação do governo.

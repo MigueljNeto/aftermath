@@ -1,8 +1,11 @@
 class_name DefeatDialog
 extends Control
-## Fim de jogo (Q9): a base caiu. Mostra o dia e um resumo, e oferece nova partida.
+## Fim de jogo (Q9): a base caiu. Mostra o dia e um resumo, e oferece nova partida,
+## carregar um save e voltar ao menu principal (J4).
 
 signal new_game_requested
+signal load_requested
+signal main_menu_requested
 
 const WIDTH: float = 520.0
 
@@ -21,7 +24,18 @@ func _ready() -> void:
 	again.theme_type_variation = &"PrimaryButton"
 	again.focus_mode = Control.FOCUS_NONE
 	again.pressed.connect(func() -> void: new_game_requested.emit())
-	content.add_child(again)
+	var load_button := Button.new()
+	load_button.name = "LoadButton"
+	load_button.text = "Carregar partida"
+	load_button.focus_mode = Control.FOCUS_NONE
+	load_button.pressed.connect(func() -> void: load_requested.emit())
+	var main_menu := Button.new()
+	main_menu.name = "MainMenuButton"
+	main_menu.text = "Menu principal"
+	main_menu.focus_mode = Control.FOCUS_NONE
+	main_menu.pressed.connect(func() -> void: main_menu_requested.emit())
+	for b: Button in [again, load_button, main_menu]:
+		content.add_child(b)
 	visible = false
 
 

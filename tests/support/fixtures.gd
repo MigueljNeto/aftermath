@@ -196,3 +196,13 @@ static func clear_save_dir(path: String) -> void:
 		return
 	for file: String in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(file))
+
+
+## Cena principal pronta para os testes (ainda fora da árvore): sem a tela inicial e
+## com a semente padrão, como nas opções de validação (J4).
+static func main_scene() -> Node:
+	var scene: PackedScene = load("res://scenes/main/main.tscn")
+	var main: Node = scene.instantiate()
+	main.set("show_title", false)
+	main.set("random_seed", false)
+	return main

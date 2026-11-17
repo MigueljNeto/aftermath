@@ -29,6 +29,10 @@ extends RefCounted
 ##   --save SLOT        salva no slot depois das outras opções e das horas simuladas
 ##   --menu             abre o menu de pausa (validação visual)
 ##   --saves MODO       abre a janela de saves: save ou load (validação visual)
+##   --title            mostra a tela inicial mesmo com outras opções (capturas dela)
+##
+## Qualquer opção reconhecida (menos --title) pula a tela inicial e, sem --seed, usa a
+## semente padrão; sem opções, o jogo abre na tela inicial com semente aleatória (J4).
 
 const DEFAULT_SEED: int = 2026
 
@@ -54,6 +58,9 @@ var load_slot: String = ""
 var save_slot: String = ""
 var menu: bool = false
 var saves_mode: String = ""
+var title: bool = false
+## Alguma opção de validação foi dada (todas menos --title).
+var validation: bool = false
 
 
 ## Lê as opções. Desconhecidas ou sem valor válido geram um aviso e são ignoradas.
@@ -64,7 +71,11 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 		var key: String = args[i].trim_prefix("--")
 		var value: String = args[i + 1] if i + 1 < args.size() else ""
 		var consumed: int = 2
+		var recognized: bool = true
 		match key:
+			"title":
+				opts.title = true
+				consumed = 1
 			"seed" when value.is_valid_int():
 				opts.seed_value = value.to_int()
 			"hours" when value.is_valid_int() and value.to_int() >= 0:
@@ -116,5 +127,8 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 			_:
 				push_warning("opção ignorada: %s" % args[i])
 				consumed = 1
+				recognized = false
+		if recognized and key != "title":
+			opts.validation = true
 		i += consumed
 	return opts

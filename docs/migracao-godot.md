@@ -15,6 +15,7 @@
 | 11 | 2026-11-15 | Repaginação visual (seção 23). **Fase 5 concluída** (seção 24; proposta em `docs/proposta-mundo-vivo-fase5.md`): infecção dinâmica, defesa, hordas, rebeldes, pesquisa e fortificações. |
 | 12 | 2026-11-16 | **Plano da Fase 6 revisto** (seção 25): jogabilidade primeiro (J1–J6); cidade procedural adiada como arquitetura futura (ADR-038, Proposta). Narrativa inicial em `docs/narrativa.md`. |
 | 13 | 2026-11-16 | **J1 concluído** (seção 26): salvar e carregar no jogo. |
+| 14 | 2026-11-16 | **J4 concluído** (seção 27): tela inicial e volta a ela. |
 
 Base auditada: commit `7247017` (Go 1.27, Ebitengine 2.10.6, ~10,6 mil linhas, 126 testes
 que passam). O código Go **não foi alterado** e continua como referência executável.
@@ -1406,6 +1407,26 @@ Proposta aprovada em `docs/proposta-salvamento-j1.md` (S1–S5 conforme recomend
   relatórios" virou dois: vistos não reabrem, não vistos reabrem).
 - **Pendente conhecido (anterior ao J1):** na largura mínima da janela (1200 px), o
   painel de tempo sobrepõe as abas.
+
+---
+
+## 27. Resultado do J4 (2026-11-16): fluxo de partida
+
+Proposta aprovada em `docs/proposta-fluxo-j4.md` (J4-1 a J4-4 conforme recomendado), ADR-040.
+
+| Camada | Arquivos | O quê |
+|---|---|---|
+| Interface | `scenes/ui/title/title_screen.gd` e `.tscn` (novos) | Tela inicial por cima da base escurecida: AFTERMATH, lema, Continuar (save mais recente, com dia e data real), Nova partida, Carregar partida, Sair |
+| | `pause_menu.gd` | Item Menu principal (salva no automático e volta à tela inicial) |
+| | `defeat_dialog.gd` | Botões Carregar partida e Menu principal |
+| | `save_dialog.gd` | `open(mode, warn)`: sem o aviso de progresso vindo da tela inicial ou da derrota |
+| Main | `main.gd`, `main.tscn` | `show_title` e `random_seed`; tela inicial com o tempo parado, o HUD escondido e os atalhos bloqueados; fechar a janela na tela inicial não salva |
+| Opções | `command_line_options.gd` | `--title`; `validation` (qualquer opção reconhecida menos `--title`) pula a tela inicial e usa a semente padrão |
+| Testes | `Fixtures.main_scene()` | As 6 suítes da cena principal abrem sem a tela inicial e com a semente padrão |
+
+- **Semente:** partida nova pelo jogo é aleatória; `--seed` (ou qualquer opção de
+  validação) mantém a reprodutibilidade.
+- **Testes:** 318 (9 novos em `test_title_screen.gd`).
 
 ---
 

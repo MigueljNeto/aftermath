@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/game_session.gd" id="2_session"]
@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/pause_menu.tscn" id="17_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/save_dialog.tscn" id="18_saves"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogs/confirm_dialog.tscn" id="19_confirm"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title/title_screen.tscn" id="20_title"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -80,6 +81,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="NoticeLabel" parent="HUD" instance=ExtResource("16_notice")]
+unique_name_in_owner = true
+
+[node name="TitleScreen" parent="HUD" instance=ExtResource("20_title")]
 unique_name_in_owner = true
 
 [node name="PauseMenu" parent="HUD" instance=ExtResource("17_pause")]

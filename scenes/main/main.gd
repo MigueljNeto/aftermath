@@ -3,12 +3,20 @@ extends Node
 ## telas (Base, Mapa global e Central de Operações) e trata os atalhos globais.
 ## Salvar e carregar (J1): menu de pausa (Esc ou botão Menu), F5/F9 (rápido),
 ## salvamento automático diário e ao fechar a janela.
+## Tela inicial (J4): aparece ao abrir o jogo sem opções; o menu de pausa e a janela de
+## derrota voltam a ela.
 ## Opções de linha de comando: ver CommandLineOptions.
 
 const MIN_WINDOW_SIZE := Vector2i(1200, 720)
 const SCREENSHOT_FRAMES: int = 10
 
 var _screen: StringName = ScreenTabs.BASE
+## Abrir na tela inicial (sem opções de validação). Os testes desligam antes de
+## adicionar a cena (Fixtures.main_scene).
+var show_title: bool = true
+## Partida nova com semente aleatória (sem opções de validação). Os testes desligam
+## para a partida ser reproduzível.
+var random_seed: bool = true
 
 @onready var _session: GameSession = $GameSession
 @onready var _base_screen: BaseScreen = $BaseScreen
@@ -28,13 +36,15 @@ var _screen: StringName = ScreenTabs.BASE
 @onready var _save_dialog: SaveDialog = %SaveDialog
 @onready var _confirm: ConfirmDialog = %ConfirmDialog
 @onready var _notice: NoticeLabel = %NoticeLabel
+@onready var _title: TitleScreen = %TitleScreen
 
 
 func _ready() -> void:
 	get_window().min_size = MIN_WINDOW_SIZE
 	($Background/Fill as ColorRect).color = Palette.BG_DEEP
 	var options := CommandLineOptions.parse(OS.get_cmdline_user_args())
-	_session.start_new_game(GameData.load_default(), options.seed_value)
+	var random: bool = random_seed and not options.validation
+	_session.start_new_game(GameData.load_default(), randi() if random else options.seed_value)
 	if options.load_slot != "":
 		var load_error: String = _session.load_game(options.load_slot)
 		if load_error != "":
@@ -52,6 +62,22 @@ func _ready() -> void:
 	_operations.setup(_session)
 	_defeat.setup(_session)
 	_defeat.new_game_requested.connect(_new_game)
+	_defeat.load_requested.connect(func() -> void: _save_dialog.open(SaveDialog.Mode.LOAD, false))
+	_defeat.main_menu_requested.connect(open_title)
+	_title.setup(_session)
+	_title.continue_requested.connect(func(slot: String) -> void:
+		var reason: String = _session.load_game(slot)
+		if reason != "":
+			_notice.show_message("Não foi possível carregar: " + reason, true)
+			_title.refresh()
+		else:
+			_after_load("Partida carregada"))
+	_title.new_game_requested.connect(_new_game)
+	_title.load_requested.connect(func() -> void: _save_dialog.open(SaveDialog.Mode.LOAD, false))
+	_title.quit_requested.connect(func() -> void: get_tree().quit())
+	_pause_menu.main_menu_requested.connect(func() -> void:
+		_session.autosave()
+		open_title())
 	_pause_menu.setup(_session)
 	_save_dialog.setup(_session, _confirm)
 	_time_panel.menu_requested.connect(_pause_menu.open)
@@ -90,13 +116,17 @@ func _ready() -> void:
 	# Depois das opções: as horas simuladas por --hours não geram saves automáticos, e
 	# capturas de tela (validação) nunca gravam nos saves do jogador.
 	_session.autosave_enabled = options.screenshot == ""
+	if options.title or (show_title and not options.validation):
+		open_title()
 	if options.screenshot != "":
 		_take_screenshot(options.screenshot)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and _session != null:
-		_session.autosave() # aprovado (S4): fechar a janela salva no rodízio automático
+	# Aprovado (S4): fechar a janela salva no rodízio automático. Na tela inicial não há
+	# partida em jogo (a de fundo é nova ou já foi salva ao voltar ao menu).
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _session != null and not _title.visible:
+		_session.autosave()
 
 
 ## Sai do jogo pelo menu, com o salvamento automático de quando se fecha a janela.
@@ -105,18 +135,46 @@ func quit_game() -> void:
 	get_tree().quit()
 
 
-func _new_game() -> void:
+## Mostra a tela inicial (o tempo para; o HUD da partida some).
+func open_title() -> void:
 	_pause_menu.dismiss()
-	_session.start_new_game(_session.data, randi())
-	show_screen(ScreenTabs.BASE)
+	_save_dialog.close()
+	_confirm.close()
+	_session.set_speed(0)
+	_close_panels()
+	_set_hud_visible(false)
+	_title.open()
 
 
-## Depois de trocar a partida: fecha menu e painéis e avisa.
-func _after_load(message: String) -> void:
-	_pause_menu.dismiss()
+func _close_title() -> void:
+	_title.close()
+	_set_hud_visible(true)
+
+
+func _set_hud_visible(on: bool) -> void:
+	for node: Control in [_resource_bar, _screen_tabs, _time_panel]:
+		node.visible = on
+	_event_feed.visible = on and _screen != ScreenTabs.OPS
+
+
+func _close_panels() -> void:
 	_planner.close()
 	_base_screen.select(&"")
 	_map_screen.select(&"", &"")
+
+
+func _new_game() -> void:
+	_pause_menu.dismiss()
+	_close_title()
+	_session.start_new_game(_session.data, randi() if random_seed else CommandLineOptions.DEFAULT_SEED)
+	show_screen(ScreenTabs.BASE)
+
+
+## Depois de trocar a partida: fecha menu, tela inicial e painéis e avisa.
+func _after_load(message: String) -> void:
+	_close_title()
+	_pause_menu.dismiss()
+	_close_panels()
 	_notice.show_message(message)
 
 
@@ -150,9 +208,13 @@ func quick_load() -> void:
 					_after_load("Salvamento rápido carregado"))
 
 
-## Há uma janela do menu aberta (menu de pausa, saves ou confirmação)?
+## Há uma janela do menu aberta (tela inicial, menu de pausa, saves ou confirmação)?
 func menu_open() -> bool:
-	return _pause_menu.visible or _save_dialog.visible or _confirm.visible
+	return _title.visible or _pause_menu.visible or _save_dialog.visible or _confirm.visible
+
+
+func title_open() -> bool:
+	return _title.visible
 
 
 ## Esc: fecha o que estiver aberto, do mais alto para o mais baixo; sem nada aberto,
@@ -162,6 +224,8 @@ func _cancel() -> void:
 		_confirm.close()
 	elif _save_dialog.visible:
 		_save_dialog.close()
+	elif _title.visible:
+		pass # a tela inicial só fecha por uma das opções
 	elif _pause_menu.visible:
 		_pause_menu.close()
 	elif _planner.visible:

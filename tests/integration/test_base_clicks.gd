@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## por cima): o painel da instalação precisa abrir.
 
 func test_clique_no_predio_abre_o_painel() -> void:
-	var runner: GdUnitSceneRunner = scene_runner("res://scenes/main/main.tscn")
+	var runner: GdUnitSceneRunner = scene_runner(auto_free(Fixtures.main_scene()))
 	var main: Node = runner.scene()
 	var base: BaseScreen = main.get_node("BaseScreen")
 	var panel: Control = main.get_node("%FacilityPanel")
