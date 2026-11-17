@@ -117,6 +117,10 @@ static func _check_situations(ctx: EffectContext) -> bool:
 
 static func _travel(ctx: EffectContext) -> void:
 	var e: ExpeditionState = ctx.expedition
+	if e.phase == ExpeditionState.Phase.RETURNING and e.position_index == 0:
+		# Recuou antes de sair do lugar (ainda na base): chega na hora.
+		_deliver(ctx)
+		return
 	if not e.leg_event_rolled:
 		e.leg_event_rolled = true
 		var route: RouteDefinition = ExpeditionQueries.leg_route(e, ctx.data.world)

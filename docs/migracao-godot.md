@@ -16,6 +16,7 @@
 | 12 | 2026-11-16 | **Plano da Fase 6 revisto** (seção 25): jogabilidade primeiro (J1–J6); cidade procedural adiada como arquitetura futura (ADR-038, Proposta). Narrativa inicial em `docs/narrativa.md`. |
 | 13 | 2026-11-16 | **J1 concluído** (seção 26): salvar e carregar no jogo. |
 | 14 | 2026-11-16 | **J4 concluído** (seção 27): tela inicial e volta a ela. |
+| 15 | 2026-11-16 | **J3a concluída** (seção 28): jogadores automáticos e diagnóstico do balanceamento. |
 
 Base auditada: commit `7247017` (Go 1.27, Ebitengine 2.10.6, ~10,6 mil linhas, 126 testes
 que passam). O código Go **não foi alterado** e continua como referência executável.
@@ -1427,6 +1428,22 @@ Proposta aprovada em `docs/proposta-fluxo-j4.md` (J4-1 a J4-4 conforme recomenda
 - **Semente:** partida nova pelo jogo é aleatória; `--seed` (ou qualquer opção de
   validação) mantém a reprodutibilidade.
 - **Testes:** 318 (9 novos em `test_title_screen.gd`).
+
+---
+
+## 28. J3a (2026-11-16): ferramenta e diagnóstico do balanceamento
+
+Proposta aprovada em `docs/proposta-balanceamento-j3.md` (diagnóstico na seção 8 dela).
+
+- `tools/balance/`: `BalanceStrategy` (base: decisões pela menor baixa estimada, obras
+  pela menor nível, recrutamento, pesquisa, expedições com a sugestão do planejador) e as
+  4 estratégias (`PassiveStrategy`, `BuilderStrategy`, `ExplorerStrategy`,
+  `BalancedStrategy`); `BalanceRun` mede uma partida.
+- `tools/balance_report.gd`: 4 estratégias × N sementes, tabela com mediana e faixa;
+  `--set campo=valor` para comparar ajustes.
+- **Bug corrigido:** recuar antes de a expedição sair do lugar levava o índice do trajeto
+  a −1 (`ExpeditionRules._travel`).
+- Nenhum número mudou. Testes: 325 (6 dos automáticos, 1 do recuo).
 
 ---
 

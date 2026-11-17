@@ -120,3 +120,16 @@ func test_decisao_pausa_so_a_propria_expedicao() -> void:
 	sim.advance_hours(3)
 	assert_float(b.leg_progress).is_greater(progress)
 	assert_int(a.phase).is_equal(ExpeditionState.Phase.AT_DESTINATION)
+
+
+func test_recuo_antes_de_sair_volta_direto_para_a_base() -> void:
+	# Achado do J3a: recuar antes de a expedição andar (ainda na base, progresso 0)
+	# a deixava "voltando" no índice 0, e o índice ia a −1 no tick seguinte.
+	var sim := Fixtures.calm_sim()
+	var e: ExpeditionState = Fixtures.launch(sim, &"avenue_fuel_station")
+	var soldiers_home: int = sim.state.base.soldiers.size()
+	assert_str(sim.apply(RecallExpeditionCommand.new(e.id))).is_empty()
+	sim.tick()
+	assert_int(e.phase).is_equal(ExpeditionState.Phase.RETURNED)
+	assert_int(e.position_index).is_equal(0)
+	assert_int(sim.state.base.soldiers.size()).is_equal(soldiers_home + e.start_size)
