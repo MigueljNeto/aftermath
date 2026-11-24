@@ -82,7 +82,7 @@ static func leg_hours(e: ExpeditionState, data: GameData) -> int:
 ## Infectados por célula de 4×4 tiles na região (Go: combate por célula).
 static func density(region_id: StringName, world_state: WorldState, data: GameData) -> float:
 	var def: RegionDefinition = data.world.region(region_id)
-	var cells: float = float(def.bounds.get_area()) / data.balance.cell_tiles
+	var cells: float = float(def.area()) / data.balance.cell_tiles
 	return world_state.region(region_id).infected / cells
 
 

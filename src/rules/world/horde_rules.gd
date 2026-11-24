@@ -46,7 +46,7 @@ static func tick(state: GameState, data: GameData) -> void:
 ## Infectados na concentração da região que poderia virar horda.
 static func cluster(region_id: StringName, state: GameState, data: GameData) -> float:
 	var def: RegionDefinition = data.world.region(region_id)
-	return state.world.region(region_id).infected * CLUSTER_TILES / def.bounds.get_area() * data.balance.horde_cluster_peak
+	return state.world.region(region_id).infected * CLUSTER_TILES / def.area() * data.balance.horde_cluster_peak
 
 
 ## Região sem humanos com a maior concentração elegível e sem horda dela em andamento (&"" se nenhuma).

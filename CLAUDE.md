@@ -48,5 +48,6 @@ regiões e expedições com decisões; hordas e rebeldes pressionam a base.
 - J2 (vitória "Zona segura", ADR-047, `src/rules/world/victory_rules.gd`) feito, sem commit.
 - J5 (introdução guiada, ADR-048, `scenes/ui/hud/tutorial_panel.gd`; ver com `--tutorial N`) feito.
 - Cidade procedural (ADR-049), em 5 etapas: 1 kit de peças (`tools/city_art.py`, feito), 2 gerador de
-  layout (`src/world_gen/`, `scenes/world_map/city_view.gd`, feito), 3 mundo jogável, 4 nova tela do mapa, 5 balanceamento. Prévias: `python3 -I tools/city_art.py . PASTA`;
+  layout (`src/world_gen/`, `scenes/world_map/city_view.gd`, feito), 3 mundo jogável
+  (`src/world_gen/city_world.gd`, `--city N`, feito), 4 nova tela do mapa, 5 balanceamento. Prévias: `python3 -I tools/city_art.py . PASTA`;
   cidade de uma semente: `godot --path . res://scenes/world_map/city_preview.tscn -- --seed N [--zoom Z --focus X,Y] --screenshot ARQ`.

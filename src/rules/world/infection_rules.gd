@@ -78,7 +78,7 @@ static func _infect_survivors(state: GameState, data: GameData) -> void:
 static func refresh_levels(state: GameState, data: GameData) -> void:
 	for def: RegionDefinition in data.world.regions:
 		var r: RegionState = state.world.region(def.id)
-		r.infection = minf(1.0, r.infected / (def.bounds.get_area() * data.balance.max_infected_per_tile))
+		r.infection = minf(1.0, r.infected / (def.area() * data.balance.max_infected_per_tile))
 
 
 ## Região da base (onde fica o local de origem das expedições).
@@ -88,7 +88,13 @@ static func base_region(data: GameData) -> StringName:
 
 ## Infectados perto da base (Go: ZoneThreat dentro de ThreatRadius).
 static func infected_near_base(state: GameState, data: GameData) -> float:
-	return state.world.region(base_region(data)).infected * data.balance.base_threat_share
+	return state.world.region(base_region(data)).infected * data.balance.base_threat_share * base_area_scale(data)
+
+
+## Fator de área da região da base: 1 no mundo fixo; a perto da base conta a densidade.
+static func base_area_scale(data: GameData) -> float:
+	var def: RegionDefinition = data.world.region(base_region(data))
+	return data.balance.base_region_ref_area / maxf(1.0, def.area()) if def != null else 1.0
 
 
 ## Casos de contágio esperados por dia com a ameaça atual (Go: ContagionPerDay).

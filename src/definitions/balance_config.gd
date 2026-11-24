@@ -102,6 +102,10 @@ extends Resource
 ## Fração dos infectados da região da base na faixa de fronteira que a defesa enfrenta
 ## (2 tiles em volta da zona do Go, com a rarefação). Derivada do Go (FrontRange); calibrada.
 @export var base_front_share: float = 0.066
+## Área de referência da região da base (tiles): as frações acima valem para esta área.
+## Go: o distrito militar da cidade (42 × 46). Numa região maior ou menor (cidade
+## procedural), conta a densidade de infectados, não o total.
+@export var base_region_ref_area: float = 1932.0
 ## Baixas por infectado excedente (além da força), por hora. Go: SoldierLossRate.
 @export var soldier_loss_rate: float = 0.002
 ## A defesa é superada quando o que sobra passa disto × a força. Go: BreachRatio.

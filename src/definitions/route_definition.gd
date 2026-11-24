@@ -6,6 +6,9 @@ extends Resource
 
 @export var from_id: StringName
 @export var to_id: StringName
+## Cidade procedural: caminho pelas ruas (pisos, de from_id até to_id), para desenhar as
+## expedições andando. Não muda a duração do trecho.
+@export var street_path := PackedVector2Array()
 
 
 func connects(location_id: StringName) -> bool:

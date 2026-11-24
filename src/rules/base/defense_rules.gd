@@ -23,7 +23,8 @@ static func force(state: GameState, data: GameData) -> float:
 
 ## Infectados na faixa de fronteira da base.
 static func front_threat(state: GameState, data: GameData) -> float:
-	return state.world.region(InfectionRules.base_region(data)).infected * data.balance.base_front_share
+	return state.world.region(InfectionRules.base_region(data)).infected * data.balance.base_front_share \
+			* InfectionRules.base_area_scale(data)
 
 
 ## Ameaça total contra a base agora (fronteira + hordas atacando).

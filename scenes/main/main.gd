@@ -50,6 +50,8 @@ func _ready() -> void:
 	var options := CommandLineOptions.parse(OS.get_cmdline_user_args())
 	var random: bool = random_seed and not options.validation
 	_session.start_new_game(GameData.load_default(), randi() if random else options.seed_value)
+	if options.city >= 0:
+		_session.start_city_game(options.city, options.seed_value)
 	if options.load_slot != "":
 		var load_error: String = _session.load_game(options.load_slot)
 		if load_error != "":

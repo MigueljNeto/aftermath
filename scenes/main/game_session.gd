@@ -30,6 +30,8 @@ const MAX_TICKS_PER_FRAME: int = 48
 
 var simulation: Simulation
 var data: GameData
+## Cidade procedural da partida (null = mundo fixo); o mapa global a desenha.
+var city: CityLayout
 var clock := GameClock.new()
 ## Slots de salvamento.
 var saves := SaveCatalog.new()
@@ -40,7 +42,22 @@ var autosave_enabled: bool = false
 
 func start_new_game(game_data: GameData, seed_value: int) -> void:
 	data = game_data
+	city = null
 	use_state(GameState.new_game(game_data, seed_value))
+
+
+## Nova partida numa cidade procedural (ADR-051): o mundo sai da semente da cidade.
+func start_city_game(city_seed: int, seed_value: int) -> void:
+	_use_city(city_seed)
+	var state: GameState = GameState.new_game(data, seed_value)
+	state.city_seed = city_seed
+	use_state(state)
+
+
+func _use_city(city_seed: int) -> void:
+	var pair: Array = CityWorld.data_for(city_seed)
+	data = pair[0]
+	city = pair[1]
 
 
 ## Troca a partida (nova ou carregada) usando as definições atuais.
@@ -112,6 +129,13 @@ func load_game(slot: String) -> String:
 	var loaded: GameState = saves.load_state(slot)
 	if loaded == null:
 		return saves.last_error
+	# o mundo não vai no save: cidade procedural regenerada pela semente, ou o mundo fixo
+	if loaded.city_seed >= 0:
+		if city == null or city.seed_value != loaded.city_seed:
+			_use_city(loaded.city_seed)
+	elif city != null:
+		data = GameData.load_default()
+		city = null
 	use_state(loaded)
 	return ""
 

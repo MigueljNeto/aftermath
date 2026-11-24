@@ -11,6 +11,7 @@ extends RefCounted
 ##   --select ID        abre o painel da instalação ID
 ##   --zoom Z           zoom inicial da base (1 a 2,5)
 ##   --tutorial N       mostra a introdução guiada no passo N (1 = primeiro)
+##   --city N           partida numa cidade procedural de semente N
 ##   --screen NOME      tela inicial: base, map ou ops (Central de Operações)
 ##   --ops-tab N        aba da Central (0 expedições, 1 soldados, 2 relatórios,
 ##                      3 acontecimentos, 4 pesquisa, 5 recursos)
@@ -50,6 +51,8 @@ var screen: StringName = &"base"
 var ops_tab: int = -1
 var zoom: float = 1.0
 var tutorial: int = 0
+## Semente da cidade procedural (-1 = mundo fixo).
+var city: int = -1
 var explore: Array[StringName] = []
 var reveal_all: bool = false
 var attack: String = ""
@@ -108,6 +111,8 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 				opts.levels[StringName(value.get_slice("=", 0))] = value.get_slice("=", 1).to_int()
 			"screen" when value in ["base", "map", "ops"]:
 				opts.screen = StringName(value)
+			"city" when value.is_valid_int() and value.to_int() >= 0:
+				opts.city = value.to_int()
 			"tutorial" when value.is_valid_int() and value.to_int() >= 1:
 				opts.tutorial = value.to_int()
 			"zoom" when value.is_valid_float():

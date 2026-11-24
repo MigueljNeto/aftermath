@@ -35,6 +35,9 @@ var safe_since_hour: int = -1
 var victory_hour: int = -1
 ## Passo da introdução guiada (J5; -1 = concluída, pulada ou partida sem introdução).
 var tutorial_step: int = -1
+## Semente da cidade procedural (ADR-051); -1 = mundo fixo (data/world/world.tres).
+## O mundo não é salvo: ao carregar, a sessão regenera a cidade desta semente.
+var city_seed: int = -1
 
 
 static func new_game(data: GameData, seed_value: int) -> GameState:
@@ -76,7 +79,8 @@ func to_dict() -> Dictionary:
 			"raids": raid_list, "next_raid_id": next_raid_id, "rebel_stock": rebel_stock.to_dict(),
 			"horde_rest_until": horde_rest_until, "rebels_awake_hour": rebels_awake_hour,
 			"raid_rest_until": raid_rest_until, "safe_since_hour": safe_since_hour,
-			"victory_hour": victory_hour, "tutorial_step": tutorial_step}
+			"victory_hour": victory_hour, "tutorial_step": tutorial_step,
+			"city_seed": city_seed}
 
 
 ## Reconstrói a partir de `to_dict`; devolve null (e registra o erro) se inválido.
@@ -169,7 +173,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.raid_rest_until = StateIO.to_int(raid_rest)
 	s.rebels_awake_hour = -1 if asleep else StateIO.to_int(awake)
 	# Zona segura (opcional; saves anteriores começam sem contagem).
-	for key: String in ["safe_since_hour", "victory_hour", "tutorial_step"]:
+	for key: String in ["safe_since_hour", "victory_hour", "tutorial_step", "city_seed"]:
 		var value: Variant = d.get(key, -1)
 		if not StateIO.is_number(value):
 			push_error("GameState: %s inválido" % key)

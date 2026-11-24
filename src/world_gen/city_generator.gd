@@ -308,6 +308,18 @@ static func _landmarks(t: CityTemplate, kit: CityKit, city: CityLayout, blocks: 
 			if cands.is_empty():
 				push_warning("CityGenerator: nenhum quarteirão para %s na região %s" % [type_id, kind])
 				continue
+			# marcos seguintes da região ficam perto do primeiro (como no mundo fixo: o posto
+			# de combustível junto da base, a pesquisa junto do hospital)
+			var first: CityLayout.Site = null
+			for s: CityLayout.Site in city.sites:
+				if s.region == r:
+					first = s
+					break
+			if first != null:
+				var anchor: Vector2 = Vector2(first.rect.get_center())
+				cands.sort_custom(func(a: int, c: int) -> bool:
+					return Vector2(blocks[a].get_center()).distance_to(anchor) < Vector2(blocks[c].get_center()).distance_to(anchor))
+				cands = cands.slice(0, 3)
 			var bi: int = cands[rng.randi_range(0, cands.size() - 1)]
 			used[bi] = true
 			var b: Rect2i = blocks[bi]
