@@ -37,9 +37,9 @@ Opções depois de `--` (validação automatizada):
 | `--speed S` | velocidade inicial (0 = pausado, 1–3) |
 | `--select ID` | abre o painel da instalação |
 | `--screen map` | começa no mapa global (`base` é o padrão; `ops` = Central de Operações) |
-| `--zoom Z` | zoom inicial da base (1 a 2,5) |
+| `--zoom Z` | zoom inicial da base (1 a 2,5); com `--screen map`, zoom do mapa global |
 | `--tutorial N` | mostra a introdução guiada no passo N (1 a 9) |
-| `--city N` | partida numa cidade procedural de semente N (o mapa global ainda mostra a imagem antiga) |
+| `--city N` | partida numa cidade procedural de semente N (sem a opção, as capturas usam o mundo fixo; "Nova partida" sempre gera uma cidade) |
 | `--level ID=N` | põe a instalação no nível N no início (validação visual) |
 | `--ops-tab N` | aba da Central: 0 expedições, 1 soldados, 2 relatórios, 3 acontecimentos, 4 pesquisa, 5 recursos |
 | `--dismiss-reports` | fecha os relatórios de volta que abririam (para capturas da Central) |

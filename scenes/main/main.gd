@@ -39,6 +39,8 @@ var random_seed: bool = true
 @onready var _title: TitleScreen = %TitleScreen
 ## Nova partida começa com a introdução guiada (os testes a desligam).
 @export var tutorial_enabled: bool = true
+## Nova partida numa cidade procedural de semente aleatória (ADR-049); falso = mundo fixo.
+@export var procedural_city: bool = true
 var _goal := GoalPanel.new()
 var _tutorial := TutorialPanel.new()
 var _victory := VictoryDialog.new()
@@ -112,11 +114,11 @@ func _ready() -> void:
 		_notice.show_message("Falha ao salvar: " + reason, true))
 	_operations.map_requested.connect(func(id: int) -> void:
 		show_screen(ScreenTabs.MAP)
-		_map_screen.select(&"expedition", StringName(str(id))))
+		_map_screen.select_and_focus(&"expedition", StringName(str(id))))
 	_world_panel.expedition_requested.connect(_planner.open)
 	_planner.launched.connect(func(id: int) -> void:
 		show_screen(ScreenTabs.MAP)
-		_map_screen.select(&"expedition", StringName(str(id))))
+		_map_screen.select_and_focus(&"expedition", StringName(str(id))))
 	_base_screen.facility_selected.connect(_facility_panel.show_facility)
 	_facility_panel.closed.connect(func() -> void: _base_screen.select(&""))
 	_map_screen.selected.connect(_world_panel.show_selection)
@@ -184,7 +186,11 @@ func _close_panels() -> void:
 func _new_game() -> void:
 	_pause_menu.dismiss()
 	_close_title()
-	_session.start_new_game(_session.data, randi() if random_seed else CommandLineOptions.DEFAULT_SEED)
+	var seed_value: int = randi() if random_seed else CommandLineOptions.DEFAULT_SEED
+	if procedural_city:
+		_session.start_city_game(randi() if random_seed else seed_value, seed_value)
+	else:
+		_session.start_new_game(GameData.load_default(), seed_value)
 	if tutorial_enabled:
 		_session.state().tutorial_step = 0
 	show_screen(ScreenTabs.BASE)
@@ -353,13 +359,15 @@ func _prepare(options: CommandLineOptions) -> void:
 		_session.state().tutorial_step = mini(options.tutorial, TutorialPanel.STEPS.size()) - 1
 	if options.zoom != 1.0:
 		_base_screen.zoom_at(options.zoom, get_viewport().get_visible_rect().size / 2.0)
+		if options.screen == ScreenTabs.MAP:
+			_map_screen.zoom_to(options.zoom)
 	if options.ops_tab >= 0:
 		_operations.show_tab(options.ops_tab as OperationsScreen.Tab)
 	if options.select != &"":
 		_base_screen.select(options.select)
 	if options.select_map != &"":
 		var kind: StringName = &"region" if data.world.region(options.select_map) != null else &"location"
-		_map_screen.select(kind, options.select_map)
+		_map_screen.select_and_focus(kind, options.select_map)
 	if options.plan != &"":
 		_planner.open(options.plan)
 
