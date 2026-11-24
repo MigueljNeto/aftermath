@@ -22,6 +22,11 @@ func randf() -> float:
 	return _rng.randf()
 
 
+## Número em [from, to).
+func randf_range(from: float, to: float) -> float:
+	return from + (to - from) * _rng.randf()
+
+
 ## Inteiro em [from, to], inclusive.
 func randi_range(from: int, to: int) -> int:
 	return _rng.randi_range(from, to)

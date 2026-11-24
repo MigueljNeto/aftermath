@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/world_map/city_preview.gd" id="1_prev"]
+[ext_resource type="Script" path="res://scenes/world_map/city_view.gd" id="2_view"]
+[ext_resource type="Script" path="res://scenes/ui/pan_zoom_camera.gd" id="3_cam"]
+
+[node name="CityPreview" type="Node2D"]
+script = ExtResource("1_prev")
+
+[node name="CityView" type="Node2D" parent="."]
+script = ExtResource("2_view")
+
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("3_cam")
