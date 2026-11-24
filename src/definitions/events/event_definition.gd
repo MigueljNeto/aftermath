@@ -1,7 +1,6 @@
 class_name EventDefinition
 extends Resource
-## Acontecimento de expedição (DEFINIÇÃO, ADR-022, Q8: .tres tipados).
-## Conteúdo aprovado: docs/proposta-expedicoes-fase4.md, seção 6.
+## Acontecimento de expedição (DEFINIÇÃO, .tres tipados).
 
 enum Trigger { TRAVEL, ARRIVAL, SITUATION }
 

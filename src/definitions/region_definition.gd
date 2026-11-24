@@ -1,7 +1,7 @@
 class_name RegionDefinition
 extends Resource
-## Região do mapa global (DEFINIÇÃO, ADR-021). Na Fase 3 as regiões são os 6
-## bairros da cidade do Go (docs/proposta-mundo-fase3.md, aprovada). Os valores
+## Região do mapa global (DEFINIÇÃO). Na Fase 3 as regiões são os 6
+## bairros da cidade do Go. Os valores
 ## iniciais copiam o cenário do Go; o que muda durante a partida fica em RegionState.
 
 ## Chave estável (save). Não renomeie.

@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Interface de salvar e carregar (J1): menu de pausa (Esc e botão Menu), janela de
+## Interface de salvar e carregar: menu de pausa (Esc e botão Menu), janela de
 ## saves, confirmações, F5/F9 e o aviso no HUD.
 
 var _main: Node

@@ -1,6 +1,6 @@
 class_name RouteDefinition
 extends Resource
-## Trecho entre dois locais (grafo de rotas, ADR-021). A duração não é guardada:
+## Trecho entre dois locais (grafo de rotas). A duração não é guardada:
 ## é derivada da distância entre os locais e da velocidade de viagem
 ## (WorldQueries.route_hours), para não haver dois números que possam divergir.
 

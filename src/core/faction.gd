@@ -1,7 +1,7 @@
 class_name Faction
 extends RefCounted
 ## Facções humanas que podem controlar uma região (Go: sim.Faction).
-## Os infectados não são facção com território (ADR-010): são a infestação.
+## Os infectados não são facção com território: são a infestação.
 ## Decisões narrativas: governo azul (jogador) e rebeldes vermelhos, em conflito.
 
 enum Kind { NONE, GOVERNMENT, REBELS }

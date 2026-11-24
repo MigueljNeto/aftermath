@@ -14,10 +14,10 @@ func test_comeca_pausada() -> void:
 	assert_int(session.state().hour).is_equal(8)
 
 
-func test_um_segundo_na_velocidade_3_avanca_um_dia() -> void:
+func test_dez_segundos_na_velocidade_3_avancam_um_dia() -> void:
 	var session := _new_session()
 	session.set_speed(3)
-	session._process(1.0)
+	session._process(10.0)
 	assert_int(session.state().day()).is_equal(2)
 	assert_int(session.state().hour_of_day()).is_equal(8)
 
@@ -25,7 +25,7 @@ func test_um_segundo_na_velocidade_3_avanca_um_dia() -> void:
 func test_teto_de_ticks_por_quadro() -> void:
 	var session := _new_session()
 	session.set_speed(3)
-	session._process(10.0) # pediria 240 ticks
+	session._process(100.0) # pediria 240 ticks
 	assert_int(session.state().hour).is_equal(8 + GameSession.MAX_TICKS_PER_FRAME)
 
 

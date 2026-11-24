@@ -1,6 +1,6 @@
 class_name BaseScreen
 extends Node2D
-## Tela da base: o mapa isométrico (Tiled → TileMapLayer, ADR-026/036) com uma
+## Tela da base: o mapa isométrico (Tiled → TileMapLayer) com uma
 ## FacilityView por instalação. Seleciona instalações com o clique; não contém regras.
 
 ## Instalação selecionada (&"" = nenhuma).
@@ -21,6 +21,9 @@ var _decor_glows: Array[PointLight2D] = []
 var _fences: Dictionary[Sprite2D, String] = {}
 var _wall_level: int = -1
 var _session: GameSession
+var _battle: BattleLayer
+var _residents: ResidentsLayer
+var _effects: BattleEffects
 
 @onready var _camera: PanZoomCamera = $Camera
 @onready var _day_night: DayNight = $DayNight
@@ -48,6 +51,28 @@ func setup(session: GameSession) -> void:
 	if not _day_night.night_changed.is_connected(_on_night_changed):
 		_day_night.night_changed.connect(_on_night_changed)
 	_day_night.setup(session)
+	if _battle == null:
+		_effects = BattleEffects.new()
+		add_child(_effects)
+		_battle = BattleLayer.new()
+		$Map/objects.add_child(_battle)
+	_battle.setup(session, _effects)
+	if _residents == null:
+		_residents = ResidentsLayer.new()
+		$Map/objects.add_child(_residents)
+	_residents.setup(session, self)
+
+
+func battle() -> BattleLayer:
+	return _battle
+
+
+func residents() -> ResidentsLayer:
+	return _residents
+
+
+func effects() -> BattleEffects:
+	return _effects
 
 
 func day_night() -> DayNight:

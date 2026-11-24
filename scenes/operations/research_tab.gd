@@ -1,6 +1,6 @@
 class_name ResearchTab
 extends VBoxContainer
-## Aba Pesquisa (Fase 5d): os projetos do Centro de pesquisa, o andamento e o botão para
+## Aba Pesquisa: os projetos do Centro de pesquisa, o andamento e o botão para
 ## escolher o projeto (StartResearchCommand; trocar perde o progresso).
 
 var _session: GameSession

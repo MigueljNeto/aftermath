@@ -1,7 +1,7 @@
 class_name CommandLineOptions
 extends RefCounted
 ## Opções passadas depois de `--` na linha de comando, para validação
-## automatizada (ADR-005), como as flags do projeto Go:
+## automatizada, como as flags do projeto Go:
 ##   --seed N           semente da partida (padrão 2026, como no Go)
 ##   --upgrade ID       ordena a melhoria/restauração da instalação ID antes de simular
 ##   --recruit          ordena um recrutamento antes de simular
@@ -10,11 +10,13 @@ extends RefCounted
 ##   --speed S          velocidade inicial (0 = pausado)
 ##   --select ID        abre o painel da instalação ID
 ##   --zoom Z           zoom inicial da base (1 a 2,5)
+##   --tutorial N       mostra a introdução guiada no passo N (1 = primeiro)
 ##   --screen NOME      tela inicial: base, map ou ops (Central de Operações)
 ##   --ops-tab N        aba da Central (0 expedições, 1 soldados, 2 relatórios,
 ##                      3 acontecimentos, 4 pesquisa, 5 recursos)
 ##   --explore ID       revela o local ID no mapa global (repetível)
 ##   --reveal-all       revela todo o mapa global
+##   --attack QUEM      põe atacando a base agora: horde, raid ou both (validação visual)
 ##   --select-map ID    seleciona a região ou o local ID no mapa global
 ##   --launch ID        envia uma expedição (Recolher, os mais preparados, suprimentos
 ##                      sugeridos) ao local ID antes de simular (repetível)
@@ -32,7 +34,7 @@ extends RefCounted
 ##   --title            mostra a tela inicial mesmo com outras opções (capturas dela)
 ##
 ## Qualquer opção reconhecida (menos --title) pula a tela inicial e, sem --seed, usa a
-## semente padrão; sem opções, o jogo abre na tela inicial com semente aleatória (J4).
+## semente padrão; sem opções, o jogo abre na tela inicial com semente aleatória.
 
 const DEFAULT_SEED: int = 2026
 
@@ -47,8 +49,10 @@ var levels: Dictionary[StringName, int] = {}
 var screen: StringName = &"base"
 var ops_tab: int = -1
 var zoom: float = 1.0
+var tutorial: int = 0
 var explore: Array[StringName] = []
 var reveal_all: bool = false
+var attack: String = ""
 var select_map: StringName = &""
 var launch: Array[StringName] = []
 var plan: StringName = &""
@@ -104,12 +108,16 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 				opts.levels[StringName(value.get_slice("=", 0))] = value.get_slice("=", 1).to_int()
 			"screen" when value in ["base", "map", "ops"]:
 				opts.screen = StringName(value)
+			"tutorial" when value.is_valid_int() and value.to_int() >= 1:
+				opts.tutorial = value.to_int()
 			"zoom" when value.is_valid_float():
 				opts.zoom = value.to_float()
 			"ops-tab" when value.is_valid_int() and int(value) >= 0 and int(value) <= 5:
 				opts.ops_tab = int(value)
 			"explore" when value != "":
 				opts.explore.append(StringName(value))
+			"attack" when value in ["horde", "raid", "both"]:
+				opts.attack = value
 			"reveal-all":
 				opts.reveal_all = true
 				consumed = 1

@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Os 16 acontecimentos e as 3 pistas aprovados (docs/proposta-expedicoes-fase4.md).
+## Os 16 acontecimentos e as 3 pistas aprovados.
 
 
 func test_quantidade_e_ids() -> void:

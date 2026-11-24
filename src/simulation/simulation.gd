@@ -1,6 +1,6 @@
 class_name Simulation
 extends RefCounted
-## Coordena a passagem do tempo e aplica os comandos (ADR-019, ADR-023, ADR-024).
+## Coordena a passagem do tempo e aplica os comandos.
 ##
 ## Não é um Node: pode ser criada e avançada em testes sem cena. Dentro do tick,
 ## as regras são chamadas diretamente, em ordem fixa. Os sinais servem só para
@@ -14,10 +14,12 @@ signal day_passed(day: int)
 signal changed
 ## Um acontecimento foi registrado.
 signal event_logged(entry: GameLog.Entry)
-## Uma expedição espera a decisão do jogador (Q3: a interface pausa o tempo).
+## Uma expedição espera a decisão do jogador.
 signal decision_required(expedition_id: int)
-## A base caiu (Q9): a partida acabou.
+## A base caiu: a partida acabou.
 signal defeated
+## A cidade ficou segura pelo tempo da meta (uma vez por partida; o jogo continua).
+signal won
 
 var state: GameState
 var data: GameData
@@ -31,7 +33,7 @@ func _init(initial_state: GameState, game_data: GameData) -> void:
 ## Avança 1 hora de jogo. Ordem: base (a mesma do Go, internal/sim/tick.go:
 ## economia → obras → recrutamento → treinamento → sobreviventes → fome → oficina)
 ## → infecção no mundo e contágio na base (5a) → hordas e defesa da base (5b) →
-## rebeldes e incursões (5c) → expedições. Com a base perdida (Q9), não avança.
+## rebeldes e incursões (5c) → vitória (zona segura) → expedições. Com a base perdida, não avança.
 func tick() -> void:
 	if state.defeated:
 		return
@@ -55,6 +57,8 @@ func tick() -> void:
 		state.defeated = true
 		state.events.add(state.hour, "A base caiu.", true)
 		defeated.emit()
+	elif VictoryRules.tick(state, data):
+		won.emit()
 	var waiting: Array[int] = _pending_ids()
 	ExpeditionRules.tick_all(state, data)
 	_emit_new_events(logged)

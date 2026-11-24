@@ -1,6 +1,6 @@
 class_name BalanceRun
 extends RefCounted
-## Uma partida simulada com um jogador automático (J3a): roda até `days` dias (ou a
+## Uma partida simulada com um jogador automático: roda até `days` dias (ou a
 ## derrota) e mede o que o relatório compara entre estratégias e ajustes.
 
 ## Dias em que soldados e sobreviventes são anotados.

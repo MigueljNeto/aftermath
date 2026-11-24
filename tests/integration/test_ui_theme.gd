@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Tema da interface (estilo militar tático): o projeto usa assets/ui/theme.tres e o
-## arquivo está em dia com UiTheme.build() (senão: tools/build_theme.gd).
+## arquivo está em dia com UiTheme.build (senão: tools/build_theme.gd).
 
 
 func test_projeto_usa_o_tema() -> void:

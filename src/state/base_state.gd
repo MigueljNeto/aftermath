@@ -17,17 +17,17 @@ var famine_hours: int = 0
 var refugee_hours: int = 0
 ## Treinamento suspenso por falta de munição. Go: trainingStop.
 var training_halted: bool = false
-## Fração acumulada de casos de contágio (Fase 5). Go: lossAcc da zona.
+## Fração acumulada de casos de contágio. Go: lossAcc da zona.
 var contagion_acc: float = 0.0
 ## Hora do último aviso de contágio sem remédio (-1 = nunca). Go: lastContagion.
 var last_contagion_warning: int = -1
-## Defesa da base (Fase 5b): fração acumulada de baixas, dano da ruptura e último aviso.
+## Defesa da base: fração acumulada de baixas, dano da ruptura e último aviso.
 var defense_loss_acc: float = 0.0
 var damage_acc: float = 0.0
 var last_breach_warning: int = -1
 ## Último aviso de saque rebelde (-1 = nunca). Go: lastLoot.
 var last_loot_warning: int = -1
-## Pesquisa (Fase 5d): projeto em andamento (&"" = nenhum), pontos acumulados e concluídos.
+## Pesquisa: projeto em andamento (&"" = nenhum), pontos acumulados e concluídos.
 var research_active: StringName = &""
 var research_progress: float = 0.0
 var research_done: Array[StringName] = []

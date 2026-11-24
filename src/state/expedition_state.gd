@@ -1,14 +1,14 @@
 class_name ExpeditionState
 extends RefCounted
-## Uma expedição (ADR-022, docs/proposta-expedicoes-fase4.md). Os soldados saem
+## Uma expedição. Os soldados saem
 ## da base (BaseState.soldiers) e ficam aqui até voltar.
 
-enum Objective { EXPLORE, COLLECT }
+enum Objective { EXPLORE, COLLECT, STRIKE }
 enum Phase { OUTBOUND, AT_DESTINATION, RETURNING, RETURNED, LOST }
 
-const _OBJECTIVE_IDS: Array[String] = ["explore", "collect"]
+const _OBJECTIVE_IDS: Array[String] = ["explore", "collect", "strike"]
 const _PHASE_IDS: Array[String] = ["outbound", "at_destination", "returning", "returned", "lost"]
-const _OBJECTIVE_NAMES: Array[String] = ["Explorar", "Recolher recursos"]
+const _OBJECTIVE_NAMES: Array[String] = ["Explorar", "Recolher recursos", "Combater horda"]
 
 var id: int
 var objective: Objective = Objective.EXPLORE
@@ -27,6 +27,8 @@ var wait_hours: int = 0
 var arrival_done: bool = false
 var collection_settled: bool = false
 var site_hours_left: int = 0
+## Infectados abatidos da horda (objetivo "Combater horda").
+var strike_kills: float = 0.0
 var members: Array[SoldierState] = []
 var start_size: int = 0
 ## Sobreviventes que acompanham a expedição até a base.
@@ -88,7 +90,7 @@ func to_dict() -> Dictionary:
 		"path": path_list, "phase": _PHASE_IDS[phase], "position_index": position_index,
 		"leg_progress": StateIO.encode_float(leg_progress), "leg_event_rolled": leg_event_rolled,
 		"wait_hours": wait_hours, "arrival_done": arrival_done, "collection_settled": collection_settled,
-		"site_hours_left": site_hours_left, "members": member_list, "start_size": start_size,
+		"site_hours_left": site_hours_left, "strike_kills": StateIO.encode_float(strike_kills), "members": member_list, "start_size": start_size,
 		"survivors": survivors, "supplies": supplies.to_dict(), "cargo": cargo.to_dict(),
 		"loss_acc": StateIO.encode_float(loss_acc), "starving_hours": starving_hours,
 		"fired": fired_list, "pending_event": String(pending_event), "rng": rng.to_dict(),
@@ -166,6 +168,11 @@ static func from_dict(d: Dictionary) -> ExpeditionState:
 	e.collection_settled = settled
 	e.wait_hours = StateIO.to_int(d.get("wait_hours"))
 	e.site_hours_left = StateIO.to_int(d.get("site_hours_left"))
+	var strike_value: Variant = d.get("strike_kills", 0.0)
+	if not StateIO.is_float(strike_value):
+		push_error("ExpeditionState: abates da horda inválidos")
+		return null
+	e.strike_kills = StateIO.decode_float(strike_value)
 	e.start_size = StateIO.to_int(d.get("start_size"))
 	e.survivors = StateIO.to_int(d.get("survivors"))
 	e.loss_acc = StateIO.decode_float(d.get("loss_acc"))

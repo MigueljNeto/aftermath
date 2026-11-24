@@ -1,6 +1,6 @@
 class_name InfectionRules
 extends RefCounted
-## Infecção dinâmica (Fase 5a, docs/proposta-mundo-vivo-fase5.md). Regras do Go
+## Infecção dinâmica. Regras do Go
 ## (internal/sim/dynamics.go e combat.go) na escala de região:
 ##   - espalhamento: uma fração de cada região vai para as vizinhas (o total se conserva);
 ##   - atração: regiões sem humanos vizinhas de uma região com humanos (controle de uma

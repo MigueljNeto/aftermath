@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
-## Rotas e caminhos do mapa global, conferidos com as tabelas aprovadas em
-## docs/proposta-mundo-fase3.md (seção 5).
+## Rotas e caminhos do mapa global, conferidos com as tabelas aprovadas.
 
 const ROUTE_HOURS: Dictionary = {
 	"forward_post-avenue_fuel_station": 7,

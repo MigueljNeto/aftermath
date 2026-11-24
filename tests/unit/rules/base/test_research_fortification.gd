@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Pesquisa e fortificações (Fase 5d; números do Go, internal/sim/facilities_ext.go).
+## Pesquisa e fortificações.
 
 
 func _sim() -> Simulation:

@@ -327,6 +327,8 @@ to_id = &"rebel_stronghold"
 [resource]
 script = ExtResource("6_oqts1")
 home_location = &"forward_post"
+safe_regions_needed = 4
+safe_hold_days = 7
 regions = Array[ExtResource("4_wvnrk")]([SubResource("Resource_ntbmj"), SubResource("Resource_7gr3i"), SubResource("Resource_d8fvn"), SubResource("Resource_2tiba"), SubResource("Resource_uwger"), SubResource("Resource_kehf1")])
 location_types = Array[ExtResource("1_frlyw")]([SubResource("Resource_rltb8"), SubResource("Resource_a6eyq"), SubResource("Resource_v8iki"), SubResource("Resource_o3ian"), SubResource("Resource_dw210"), SubResource("Resource_46x2e"), SubResource("Resource_ymtfj"), SubResource("Resource_2q2sy")])
 locations = Array[ExtResource("2_vkgyo")]([SubResource("Resource_x4px8"), SubResource("Resource_44nax"), SubResource("Resource_y42bh"), SubResource("Resource_41xwe"), SubResource("Resource_kjpxg"), SubResource("Resource_6r7eh"), SubResource("Resource_5aokg"), SubResource("Resource_fkuv8"), SubResource("Resource_e1ya0")])

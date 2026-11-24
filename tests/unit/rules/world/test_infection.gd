@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Infecção dinâmica e contágio na base (Fase 5a; regras do Go em escala de região).
+## Infecção dinâmica e contágio na base.
 
 
 func _sim() -> Simulation:

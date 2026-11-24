@@ -17,7 +17,7 @@ static func force(members: Array[SoldierState], has_ammo: bool, b: BalanceConfig
 
 
 ## Uma hora de combate de campo contra `here` infectados da região. Devolve os abates.
-## `loss_multiplier`: desgaste da viagem (aprovado 0,5) ou 1 nos combates de acontecimentos.
+## `loss_multiplier`: desgaste da viagem ou 1 nos combates de acontecimentos.
 static func field_hour(ctx: EffectContext, region_id: StringName, here: float, loss_multiplier: float) -> float:
 	var b: BalanceConfig = ctx.data.balance
 	var e: ExpeditionState = ctx.expedition
@@ -32,6 +32,26 @@ static func field_hour(ctx: EffectContext, region_id: StringName, here: float, l
 	var excess: float = maxf(0.0, here - kills - f)
 	var training: float = ExpeditionQueries.average_training(e.members)
 	apply_losses(ctx, excess * b.field_loss_rate * (1.0 - 0.5 * training) * loss_multiplier)
+	return kills
+
+
+## Uma hora de combate contra uma horda que se reúne (expedição "Combater horda"): como o
+## combate de campo, com desgaste integral; os abates saem da horda. Devolve os abates.
+static func horde_hour(ctx: EffectContext, h: HordeState) -> float:
+	var b: BalanceConfig = ctx.data.balance
+	var e: ExpeditionState = ctx.expedition
+	if h.count <= 0.0 or e.members.is_empty():
+		return 0.0
+	var has_ammo: bool = e.supplies.amount(ResourceType.Kind.AMMO) > 0.0
+	var f: float = force(e.members, has_ammo, b)
+	var kills: float = minf(h.count, f * ResearchRules.kills_per_soldier(ctx.state.base, b))
+	if has_ammo:
+		_spend(e, ResourceType.Kind.AMMO, kills * b.ammo_per_kill)
+	e.report.kills += kills
+	HordeRules.hit(ctx.state, h, kills)
+	var excess: float = maxf(0.0, h.count - f)
+	var training: float = ExpeditionQueries.average_training(e.members)
+	apply_losses(ctx, excess * b.field_loss_rate * (1.0 - 0.5 * training))
 	return kills
 
 

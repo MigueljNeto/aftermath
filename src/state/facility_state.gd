@@ -1,10 +1,10 @@
 class_name FacilityState
 extends RefCounted
-## Estado de uma instalação da base (ADR-020). Uma melhoria muda este estado;
+## Estado de uma instalação da base. Uma melhoria muda este estado;
 ## nunca cria outra instalação. A definição vem de GameData.facility(id).
 
 var id: StringName
-## 0 = inoperante (precisa ser restaurada, Q4).
+## 0 = inoperante (precisa ser restaurada).
 var level: int = 0
 ## Obra em andamento: horas restantes (0 = nenhuma) e duração total.
 var build_hours_left: int = 0

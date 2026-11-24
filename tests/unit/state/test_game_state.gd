@@ -13,7 +13,7 @@ func test_balance_padrao_vem_do_go() -> void:
 	assert_int(b.start_hour).is_equal(8) # StartHour
 	assert_float(b.base_storage).is_equal(500.0) # BaseStorage
 	assert_int(b.build_hours_per_level).is_equal(24) # BuildHoursPerLevel
-	assert_bool(b.recruit_cost.to_bag().equals(ResourceBag.of(10, 5, 0, 0, 2))).is_true() # RecruitCost (munição 5 → 2 no J3b)
+	assert_bool(b.recruit_cost.to_bag().equals(ResourceBag.of(10, 5, 0, 0, 2))).is_true() # RecruitCost (munição 5 → 2)
 	assert_bool(b.civilian_upkeep.to_bag().equals(ResourceBag.of(1.0 / 40.0, 0, 0, 1.0 / 200.0, 0))).is_true()
 	assert_bool(b.soldier_upkeep.to_bag().equals(ResourceBag.of(0.15, 0, 0, 0, 0.05))).is_true()
 

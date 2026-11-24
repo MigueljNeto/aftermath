@@ -9,5 +9,5 @@ extends Resource
 @export var type_id: StringName
 ## Posição em tiles da cidade do Go.
 @export var position: Vector2i
-## Recursos que podem ser recolhidos, no início (aprovado: 10 dias do rendimento do bairro no Go).
+## Recursos que podem ser recolhidos, no início.
 @export var stock: ResourceAmounts

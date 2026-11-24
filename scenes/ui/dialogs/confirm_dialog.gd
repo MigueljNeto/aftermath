@@ -1,6 +1,6 @@
 class_name ConfirmDialog
 extends Control
-## Pergunta de confirmação (J1): título, texto e dois botões. Fica acima das outras
+## Pergunta de confirmação: título, texto e dois botões. Fica acima das outras
 ## janelas; `ask` guarda a ação e a executa só se o jogador confirmar.
 
 const WIDTH: float = 440.0

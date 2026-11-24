@@ -3,7 +3,7 @@ extends PanelContainer
 ## Data, hora e controle de velocidade, como `drawTime` do Go (internal/ui/ui.go):
 ## "Dia N · HH:00", "PAUSADO"/"Velocidade N", botão de pausa e um degrau por
 ## velocidade (clicar no degrau N define a velocidade N). O botão Menu abre o menu
-## de pausa (J1).
+## de pausa.
 
 signal menu_requested
 
@@ -22,8 +22,8 @@ func _ready() -> void:
 	for i: int in _speed_buttons.size():
 		var speed: int = i + 1
 		_speed_buttons[i].pressed.connect(func() -> void: _session.set_speed(speed))
-		_speed_buttons[i].tooltip_text = "Velocidade %d (%d h de jogo por segundo)" % [
-				speed, int(GameClock.HOURS_PER_SECOND[speed])]
+		_speed_buttons[i].tooltip_text = "Velocidade %d (1 dia de jogo em %d s)" % [
+				speed, roundi(24.0 / GameClock.HOURS_PER_SECOND[speed])]
 
 
 func setup(session: GameSession) -> void:

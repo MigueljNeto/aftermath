@@ -1,6 +1,6 @@
 class_name SimRng
 extends RefCounted
-## Aleatoriedade determinística e salvável da simulação (ADR-023).
+## Aleatoriedade determinística e salvável da simulação.
 ##
 ## Envolve RandomNumberGenerator (PCG32). A mesma semente NÃO reproduz as
 ## sequências do Go (math/rand), por isso os testes não comparam números com o Go.

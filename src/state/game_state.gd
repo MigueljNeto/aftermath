@@ -1,6 +1,6 @@
 class_name GameState
 extends RefCounted
-## Raiz FINA do estado da partida (ADR-019): só agrega os estados de cada domínio,
+## Raiz FINA do estado da partida: só agrega os estados de cada domínio,
 ## cada um com seu próprio to_dict/from_dict. Não guarde regras aqui.
 
 ## Horas de jogo desde a meia-noite do dia 1 (como `State.Hour` do Go).
@@ -14,15 +14,27 @@ var next_expedition_id: int = 1
 ## Pistas sobre a infecção já encontradas (IDs de ClueDefinition), em ordem.
 var clues: Array[StringName] = []
 var events: GameLog = GameLog.new()
-## Hordas em andamento (Fase 5b).
+## Hordas em andamento.
 var hordes: Array[HordeState] = []
 var next_horde_id: int = 1
-## A base caiu (Q9). A simulação para.
+## Nenhuma horda nova antes desta hora (descanso depois que uma termina).
+var horde_rest_until: int = 0
+## A base caiu. A simulação para.
 var defeated: bool = false
-## Incursões rebeldes em andamento e estoque rebelde (saque, Q7) — Fase 5c.
+## Incursões rebeldes em andamento e estoque rebelde (saque).
 var raids: Array[RaidState] = []
 var next_raid_id: int = 1
 var rebel_stock := ResourceBag.new()
+## Hora em que os rebeldes despertaram (-1: inativos) e nenhuma incursão antes de
+## `raid_rest_until`.
+var rebels_awake_hour: int = -1
+var raid_rest_until: int = 0
+## Zona segura: hora em que a cidade ficou segura sem interrupção (-1: não está) e hora
+## da vitória (-1: ainda não). Depois da vitória a partida continua.
+var safe_since_hour: int = -1
+var victory_hour: int = -1
+## Passo da introdução guiada (J5; -1 = concluída, pulada ou partida sem introdução).
+var tutorial_step: int = -1
 
 
 static func new_game(data: GameData, seed_value: int) -> GameState:
@@ -61,7 +73,10 @@ func to_dict() -> Dictionary:
 			"events": events.to_dict(), "expeditions": expedition_list,
 			"next_expedition_id": next_expedition_id, "clues": clue_list,
 			"hordes": horde_list, "next_horde_id": next_horde_id, "defeated": defeated,
-			"raids": raid_list, "next_raid_id": next_raid_id, "rebel_stock": rebel_stock.to_dict()}
+			"raids": raid_list, "next_raid_id": next_raid_id, "rebel_stock": rebel_stock.to_dict(),
+			"horde_rest_until": horde_rest_until, "rebels_awake_hour": rebels_awake_hour,
+			"raid_rest_until": raid_rest_until, "safe_since_hour": safe_since_hour,
+			"victory_hour": victory_hour, "tutorial_step": tutorial_step}
 
 
 ## Reconstrói a partir de `to_dict`; devolve null (e registra o erro) se inválido.
@@ -142,4 +157,22 @@ static func from_dict(d: Dictionary) -> GameState:
 		if bag == null:
 			return null
 		s.rebel_stock = bag
+	# Ameaças visíveis (opcionais). Saves anteriores com incursões já tinham rebeldes ativos.
+	var horde_rest: Variant = d.get("horde_rest_until", 0)
+	var raid_rest: Variant = d.get("raid_rest_until", 0)
+	var awake: Variant = d.get("rebels_awake_hour", s.hour if s.next_raid_id > 1 else -1)
+	var asleep: bool = StateIO.is_number(awake) and is_equal_approx(StateIO.decode_float(awake), -1.0)
+	if not StateIO.is_whole(horde_rest) or not StateIO.is_whole(raid_rest) or not (asleep or StateIO.is_whole(awake)):
+		push_error("GameState: tempos de ameaça inválidos")
+		return null
+	s.horde_rest_until = StateIO.to_int(horde_rest)
+	s.raid_rest_until = StateIO.to_int(raid_rest)
+	s.rebels_awake_hour = -1 if asleep else StateIO.to_int(awake)
+	# Zona segura (opcional; saves anteriores começam sem contagem).
+	for key: String in ["safe_since_hour", "victory_hour", "tutorial_step"]:
+		var value: Variant = d.get(key, -1)
+		if not StateIO.is_number(value):
+			push_error("GameState: %s inválido" % key)
+			return null
+		s.set(key, roundi(StateIO.decode_float(value)))
 	return s

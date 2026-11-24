@@ -1,13 +1,12 @@
 extends GdUnitTestSuite
-## Produção da base (Q1, opção d): posto (valores do Go) + Horta (aprovada em
-## 2026-11-09: +3 alimentos/dia por nível, restaurar 40 materiais + 10 combustível,
+## Produção da base: posto (valores do Go) + Horta (+3 alimentos/dia por nível, restaurar 40 materiais + 10 combustível,
 ## manutenção 0,5 combustível/dia por nível).
 
 
 func test_producao_do_posto_vem_do_go() -> void:
 	var base: BaseState = Fixtures.new_state().base
 	var production: ResourceBag = BaseQueries.production(base, Fixtures.data())
-	# Go: 4, 6, 8, 2, 10; J3b trocou materiais e combustível (8 e 6).
+	# Go: 4, 6, 8, 2, 10; materiais e combustível trocados (8 e 6).
 	assert_bool(production.equals(ResourceBag.of(4, 8, 6, 2, 10))).is_true()
 
 
@@ -25,7 +24,7 @@ func test_horta() -> void:
 	assert_bool(def.upgrade_cost(0).equals(ResourceBag.of(0, 40, 10, 0, 0))).is_true()
 	assert_bool(def.upgrade_cost(2).equals(ResourceBag.of(0, 80, 20, 0, 0))).is_true()
 	assert_bool(def.upkeep(2).equals(ResourceBag.of(0, 0, 1, 0, 0))).is_true()
-	# +3 por nível (Fase 2b); +5 no J3b
+	# +5 por nível
 	assert_float(def.effect(FacilityEffect.production_stat(ResourceType.Kind.FOOD), 3)).is_equal(15.0)
 
 
@@ -35,7 +34,7 @@ func test_horta_restaurada_produz_comida() -> void:
 	var before: ResourceBag = BaseQueries.daily_balance(sim.state.base, data).net()
 	assert_str(Fixtures.upgrade(sim, &"farm")).is_empty()
 	var after: DailyBalance = BaseQueries.daily_balance(sim.state.base, data)
-	assert_float(after.production.amount(ResourceType.Kind.FOOD)).is_equal(4.0 + 5.0) # Horta +5 (J3b)
+	assert_float(after.production.amount(ResourceType.Kind.FOOD)).is_equal(4.0 + 5.0) # Horta +5
 	assert_float(after.upkeep.amount(ResourceType.Kind.FUEL)).is_equal(0.5)
 	# sobreviventes chegaram durante a obra: o consumo subiu um pouco
 	assert_float(after.net().amount(ResourceType.Kind.FOOD) - before.amount(ResourceType.Kind.FOOD)).is_between(4.9, 5.0)

@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Jogadores automáticos do balanceamento (J3a): só comandos válidos, resultado
+## Jogadores automáticos do balanceamento: só comandos válidos, resultado
 ## reproduzível e as partes certas de cada estratégia.
 
 const DAYS: int = 12

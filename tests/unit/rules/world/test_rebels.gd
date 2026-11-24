@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Rebeldes: recrutamento, incursões, combate, saque e recuo (Fase 5c; regras do Go).
+## Rebeldes: recrutamento, incursões, combate, saque e recuo.
 
 
 func _sim() -> Simulation:
@@ -18,7 +18,7 @@ func _raid_at_base(sim: Simulation, soldiers: int) -> RaidState:
 
 func test_recrutam_por_dia_com_populacao() -> void:
 	var sim := _sim()
-	var per_day: int = sim.data.balance.rebel_recruit_per_day # Go: 1; J3b: 2
+	var per_day: int = sim.data.balance.rebel_recruit_per_day # Go: 1; ajustado para 2
 	var r: RegionState = sim.state.world.region(&"outskirts")
 	var soldiers: int = r.faction_soldiers
 	var survivors: int = r.survivors
@@ -121,3 +121,60 @@ func test_salvar_no_meio_da_incursao_da_o_mesmo_resultado() -> void:
 	a.advance_hours(60)
 	b.advance_hours(60)
 	assert_str(Fixtures.json(b.state.to_dict())).is_equal(Fixtures.json(a.state.to_dict()))
+
+
+func test_inativos_ate_o_jogador_avistar_a_regiao() -> void:
+	var sim := _sim()
+	sim.state.base.soldiers.resize(2)
+	var r: RegionState = sim.state.world.region(&"outskirts")
+	var soldiers: int = r.faction_soldiers
+	sim.advance_hours(72)
+	assert_bool(RebelRules.is_awake(sim.state)).is_false()
+	assert_int(r.faction_soldiers).override_failure_message("inativos não recrutam").is_equal(soldiers)
+	assert_array(sim.state.raids).is_empty()
+	r.knowledge = RegionState.Knowledge.SIGHTED
+	sim.tick()
+	assert_bool(RebelRules.is_awake(sim.state)).is_true()
+	assert_int(sim.state.raid_rest_until).is_equal(sim.state.rebels_awake_hour + sim.data.balance.rebel_first_raid_days * 24)
+	sim.advance_hours(sim.state.raid_rest_until - sim.state.hour - 1)
+	assert_array(sim.state.raids).override_failure_message("nenhuma incursão antes do prazo").is_empty()
+
+
+func test_encontram_a_base_no_dia_do_despertar() -> void:
+	var sim := _sim()
+	sim.state.hour = (sim.data.balance.rebel_wake_day - 1) * 24 - 1
+	RebelRules.tick(sim.state, sim.data)
+	assert_bool(RebelRules.is_awake(sim.state)).is_false()
+	sim.state.hour += 1
+	RebelRules.tick(sim.state, sim.data)
+	assert_bool(RebelRules.is_awake(sim.state)).is_true()
+	assert_str(sim.state.events.entries[-1].text).contains("eles nos encontraram")
+
+
+func test_descansam_depois_de_cada_incursao() -> void:
+	var sim := _sim()
+	sim.state.rebels_awake_hour = 0
+	var raid: RaidState = _raid_at_base(sim, 16)
+	raid.soldiers = 0 # destruída na próxima hora
+	sim.state.hour = 20 * 24 + 3
+	RebelRules.tick(sim.state, sim.data)
+	assert_array(sim.state.raids).is_empty()
+	assert_int(sim.state.raid_rest_until).is_equal(sim.state.hour + sim.data.balance.rebel_raid_rest_days * 24)
+
+
+func test_salvar_guarda_o_estado_dos_rebeldes() -> void:
+	var a := _sim()
+	assert_int(_round_trip(a.state).rebels_awake_hour).is_equal(-1)
+	a.state.rebels_awake_hour = 100
+	a.state.raid_rest_until = 220
+	a.state.horde_rest_until = 300
+	var b: GameState = _round_trip(a.state)
+	assert_int(b.rebels_awake_hour).is_equal(100)
+	assert_int(b.raid_rest_until).is_equal(220)
+	assert_int(b.horde_rest_until).is_equal(300)
+
+
+func _round_trip(state: GameState) -> GameState:
+	var parsed: Variant = JSON.parse_string(Fixtures.json(state.to_dict()))
+	var dict: Dictionary = parsed
+	return GameState.from_dict(dict)

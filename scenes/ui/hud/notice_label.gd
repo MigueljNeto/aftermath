@@ -1,6 +1,6 @@
 class_name NoticeLabel
 extends PanelContainer
-## Aviso breve no HUD (J1: "Partida salva"). Some sozinho depois de alguns segundos;
+## Aviso breve no HUD. Some sozinho depois de alguns segundos;
 ## não entra no registro de acontecimentos.
 
 const SECONDS: float = 2.5

@@ -71,6 +71,14 @@ func test_instalacao_fica_no_canto_sul_para_a_ordem_de_desenho() -> void:
 	# O canto norte da área (onde o Tiled pôs o objeto) cai no pixel IMAGE_ORIGIN da imagem.
 	var north: Vector2 = view.position - view.front()
 	assert_vector(view.position + sprite.position + FacilityView.IMAGE_ORIGIN).is_equal(north)
+	# A imagem entra no y-sort em fatias, cada uma acima da linha da frente da área na sua
+	# coluna: quem está na frente da face sul (mais alto na tela que o canto sul) fica por cima.
+	var points: PackedVector2Array = view.slice_sort_points()
+	assert_int(points.size()).is_greater(1)
+	for p: Vector2 in points:
+		assert_float(p.y).is_less(view.front_edge_y(p.x) + 0.01)
+		assert_float(p.y).is_less(0.0)
+	assert_bool(view.y_sort_enabled).is_true()
 
 
 

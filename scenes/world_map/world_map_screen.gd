@@ -1,6 +1,6 @@
 class_name WorldMapScreen
 extends Node2D
-## Mapa global (ADR-021): desenhado a partir de WorldDefinition + WorldState, sem
+## Mapa global: desenhado a partir de WorldDefinition + WorldState, sem
 ## uma cena por região. Isométrico (etapa 3 da repaginação): regiões em losango
 ## coloridas pela infecção, borda pela facção, rotas visíveis com duração e perigo,
 ## locais com ícone por tipo. Zoom e arrasto pela PanZoomCamera.
@@ -19,13 +19,13 @@ const EXPEDITION_SIZE: float = 10.0
 const EXPEDITION_LIFT: float = 24.0
 const EXPEDITION_COLOR := Color(1, 0.85, 0.35)
 const EXPEDITION_PENDING_COLOR := Color(1, 0.4, 0.3)
-## Marcador de horda (Fase 5b): raio cresce com o tamanho.
+## Marcador de horda: raio cresce com o tamanho.
 const HORDE_COLOR := Color(0.85, 0.18, 0.15)
-## Marcador de incursão rebelde (Fase 5c).
+## Marcador de incursão rebelde.
 const RAID_COLOR := Color(0.6, 0.12, 0.12)
 
 ## Fundo isométrico da cidade (tools/iso_art.py, sem escala: pixel a pixel) e o pixel
-## dele que corresponde ao canto norte do mundo (iso_art.world_origin()).
+## dele que corresponde ao canto norte do mundo (iso_art.world_origin).
 const BACKGROUND: Texture2D = preload("res://assets/world/world_map_iso.png")
 const BACKGROUND_ORIGIN := Vector2(392, 56)
 ## Ícones dos tipos de local (tools/iso_art.py): res://assets/world/icons/<tipo>.png.
@@ -270,7 +270,8 @@ static func horde_radius(count: float) -> float:
 func horde_at(point: Vector2) -> int:
 	var points: Dictionary[int, Vector2] = horde_points()
 	for h: HordeState in _session.state().hordes:
-		if points[h.id].distance_to(point) <= horde_radius(h.count) + 2.0:
+		var size: float = maxf(h.count, h.target) if h.phase == HordeState.Phase.FORMING else h.count
+		if points[h.id].distance_to(point) <= horde_radius(size) + 2.0:
 			return h.id
 	return -1
 
@@ -285,13 +286,21 @@ func _draw_hordes(font: Font) -> void:
 				draw_dashed_line(a, b, Color(HORDE_COLOR, 0.8), 2.0, 5.0)
 	for h: HordeState in _session.state().hordes:
 		var p: Vector2 = points[h.id]
-		var r: float = horde_radius(h.count)
+		var forming: bool = h.phase == HordeState.Phase.FORMING
+		var r: float = horde_radius(maxf(h.count, h.target) if forming else h.count)
 		var selected_now: bool = _selected_kind == &"horde" and _selected_id == StringName(str(h.id))
 		if selected_now:
 			draw_circle(p, r + 4.0, Palette.AMBER)
 		draw_circle(p, r + 1.5, Color.BLACK)
-		draw_circle(p, r, Color(HORDE_COLOR, 0.85))
 		var label: String = "~%d" % (int(h.count / 10.0) * 10)
+		if forming:
+			# Reunião: disco esmaecido com o arco do progresso (contador visível).
+			var progress: float = HordeRules.gathering_progress(h, _session.data)
+			draw_circle(p, r, Color(HORDE_COLOR, 0.35))
+			draw_arc(p, r - 2.0, -PI / 2.0, -PI / 2.0 + TAU * progress, 32, Palette.AMBER, 3.0)
+			label = "%d%%" % roundi(progress * 100.0)
+		else:
+			draw_circle(p, r, Color(HORDE_COLOR, 0.85))
 		draw_string_outline(font, p + Vector2(-30, 4), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 11, 4, Color.BLACK)
 		draw_string(font, p + Vector2(-30, 4), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 11, Color.WHITE)
 

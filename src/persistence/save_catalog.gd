@@ -1,6 +1,6 @@
 class_name SaveCatalog
 extends RefCounted
-## Os slots de salvamento do jogo (J1, docs/proposta-salvamento-j1.md, aprovada):
+## Os slots de salvamento do jogo:
 ## 5 manuais, 3 automáticos em rodízio e 1 rápido. Lista os slots com o resumo
 ## (`meta`) gravado no save, escolhe o próximo automático e apaga. O formato do
 ## arquivo continua com o SaveService.

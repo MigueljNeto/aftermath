@@ -1,15 +1,16 @@
 class_name GameClock
 extends RefCounted
 ## Converte tempo real em ticks de simulação (1 tick = 1 hora de jogo).
-## Porte direto de `sim.Clock` (internal/sim/clock.go, ADR-009).
+## Porte direto de `sim.Clock` (internal/sim/clock.go).
 ##
 ## Começa pausado; ao despausar, retoma na última velocidade usada. É estado da
 ## sessão (não da partida): não é salvo, e um jogo carregado começa pausado.
 
 const MAX_SPEED: int = 3
 
-## Horas de jogo por segundo real em cada velocidade (índice 0 = pausado).
-const HOURS_PER_SECOND: Array[float] = [0.0, 2.0, 6.0, 24.0]
+## Horas de jogo por segundo real em cada velocidade (índice 0 = pausado): um dia leva
+## 120 s, 40 s e 10 s. O Go usava 2, 6 e 24 h/s (dias de 12 s na velocidade 1).
+const HOURS_PER_SECOND: Array[float] = [0.0, 0.2, 0.6, 2.4]
 
 var _speed: int = 0
 var _last: int = 1

@@ -1,6 +1,6 @@
 class_name ExpeditionPlanner
 extends Control
-## Janela de planejamento de uma expedição (Fase 4b-1): destino (vem do mapa),
+## Janela de planejamento de uma expedição: destino (vem do mapa),
 ## objetivo, soldados (individuais ou "os N mais preparados"), suprimentos (com a
 ## sugestão de ExpeditionQueries.estimate) e a estimativa. O botão Enviar fica
 ## desabilitado com o motivo de LaunchExpeditionCommand.validate.
@@ -61,6 +61,7 @@ func _ready() -> void:
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	_send = Button.new()
+	_send.name = "SendButton"
 	_send.text = "Enviar expedição"
 	_send.theme_type_variation = &"PrimaryButton"
 	_send.focus_mode = Control.FOCUS_NONE
@@ -104,7 +105,8 @@ func _build_right() -> Control:
 	box.add_child(ModalFrame.label("Objetivo", 15, Color.WHITE, false))
 	var row := HBoxContainer.new()
 	var group := ButtonGroup.new()
-	for o: ExpeditionState.Objective in [ExpeditionState.Objective.EXPLORE, ExpeditionState.Objective.COLLECT]:
+	for o: ExpeditionState.Objective in [ExpeditionState.Objective.EXPLORE, ExpeditionState.Objective.COLLECT,
+			ExpeditionState.Objective.STRIKE]:
 		var b := Button.new()
 		b.text = ExpeditionState.objective_name(o)
 		b.toggle_mode = true
@@ -166,6 +168,12 @@ func open(location_id: StringName) -> void:
 	var available: int = _session.state().base.soldiers.size()
 	_top_spin.max_value = maxi(1, available)
 	_top_spin.value = mini(data.balance.min_expedition, maxi(1, available))
+	var horde: HordeState = HordeRules.gathering_at(_session.state(), location_id)
+	if horde != null:
+		objective = ExpeditionState.Objective.STRIKE
+	_objective_buttons[ExpeditionState.Objective.STRIKE].disabled = horde == null
+	_objective_buttons[ExpeditionState.Objective.STRIKE].tooltip_text = "" if horde != null \
+			else "Só quando uma horda se reúne neste local."
 	_objective_buttons[objective].button_pressed = true
 	visible = true
 	select_most_prepared(int(_top_spin.value))
@@ -310,7 +318,11 @@ func refresh() -> void:
 	_route.text = _route_text()
 	var loc: LocationDefinition = data.world.location(destination)
 	var lootable: bool = data.world.location_type(loc.type_id).lootable
-	if objective == ExpeditionState.Objective.EXPLORE:
+	var horde: HordeState = HordeRules.gathering_at(state, destination)
+	if objective == ExpeditionState.Objective.STRIKE:
+		_objective_hint.text = "Combate a horda que se reúne aqui por até %d h: cada abate a deixa menor quando partir.%s" % [
+				data.balance.horde_strike_hours, "" if horde != null else " A horda já partiu."]
+	elif objective == ExpeditionState.Objective.EXPLORE:
 		_objective_hint.text = "Descobre o destino e o caminho. Não traz recursos."
 	elif state.world.location(destination).discovered and not lootable:
 		_objective_hint.text = "Este local não tem recursos para recolher: equivale a explorar."
@@ -339,10 +351,14 @@ func _estimate_text(members: Array[SoldierState]) -> String:
 		return "Não há rota conhecida até o destino."
 	var losses: float = est["losses"]
 	var lines: PackedStringArray = []
-	lines.append("Duração: ≈ %d h (ida e volta%s)" % [hours,
-			", com %d h de coleta" % roundi(data.balance.collect_hours)
-			if objective == ExpeditionState.Objective.COLLECT else ""])
-	lines.append("Baixas na viagem: %s" % ("≈ 0" if losses < 0.05 else "≈ %s" % Fmt.decimal(losses)))
+	var site: String = ""
+	if objective == ExpeditionState.Objective.COLLECT:
+		site = ", com %d h de coleta" % roundi(data.balance.collect_hours)
+	elif objective == ExpeditionState.Objective.STRIKE:
+		site = ", com até %d h de combate com a horda" % data.balance.horde_strike_hours
+	lines.append("Duração: ≈ %d h (ida e volta%s)" % [hours, site])
+	var label: String = "Baixas (viagem e combate)" if objective == ExpeditionState.Objective.STRIKE else "Baixas na viagem"
+	lines.append("%s: %s" % [label, "≈ 0" if losses < 0.05 else "≈ %s" % Fmt.decimal(losses)])
 	lines.append("Carga máxima: %d" % roundi(data.balance.carry_per_soldier * members.size()))
 	lines.append("Acontecimentos no caminho podem custar mais (as baixas de cada opção aparecem na hora de decidir).")
 	var short: PackedStringArray = []

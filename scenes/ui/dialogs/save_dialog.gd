@@ -1,6 +1,6 @@
 class_name SaveDialog
 extends Control
-## Janela de saves (J1, docs/proposta-salvamento-j1.md). Dois modos:
+## Janela de saves. Dois modos:
 ##   - SAVE: os 5 slots manuais; vazio grava, ocupado pede confirmação;
 ##   - LOAD: todos os saves (manuais, automáticos e rápido), do mais recente ao mais
 ##     antigo; carregar avisa que o progresso não salvo será perdido; apagar confirma.

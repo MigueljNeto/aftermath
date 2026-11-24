@@ -2,7 +2,7 @@ class_name GameSession
 extends Node
 ## Mantém a partida em andamento: a Simulation (regras e estado), as definições
 ## (GameData) e o GameClock (velocidade do tempo). É a ponte entre a simulação e
-## as telas (ADR-024): as telas recebem a sessão por `setup(session)`, leem o
+## as telas: as telas recebem a sessão por `setup(session)`, leem o
 ## estado, ouvem os sinais e pedem ações por `apply`. Não é autoload: vive em Main.
 
 ## Uma nova partida começou ou foi carregada (o objeto Simulation mudou).
@@ -15,11 +15,13 @@ signal changed
 signal event_logged(entry: GameLog.Entry)
 ## A velocidade (ou a pausa) mudou.
 signal speed_changed(speed: int, resume_speed: int)
-## Uma expedição espera decisão; o tempo já foi pausado (Q3).
+## Uma expedição espera decisão; o tempo já foi pausado.
 signal decision_required(expedition_id: int)
-## A base caiu (Q9): o tempo parou de vez.
+## A base caiu: o tempo parou de vez.
 signal defeated
-## A partida foi salva no slot (J1). Falhas do salvamento automático chegam em `save_failed`.
+## Zona segura estabelecida (o tempo pausa; a partida pode continuar).
+signal won
+## A partida foi salva no slot. Falhas do salvamento automático chegam em `save_failed`.
 signal saved(slot: String)
 signal save_failed(slot: String, reason: String)
 
@@ -29,7 +31,7 @@ const MAX_TICKS_PER_FRAME: int = 48
 var simulation: Simulation
 var data: GameData
 var clock := GameClock.new()
-## Slots de salvamento (J1).
+## Slots de salvamento.
 var saves := SaveCatalog.new()
 ## Salvamento automático diário (00:00). Desligado por padrão para testes e
 ## ferramentas; Main liga no jogo.
@@ -51,6 +53,7 @@ func use_state(state: GameState) -> void:
 		simulation.event_logged.disconnect(_on_event_logged)
 		simulation.decision_required.disconnect(_on_decision_required)
 		simulation.defeated.disconnect(_on_defeated)
+		simulation.won.disconnect(_on_won)
 		simulation.day_passed.disconnect(_on_day_passed)
 	simulation = Simulation.new(state, data)
 	simulation.hour_passed.connect(_on_hour_passed)
@@ -58,6 +61,7 @@ func use_state(state: GameState) -> void:
 	simulation.event_logged.connect(_on_event_logged)
 	simulation.decision_required.connect(_on_decision_required)
 	simulation.defeated.connect(_on_defeated)
+	simulation.won.connect(_on_won)
 	simulation.day_passed.connect(_on_day_passed)
 	clock.set_speed(0)
 	session_started.emit()
@@ -124,7 +128,7 @@ func autosave() -> String:
 	return reason
 
 
-## Há expedição esperando decisão? Enquanto houver, o tempo não volta a correr (Q3).
+## Há expedição esperando decisão? Enquanto houver, o tempo não volta a correr.
 func decision_pending() -> bool:
 	return simulation != null and simulation.has_pending_decision()
 
@@ -178,6 +182,12 @@ func _on_decision_required(expedition_id: int) -> void:
 		clock.set_speed(0)
 		_emit_speed()
 	decision_required.emit(expedition_id)
+
+
+func _on_won() -> void:
+	clock.set_speed(0)
+	_emit_speed()
+	won.emit()
 
 
 func _on_defeated() -> void:

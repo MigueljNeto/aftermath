@@ -1,10 +1,10 @@
 extends SceneTree
-## Relatório de balanceamento (J3a, docs/proposta-balanceamento-j3.md): roda cada
+## Relatório de balanceamento: roda cada
 ## estratégia automática em várias sementes e mostra, por métrica, a mediana e a faixa
 ## (mínimo–máximo). Uso:
-##   godot --headless --path . -s res://tools/balance_report.gd -- [--seeds 20] [--days 60]
+##   godot --headless --path. -s res://tools/balance_report.gd -- [--seeds 20] [--days 60]
 ##       [--strategy parado|construtor|explorador|equilibrado] (repetível; padrão: todas)
-##       [--set chave=valor ...]   (troca um número, para comparar; ver apply_override:
+##       [--set chave=valor...]   (troca um número, para comparar; ver apply_override:
 ##                                  campo do BalanceConfig, campo.recurso (ex.:
 ##                                  recruit_cost.ammo), producao.recurso (posto) ou
 ##                                  instalacao:efeito (ex.: farm:production_food, por nível))

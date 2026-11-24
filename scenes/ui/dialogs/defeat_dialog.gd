@@ -1,7 +1,7 @@
 class_name DefeatDialog
 extends Control
-## Fim de jogo (Q9): a base caiu. Mostra o dia e um resumo, e oferece nova partida,
-## carregar um save e voltar ao menu principal (J4).
+## Fim de jogo: a base caiu. Mostra o dia e um resumo, e oferece nova partida,
+## carregar um save e voltar ao menu principal.
 
 signal new_game_requested
 signal load_requested

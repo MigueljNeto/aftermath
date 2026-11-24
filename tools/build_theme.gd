@@ -1,6 +1,6 @@
 extends SceneTree
 ## Gera assets/ui/theme.tres (tema do projeto, gui/theme/custom) a partir de UiTheme.
-## Uso: godot --headless --path . -s res://tools/build_theme.gd
+## Uso: godot --headless --path. -s res://tools/build_theme.gd
 ## Rode de novo depois de mudar scenes/ui/theme/ (o teste test_ui_theme avisa).
 
 const PATH: String = "res://assets/ui/theme.tres"

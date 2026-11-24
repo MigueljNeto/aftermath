@@ -1,6 +1,6 @@
 class_name StateIO
 extends RefCounted
-## Ajudantes para gravar e ler o estado em JSON (ADR-025/027).
+## Ajudantes para gravar e ler o estado em JSON.
 ##
 ## Inteiros: o JSON devolve todo número como float; is_whole/to_int conferem e
 ## convertem sem acessos inseguros a Variant.

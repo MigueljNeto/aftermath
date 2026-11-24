@@ -1,6 +1,6 @@
 class_name OperationsScreen
 extends Control
-## Central de Operações (Fase 4b-2): tela cheia abaixo da barra superior, com as
+## Central de Operações: tela cheia abaixo da barra superior, com as
 ## abas Expedições, Soldados, Relatórios, Acontecimentos e Recursos. Só lê o
 ## estado e envia comandos existentes (Recuar). O tempo continua correndo; a aba
 ## visível é atualizada uma vez por quadro quando o estado muda.

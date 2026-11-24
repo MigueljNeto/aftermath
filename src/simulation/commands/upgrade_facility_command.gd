@@ -1,6 +1,6 @@
 class_name UpgradeFacilityCommand
 extends Command
-## Melhora uma instalação em um nível; no nível 0 (inoperante), restaura (Q4).
+## Melhora uma instalação em um nível; no nível 0 (inoperante), restaura.
 ## Paga na hora e inicia a obra; o nível sobe quando ela termina.
 ## Go: UpgradeFacility (internal/sim/command.go) + BuildFacility (facilities_ext.go).
 

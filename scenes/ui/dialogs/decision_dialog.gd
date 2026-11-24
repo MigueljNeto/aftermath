@@ -1,7 +1,7 @@
 class_name DecisionDialog
 extends Control
-## Diálogo de decisão de um acontecimento de expedição (Fase 4b). Abre sozinho
-## quando uma expedição pede decisão (o tempo já está pausado, Q3) e mostra, para
+## Diálogo de decisão de um acontecimento de expedição. Abre sozinho
+## quando uma expedição pede decisão (o tempo já está pausado) e mostra, para
 ## cada opção, os efeitos e as baixas estimadas (OptionEstimate). Com várias
 ## decisões pendentes, mostra uma de cada vez.
 

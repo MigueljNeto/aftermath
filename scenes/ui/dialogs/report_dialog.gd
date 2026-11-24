@@ -4,7 +4,7 @@ extends Control
 ## Abre quando a expedição termina; não pausa o tempo. Com várias, uma de cada vez.
 ## O histórico completo dos relatórios fica na aba Relatórios da Central de Operações.
 ## Fechar marca o relatório como visto (ExpeditionState.report_seen, salvo com a
-## partida): um relatório não visto reaparece depois de carregar (J1).
+## partida): um relatório não visto reaparece depois de carregar.
 
 const WIDTH: float = 600.0
 

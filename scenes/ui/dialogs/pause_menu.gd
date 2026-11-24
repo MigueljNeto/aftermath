@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends Control
-## Menu de pausa (J1): Continuar, Salvar, Carregar, Nova partida, Menu principal (J4) e
+## Menu de pausa: Continuar, Salvar, Carregar, Nova partida, Menu principal e
 ## Sair. Abrir pausa o tempo; fechar (Continuar) retoma a velocidade de antes, se estava
 ## correndo.
 

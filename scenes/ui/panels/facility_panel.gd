@@ -2,7 +2,7 @@ class_name FacilityPanel
 extends PanelContainer
 ## Painel da instalação selecionada: nível, efeitos (atual → próximo), situação,
 ## melhoria/restauração e ações próprias (recrutar no quartel). Os botões ficam
-## desabilitados com o motivo vindo de `Command.validate` (ADR-008/024).
+## desabilitados com o motivo vindo de `Command.validate`.
 ## Equivale à janela de instalação do Go (internal/ui/facility.go).
 
 ## O jogador fechou o painel.

@@ -2,9 +2,9 @@ class_name Fixtures
 extends RefCounted
 ## Apoio aos testes: definições padrão, partidas prontas e atalhos de tempo.
 ##
-## `data()` desliga as regras do mundo vivo (Fase 5: deriva e crescimento dos infectados,
+## `data` desliga as regras do mundo vivo (Fase 5: deriva e crescimento dos infectados,
 ## contágio, defesa da base, hordas, recrutamento e incursões rebeldes), para os testes das Fases 1–4 medirem só o que
-## testam. Testes da Fase 5 usam `live_data()` / `live_sim()` (as definições reais).
+## testam. Testes da Fase 5 usam `live_data` / `live_sim` (as definições reais).
 
 static var _live: GameData
 static var _data: GameData
@@ -34,7 +34,8 @@ static func data() -> GameData:
 		_data.balance.base_front_share = 0.0
 		_data.balance.horde_daily_chance = 0.0
 		_data.balance.rebel_recruit_per_day = 0
-		_data.balance.rebel_raid_from_day = 1000000
+		_data.balance.rebel_wake_day = 1000000
+		_data.balance.rebel_first_raid_days = 1000000
 		_data.scenario = src.scenario
 		_data.world = src.world
 		_data.events = src.events
@@ -199,10 +200,25 @@ static func clear_save_dir(path: String) -> void:
 
 
 ## Cena principal pronta para os testes (ainda fora da árvore): sem a tela inicial e
-## com a semente padrão, como nas opções de validação (J4).
+## com a semente padrão, como nas opções de validação.
 static func main_scene() -> Node:
 	var scene: PackedScene = load("res://scenes/main/main.tscn")
 	var main: Node = scene.instantiate()
 	main.set("show_title", false)
 	main.set("random_seed", false)
 	return main
+
+
+## Cópia das definições reais com a configuração duplicada (para o teste mudar números
+## sem afetar os outros).
+static func live_copy() -> GameData:
+	var src: GameData = live_data()
+	var copy := GameData.new()
+	copy.balance = src.balance.duplicate(true)
+	copy.scenario = src.scenario
+	copy.world = src.world
+	copy.events = src.events
+	copy.clues = src.clues
+	for id: StringName in src.facility_ids():
+		copy.add_facility(src.facility(id))
+	return copy

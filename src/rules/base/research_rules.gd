@@ -1,6 +1,6 @@
 class_name ResearchRules
 extends RefCounted
-## Pesquisa (Fase 5d; Go: internal/sim/facilities_ext.go). Um projeto de cada vez; trocar
+## Pesquisa. Um projeto de cada vez; trocar
 ## perde o progresso. O Centro de pesquisa dá 3 pontos por dia por nível; enquanto há
 ## projeto, gasta 0,5 medicamento por ponto (no consumo diário, como no Go) e, sem
 ## medicamentos, para. Cada projeto concluído traz uma vantagem permanente.

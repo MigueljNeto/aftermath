@@ -1,6 +1,6 @@
 class_name TitleScreen
 extends Control
-## Tela inicial (J4, docs/proposta-fluxo-j4.md, aprovada): título e lema por cima da
+## Tela inicial: título e lema por cima da
 ## base escurecida; Continuar (o save mais recente), Nova partida, Carregar partida e
 ## Sair do jogo. Só mostra e avisa: quem age é Main.
 

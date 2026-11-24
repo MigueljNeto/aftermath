@@ -79,16 +79,24 @@ func _show_action(text: String, reason: String) -> void:
 func _on_action() -> void:
 	if _kind == &"location":
 		expedition_requested.emit(_id)
+	elif _kind == &"horde":
+		var h: HordeState = _horde()
+		if h != null:
+			expedition_requested.emit(h.path[0])
 	elif _kind == &"expedition":
 		_session.apply(RecallExpeditionCommand.new(String(_id).to_int()))
 
 
 ## Motivo pelo qual não dá para mandar uma expedição ao local ("" = dá).
 func expedition_reason() -> String:
+	return expedition_reason_to(_id)
+
+
+func expedition_reason_to(location_id: StringName) -> String:
 	var data: GameData = _session.data
-	if _id == data.world.home_location:
+	if location_id == data.world.home_location:
 		return "É a sua base."
-	var result: Dictionary = WorldQueries.shortest_path(data.world.home_location, _id, data.world, data.balance,
+	var result: Dictionary = WorldQueries.shortest_path(data.world.home_location, location_id, data.world, data.balance,
 			_session.state().world, true)
 	var hours: int = result["hours"]
 	if hours < 0:
@@ -121,12 +129,16 @@ func _fill_expedition(lines: PackedStringArray) -> void:
 			lines.append(line)
 
 
-func _fill_horde(lines: PackedStringArray) -> void:
-	var data: GameData = _session.data
-	var h: HordeState = null
+func _horde() -> HordeState:
 	for item: HordeState in _session.state().hordes:
 		if item.id == String(_id).to_int():
-			h = item
+			return item
+	return null
+
+
+func _fill_horde(lines: PackedStringArray) -> void:
+	var data: GameData = _session.data
+	var h: HordeState = _horde()
 	_title.text = "Horda"
 	if h == null:
 		_subtitle.text = "Dispersou-se"
@@ -134,10 +146,21 @@ func _fill_horde(lines: PackedStringArray) -> void:
 	_subtitle.text = HordeState.phase_name(h.phase)
 	lines.append("Infectados: ~%d" % (int(h.count / 10.0) * 10))
 	lines.append("Origem: %s" % data.world.region(h.origin_region).display_name)
-	if h.phase == HordeState.Phase.ATTACKING:
-		lines.append("Atacando a base agora.")
-	else:
-		lines.append("Chega à base em ≈ %d h" % ceili(HordeRules.hours_to_base(h, data)))
+	lines.append("Alvo: %s" % HordeRules.target_name(h, data))
+	match h.phase:
+		HordeState.Phase.FORMING:
+			lines.append("Reunião: %d%% · tamanho ao partir ≈ %d" % [roundi(HordeRules.gathering_progress(h, data) * 100.0),
+					int(h.target / 10.0) * 10])
+			lines.append("Parte em ≈ %d h" % maxi(0, data.balance.horde_forming_hours - h.hours))
+			lines.append("Chega ao alvo em ≈ %d h" % ceili(HordeRules.hours_to_base(h, data)))
+			lines.append("Uma expedição pode enfraquecê-la antes que parta.")
+			var why: String = expedition_reason_to(h.path[0])
+			_show_action("Combater a horda", why)
+		HordeState.Phase.ATTACKING:
+			lines.append("Atacando %s agora; desiste em ≈ %d h." % [HordeRules.target_name(h, data),
+					maxi(0, data.balance.horde_attack_hours - h.hours)])
+		_:
+			lines.append("Chega ao alvo em ≈ %d h" % ceili(HordeRules.hours_to_base(h, data)))
 	lines.append("Força da defesa da base: %s" % Fmt.decimal(DefenseRules.force(_session.state(), data)))
 
 

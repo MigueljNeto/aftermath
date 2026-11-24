@@ -1,6 +1,6 @@
 class_name SoldierState
 extends RefCounted
-## Um soldado (Q2: soldados individuais; civis continuam agregados).
+## Um soldado.
 ## No Go, treino e equipamento eram médias por unidade; aqui são por soldado,
 ## com as mesmas taxas.
 

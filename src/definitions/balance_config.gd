@@ -2,8 +2,7 @@ class_name BalanceConfig
 extends Resource
 ## Números de balanceamento (DEFINIÇÃO: não muda durante a partida).
 ## Cada valor indica sua origem no projeto Go (internal/sim/balance.go, salvo
-## indicação). Valores sem origem no Go só entram depois de aprovados
-## (docs/migracao-godot.md, seção 10).
+## indicação). Valores sem origem no Go só entram depois de aprovados pelo responsável.
 
 @export_group("Tempo")
 ## Hora do dia em que a partida começa (dia 1). Go: StartHour.
@@ -32,7 +31,7 @@ extends Resource
 ## Munição por soldado em treinamento, por dia. Go: TrainingAmmoPerDay.
 @export var training_ammo_per_day: float = 0.10
 ## Materiais por soldado equipado pela oficina. Go: MaterialsPerEquip (facilities_ext.go) = 2,0;
-## J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 1,0 (a Oficina gastava toda a produção de materiais).
+## Ajustado para 1,0 (a Oficina gastava toda a produção de materiais).
 @export var materials_per_equip: float = 1.0
 
 @export_group("Mapa global")
@@ -67,8 +66,7 @@ extends Resource
 @export_group("Expedições")
 ## Menor grupo. Go: MinPatrol.
 @export var min_expedition: int = 5
-## Aprovado em 2026-11-09 (docs/proposta-expedicoes-fase4.md):
-## multiplicador das perdas por desgaste na viagem (os combates de acontecimentos são integrais).
+## Multiplicador das perdas por desgaste na viagem (os combates de acontecimentos são integrais).
 @export var travel_attrition: float = 0.5
 ## Carga por soldado (soma de todos os recursos; suprimentos não ocupam carga).
 @export var carry_per_soldier: float = 10.0
@@ -81,15 +79,14 @@ extends Resource
 ## Área de uma célula de infestação do Go (4 × 4 tiles), para a densidade das regiões.
 @export var cell_tiles: int = 16
 
-@export_group("Mundo vivo (Fase 5; docs/proposta-mundo-vivo-fase5.md)")
+@export_group("Mundo vivo")
 ## Fração por hora dos infectados de uma região que se espalha para as vizinhas (divide
 ## igualmente). Adaptação de InfectedSpread (2%/h por célula de 4 tiles) para regiões de
-## ~44 tiles: 0,02 × 4/44 ≈ 0,0018; calibrada pela metade (configuração B, aprovada em
-## 2026-11-15; docs/proposta-mundo-vivo-fase5.md).
+## ~44 tiles: 0,02 × 4/44 ≈ 0,0018; calibrada pela metade.
 @export var region_spread: float = 0.0009
 ## Fração por hora de uma região sem humanos que anda para a vizinha com humanos (Base
 ## Militar, região rebelde). Adaptação de InfectedAttraction (0,8%/h): 0,008 × 4/44 ≈
-## 0,0007; calibrada pela metade (configuração B).
+## 0,0007; calibrada pela metade.
 @export var region_attraction: float = 0.00035
 ## Fração por hora dos sobreviventes dispersos (regiões sem controle) infectada. Go: SurvivorInfection.
 @export var survivor_infection: float = 0.0005
@@ -113,35 +110,49 @@ extends Resource
 @export var ambient_breach_margin: float = 400.0
 ## Infectados excedentes por ponto de dano, por hora. Go: BreachPerTile (1 tile da zona).
 @export var breach_per_damage: float = 150.0
-## Pontos de dano para uma instalação perder um nível (Q6). Derivado: a zona do Go tinha
+## Pontos de dano para uma instalação perder um nível. Derivado: a zona do Go tinha
 ## ~638 tiles (33% do bairro militar) e caía com o núcleo; Quartel e Abrigo (1 nível cada
 ## no início) perdem tudo com metade disso cada. Calibrado.
 @export var damage_per_level: float = 319.0
 ## Hordas (Go: internal/sim/balance.go).
 @export var horde_min_cluster: float = 450.0
 ## Pico da concentração em relação à densidade média da região (no Go, ruído de 0,35× a
-## 1,65× e o foco do surto em volta do hospital). Calibrado em 1,5 (configuração B da Fase 5);
-## J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 2,5 (mais pressão depois do começo calmo).
+## 1,65× e o foco do surto em volta do hospital). Calibrado em 1,5;
+## Ajustado para 2,5 (mais pressão depois do começo calmo).
 @export var horde_cluster_peak: float = 2.5
 @export var horde_take: float = 0.6
 @export var horde_daily_chance: float = 0.15
 ## Tiles por hora (os soldados andam travel_speed).
 @export var horde_speed: float = 1.0
 @export var horde_min_size: float = 30.0
-@export var horde_forming_hours: int = 6
-## Go: 3; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 10 (começo mais calmo, B3).
+## Horas que a horda passa se reunindo na origem, com contador visível, antes de marchar.
+## Go: 6;: 4 dias.
+@export var horde_forming_hours: int = 96
+## Dias sem nova horda depois que uma termina (uma horda por vez).
+@export var horde_rest_days: int = 6
+## Horas atacando a base até a horda desistir e voltar à origem.
+@export var horde_attack_hours: int = 24
+## Horas de combate de uma expedição "Combater horda" contra a horda que se reúne no
+## destino (as mesmas da coleta, collect_hours).
+@export var horde_strike_hours: int = 6
+## Go: 3; ajustado para 10 (começo mais calmo).
 @export var horde_grace_days: int = 10
 ## Rebeldes e guerra entre facções (Go: internal/sim/balance.go). Sem expansão por enquanto.
-## Go: 1; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 2.
+## Go: 1; ajustado para 2.
 @export var rebel_recruit_per_day: int = 2
 ## Recrutam só se a população da região passar disto. Go: rebels.go (> 100).
 @export var rebel_recruit_min_population: int = 100
-## Go: dia 10; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 14 (começo mais calmo, B3).
-@export var rebel_raid_from_day: int = 14
-## Os rebeldes atacam se a força da incursão ≥ isto × a defesa. Go: 1,5; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 0,5
+## Os rebeldes ficam inativos (sem recrutar nem atacar) até o jogador avistar a região
+## deles ou até este dia, quando eles encontram a base.
+@export var rebel_wake_day: int = 30
+## Dias entre o despertar e a primeira incursão.
+@export var rebel_first_raid_days: int = 5
+## Dias de descanso depois que uma incursão termina.
+@export var rebel_raid_rest_days: int = 8
+## Os rebeldes atacam se a força da incursão ≥ isto × a defesa. Go: 1,5; ajustado para 0,5
 ## (antes, nunca atacavam uma base forte).
 @export var rebel_raid_ratio: float = 0.5
-## Fração dos soldados rebeldes que sai em incursão. Go: 0,4; J3b (docs/proposta-balanceamento-j3.md, configuração B, aprovada em 2026-11-16): 0,6.
+## Fração dos soldados rebeldes que sai em incursão. Go: 0,4; ajustado para 0,6.
 @export var rebel_raid_share: float = 0.6
 @export var rebel_raid_min: int = 10
 @export var rebel_raid_hours: int = 48

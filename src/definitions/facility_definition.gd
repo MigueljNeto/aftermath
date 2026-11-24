@@ -1,9 +1,9 @@
 class_name FacilityDefinition
 extends Resource
-## Tipo de instalação da base (DEFINIÇÃO, ADR-020). O estado de cada instalação
+## Tipo de instalação da base (DEFINIÇÃO). O estado de cada instalação
 ## (nível, obra) fica em FacilityState, que referencia esta definição pelo `id`.
 ##
-## Fórmulas do Go (internal/sim/facility.go), com o nível 0 = inoperante (Q4):
+## Fórmulas do Go (internal/sim/facility.go), com o nível 0 = inoperante:
 ##   custo de L → L+1    = base_cost × max(L, 1)
 ##   duração da obra     = horas por nível (BalanceConfig) × max(L, 1)
 ##   manutenção diária   = upkeep_per_level × L

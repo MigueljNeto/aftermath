@@ -1,6 +1,6 @@
 class_name ExpeditionRules
 extends RefCounted
-## O andamento das expedições, hora a hora (docs/proposta-expedicoes-fase4.md, aprovada).
+## O andamento das expedições, hora a hora.
 ##
 ## Ordem de uma hora: consumo → desgaste (combate de campo do Go × 0,5) →
 ## perda total? → situações (comida, munição, metade do grupo) → espera, movimento
@@ -153,6 +153,9 @@ static func _travel(ctx: EffectContext) -> void:
 static func _at_destination(ctx: EffectContext) -> void:
 	var e: ExpeditionState = ctx.expedition
 	var loc: LocationDefinition = ctx.data.world.location(e.destination)
+	if e.objective == ExpeditionState.Objective.STRIKE:
+		_strike(ctx)
+		return
 	if not e.arrival_done:
 		e.arrival_done = true
 		var ev: EventDefinition = EventRunner.arrival_event(loc.type_id, ctx.data)
@@ -171,6 +174,30 @@ static func _at_destination(ctx: EffectContext) -> void:
 		if e.site_hours_left == 0:
 			collect(ctx, 1.0, &"")
 		return
+	turn_back(e, ctx.data)
+	ctx.note("Início da volta.")
+
+
+## "Combater horda": no lugar do acontecimento de chegada e da coleta, combate a horda
+## que se reúne no destino por algumas horas (ou até ela partir ou acabar) e volta.
+static func _strike(ctx: EffectContext) -> void:
+	var e: ExpeditionState = ctx.expedition
+	if not e.arrival_done:
+		e.arrival_done = true
+		e.collection_settled = true
+		e.site_hours_left = ctx.data.balance.horde_strike_hours
+		ctx.note("Combate com a horda (até %d h)." % e.site_hours_left)
+	var h: HordeState = HordeRules.gathering_at(ctx.state, e.destination)
+	if e.site_hours_left > 0 and h != null and h.count > 0.0:
+		var kills: float = ExpeditionCombat.horde_hour(ctx, h)
+		e.strike_kills += kills
+		e.site_hours_left -= 1
+		if e.members.is_empty() or e.site_hours_left > 0:
+			return
+	elif h == null:
+		ctx.note("Não há mais horda reunida aqui.")
+	ctx.note("Combate com a horda encerrado: %d infectados abatidos." % roundi(e.strike_kills))
+	e.site_hours_left = 0
 	turn_back(e, ctx.data)
 	ctx.note("Início da volta.")
 

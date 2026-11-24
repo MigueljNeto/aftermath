@@ -1,6 +1,6 @@
 class_name DefenseRules
 extends RefCounted
-## Defesa da base (Fase 5b; Go: tickZoneDefense em internal/sim/combat.go):
+## Defesa da base:
 ##   - ameaça = infectados da faixa de fronteira (uma fração dos da região da base) +
 ##     hordas atacando;
 ##   - os soldados na base (não os de expedição) abatem min(ameaça, força × abates por
@@ -8,8 +8,8 @@ extends RefCounted
 ##   - o excedente que a defesa não segura causa baixas (atendimento médico salva parte);
 ##   - se o que sobra passar de força × (razão de ruptura + fortificação) — sem horda, com
 ##     uma margem extra —, a ruptura acumula dano; a cada `damage_per_level` de dano, uma
-##     instalação perde um nível (Q6);
-##   - derrota (Q9): Quartel e Abrigo em ruína juntos, ou sem soldados nem sobreviventes.
+##     instalação perde um nível;
+##   - derrota: Quartel e Abrigo em ruína juntos, ou sem soldados nem sobreviventes.
 
 const WARNING_HOURS: int = 12
 const FORTIFICATION: StringName = &"fortification"
@@ -92,7 +92,7 @@ static func apply_losses(state: GameState, data: GameData, expected: float, sour
 
 
 ## Dano de ruptura (infectados, hordas ou incursões): a cada `damage_per_level`, uma
-## instalação perde um nível (Q6).
+## instalação perde um nível.
 static func add_damage(state: GameState, data: GameData, damage: float) -> void:
 	var base: BaseState = state.base
 	base.damage_acc += damage
@@ -122,7 +122,7 @@ static func _damage_target(state: GameState) -> FacilityState:
 	return candidates[state.rng.randi_range(0, candidates.size() - 1)]
 
 
-## Derrota (Q9): Quartel e Abrigo em ruína juntos, ou ninguém na base nem em expedição.
+## Derrota: Quartel e Abrigo em ruína juntos, ou ninguém na base nem em expedição.
 static func is_defeated(state: GameState) -> bool:
 	var base: BaseState = state.base
 	if base.facility_level(&"barracks") == 0 and base.facility_level(&"shelter") == 0:

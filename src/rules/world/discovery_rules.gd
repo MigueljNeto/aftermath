@@ -1,6 +1,6 @@
 class_name DiscoveryRules
 extends RefCounted
-## Revelação do mapa (docs/proposta-mundo-fase3.md, seção 6, aprovada):
+## Revelação do mapa:
 ## - explorar um local o revela, e as rotas que saem dele passam a ser visíveis;
 ## - chegar a uma região a torna avistada, e as vizinhas também;
 ## - uma região com todos os locais descobertos fica explorada.

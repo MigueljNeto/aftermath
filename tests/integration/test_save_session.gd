@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## GameSession: salvar, carregar e salvamento automático diário (J1).
+## GameSession: salvar, carregar e salvamento automático diário.
 
 var _session: GameSession
 

@@ -1,6 +1,6 @@
 class_name RaidState
 extends RefCounted
-## Incursão rebelde contra a base (Fase 5c; Go: unidade Raid em internal/sim/warfare.go).
+## Incursão rebelde contra a base.
 ## Os soldados saem da guarnição da região rebelde, marcham pelas rotas, atacam a base e
 ## voltam (com metade das baixas ou depois do tempo máximo).
 

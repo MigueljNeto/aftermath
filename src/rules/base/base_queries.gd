@@ -74,8 +74,8 @@ static func workshop_demand(base: BaseState, data: GameData) -> float:
 	return 0.0
 
 
-## Produção diária (Q1, opção d): a do posto (cenário) + a das instalações produtoras.
-## As expedições trarão recursos à parte (Fase 4).
+## Produção diária: a do posto (cenário) + a das instalações produtoras.
+## As expedições trarão recursos à parte.
 static func production(base: BaseState, data: GameData) -> ResourceBag:
 	var bag: ResourceBag = data.scenario.base_production.to_bag()
 	for kind: ResourceType.Kind in ResourceType.all():

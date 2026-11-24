@@ -1,6 +1,6 @@
 class_name Palette
 extends RefCounted
-## Cores da interface, estilo "militar tático" (aprovado em 2026-11-15): verde-oliva
+## Cores da interface, estilo "militar tático": verde-oliva
 ## escuro e cáqui, com âmbar de destaque. Toda cor de interface sai daqui.
 
 ## Fundo atrás das telas.

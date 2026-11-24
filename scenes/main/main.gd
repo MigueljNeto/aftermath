@@ -1,9 +1,9 @@
 extends Node
 ## Cena raiz. Cria a partida, liga as telas e o HUD à sessão, troca entre as
 ## telas (Base, Mapa global e Central de Operações) e trata os atalhos globais.
-## Salvar e carregar (J1): menu de pausa (Esc ou botão Menu), F5/F9 (rápido),
+## Salvar e carregar: menu de pausa (Esc ou botão Menu), F5/F9 (rápido),
 ## salvamento automático diário e ao fechar a janela.
-## Tela inicial (J4): aparece ao abrir o jogo sem opções; o menu de pausa e a janela de
+## Tela inicial: aparece ao abrir o jogo sem opções; o menu de pausa e a janela de
 ## derrota voltam a ela.
 ## Opções de linha de comando: ver CommandLineOptions.
 
@@ -37,6 +37,11 @@ var random_seed: bool = true
 @onready var _confirm: ConfirmDialog = %ConfirmDialog
 @onready var _notice: NoticeLabel = %NoticeLabel
 @onready var _title: TitleScreen = %TitleScreen
+## Nova partida começa com a introdução guiada (os testes a desligam).
+@export var tutorial_enabled: bool = true
+var _goal := GoalPanel.new()
+var _tutorial := TutorialPanel.new()
+var _victory := VictoryDialog.new()
 
 
 func _ready() -> void:
@@ -64,6 +69,17 @@ func _ready() -> void:
 	_defeat.new_game_requested.connect(_new_game)
 	_defeat.load_requested.connect(func() -> void: _save_dialog.open(SaveDialog.Mode.LOAD, false))
 	_defeat.main_menu_requested.connect(open_title)
+	_goal.name = "GoalPanel"
+	_resource_bar.add_sibling(_goal)
+	_goal.setup(_session)
+	_victory.name = "VictoryDialog"
+	_defeat.add_sibling(_victory)
+	_victory.setup(_session)
+	_tutorial.name = "TutorialPanel"
+	_goal.add_sibling(_tutorial)
+	_tutorial.setup(_session, self)
+	_victory.new_game_requested.connect(_new_game)
+	_victory.main_menu_requested.connect(open_title)
 	_title.setup(_session)
 	_title.continue_requested.connect(func(slot: String) -> void:
 		var reason: String = _session.load_game(slot)
@@ -152,7 +168,7 @@ func _close_title() -> void:
 
 
 func _set_hud_visible(on: bool) -> void:
-	for node: Control in [_resource_bar, _screen_tabs, _time_panel]:
+	for node: Control in [_resource_bar, _screen_tabs, _time_panel, _goal]:
 		node.visible = on
 	_event_feed.visible = on and _screen != ScreenTabs.OPS
 
@@ -167,7 +183,37 @@ func _new_game() -> void:
 	_pause_menu.dismiss()
 	_close_title()
 	_session.start_new_game(_session.data, randi() if random_seed else CommandLineOptions.DEFAULT_SEED)
+	if tutorial_enabled:
+		_session.state().tutorial_step = 0
 	show_screen(ScreenTabs.BASE)
+
+
+func base_selected() -> StringName:
+	return _base_screen.selected()
+
+
+func hud_visible() -> bool:
+	return _time_panel.visible
+
+
+## O que a introdução destaca em cada passo (TutorialPanel).
+func tutorial_targets(step_id: String) -> Array:
+	match step_id:
+		"barracks":
+			return [_base_screen.view(&"barracks")]
+		"recruit":
+			return [_facility_panel.get_node("%RecruitButton")]
+		"upgrade":
+			return [_base_screen.view(&"farm"), _facility_panel.get_node("%UpgradeButton")]
+		"time":
+			return [_time_panel.get_node("%PauseButton")]
+		"map":
+			return [_screen_tabs.get_node("%MapButton")]
+		"expedition":
+			return [_world_panel.get_node("%ActionButton"), _planner.find_child("SendButton", true, false)]
+		"ops":
+			return [_screen_tabs.get_node("%OpsButton")]
+	return []
 
 
 ## Depois de trocar a partida: fecha menu, tela inicial e painéis e avisa.
@@ -284,18 +330,25 @@ func _prepare(options: CommandLineOptions) -> void:
 		DiscoveryRules.reveal_all(data.world, _session.state().world)
 	for id: StringName in options.launch:
 		_report(_launch(id), "--launch %s" % id)
+	if options.attack != "":
+		_start_attack(options.attack)
 	for _i: int in options.hours:
 		if options.choose >= 0:
 			for e: ExpeditionState in ExpeditionQueries.pending(_session.state()):
 				_report(_choose(e, options.choose), "--choose %d" % options.choose)
 		_session.simulation.tick()
 	_base_screen.day_night().snap() # sem transição depois de simular as horas
+	if options.attack != "":
+		_base_screen.battle().sync()
+		_base_screen.battle().settle()
 	if options.dismiss_reports:
 		_session.changed.emit() # enfileira os relatórios das expedições que voltaram
 		while _report_dialog.visible:
 			_report_dialog.close_report()
 	_session.set_speed(options.speed)
 	show_screen(options.screen)
+	if options.tutorial > 0:
+		_session.state().tutorial_step = mini(options.tutorial, TutorialPanel.STEPS.size()) - 1
 	if options.zoom != 1.0:
 		_base_screen.zoom_at(options.zoom, get_viewport().get_visible_rect().size / 2.0)
 	if options.ops_tab >= 0:
@@ -365,3 +418,22 @@ func _take_screenshot(path: String) -> void:
 	if err != OK:
 		push_error("não foi possível salvar a captura em %s: %s" % [path, error_string(err)])
 	get_tree().quit(0 if err == OK else 1)
+
+
+## --attack: horda e/ou incursão já atacando a base (validação visual do combate).
+func _start_attack(who: String) -> void:
+	var state: GameState = _session.state()
+	var data: GameData = _session.data
+	if who != "raid":
+		var h: HordeState = HordeRules.form_toward(state, data, &"hospital", &"")
+		if h != null:
+			h.count = h.target
+			h.position_index = h.path.size() - 1
+			h.phase = HordeState.Phase.ATTACKING
+	if who != "horde":
+		state.rebels_awake_hour = state.hour
+		var r: RaidState = RebelRules.launch(state, data, 20)
+		if r != null:
+			r.position_index = r.path.size() - 1
+			r.phase = RaidState.Phase.ATTACKING
+	_session.changed.emit()

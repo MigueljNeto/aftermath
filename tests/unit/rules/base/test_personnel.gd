@@ -107,7 +107,7 @@ func test_oficina_equipa_os_menos_equipados_primeiro() -> void:
 
 
 func test_oficina_para_sem_materiais() -> void:
-	# Sem produção do posto: com materiais a 1 por equipamento (J3b), a produção diária
+	# Sem produção do posto: com materiais a 1 por equipamento, a produção diária
 	# passou a superar o gasto da oficina e o estoque não ficaria em zero.
 	var sim := Fixtures.sim_without_production()
 	sim.state.base.stock = ResourceBag.of(900, 900, 900, 900, 900)

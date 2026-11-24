@@ -85,7 +85,7 @@ func refresh() -> void:
 	_defense.text = "\n".join(defense_lines())
 
 
-## Linhas da defesa da base (Fase 5b): força, ameaça, hordas e munição.
+## Linhas da defesa da base: força, ameaça, hordas e munição.
 func defense_lines() -> PackedStringArray:
 	var state: GameState = _session.state()
 	var data: GameData = _session.data
@@ -95,12 +95,24 @@ func defense_lines() -> PackedStringArray:
 			Fmt.decimal(DefenseRules.force(state, data)), roundi(DefenseRules.front_threat(state, data))])
 	for h: HordeState in state.hordes:
 		if h.phase == HordeState.Phase.ATTACKING:
-			lines.append("Horda de ~%d atacando a base!" % (int(h.count / 10.0) * 10))
+			lines.append("Horda de ~%d atacando %s%s Desiste em ≈ %d h." % [int(h.count / 10.0) * 10,
+					HordeRules.target_name(h, data), "!" if h.targets_base() else ".",
+					maxi(0, data.balance.horde_attack_hours - h.hours)])
+		elif h.phase == HordeState.Phase.FORMING:
+			lines.append("Horda se reunindo em %s: %d%% (≈ %d ao partir); contra %s, chega em ≈ %d h" % [
+					data.world.region(h.origin_region).display_name,
+					roundi(HordeRules.gathering_progress(h, data) * 100.0), int(h.target / 10.0) * 10,
+					HordeRules.target_name(h, data), ceili(HordeRules.hours_to_base(h, data))])
 		else:
-			lines.append("Horda de ~%d de %s: chega em ≈ %d h" % [int(h.count / 10.0) * 10,
-					data.world.region(h.origin_region).display_name, ceili(HordeRules.hours_to_base(h, data))])
+			lines.append("Horda de ~%d de %s contra %s: chega em ≈ %d h" % [int(h.count / 10.0) * 10,
+					data.world.region(h.origin_region).display_name, HordeRules.target_name(h, data),
+					ceili(HordeRules.hours_to_base(h, data))])
 	if attacking.is_empty() and state.hordes.is_empty():
 		lines.append("Nenhuma horda a caminho.")
+	if not RebelRules.is_awake(state):
+		lines.append("Rebeldes: ainda não fizeram contato.")
+	elif state.raids.is_empty() and state.hour < state.raid_rest_until:
+		lines.append("Rebeldes: sem incursão por ≈ %d dia(s)." % ceili((state.raid_rest_until - state.hour) / 24.0))
 	for r: RaidState in state.raids:
 		match r.phase:
 			RaidState.Phase.MARCHING:

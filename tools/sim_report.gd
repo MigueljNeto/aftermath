@@ -1,8 +1,8 @@
 extends SceneTree
-## Relatório de calibração (Fase 5): simula N dias e imprime, por dia escolhido, a
+## Relatório de calibração: simula N dias e imprime, por dia escolhido, a
 ## infecção das regiões e a situação da base. Uso:
-##   godot --headless --path . -s res://tools/sim_report.gd -- [--days 30] [--seed 2026] [--farm 2] [--shelter N]
-##       [--set campo=valor ...]   (troca um número do BalanceConfig, para comparar)
+##   godot --headless --path. -s res://tools/sim_report.gd -- [--days 30] [--seed 2026] [--farm 2] [--shelter N]
+##       [--set campo=valor...]   (troca um número do BalanceConfig, para comparar)
 ##       [--base-soldiers N]       (deixa só N soldados na base no início, como se o resto
 ##                                  estivesse fora; para ver as incursões)
 ## Sem ações do jogador além das opções (níveis de instalação no início).
