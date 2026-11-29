@@ -39,7 +39,35 @@ regiões e expedições com decisões; hordas e rebeldes pressionam a base.
 - O jogador costuma ter o próprio jogo aberto (Wayland: xdotool não funciona); valide
   com `--screenshot` e gdUnit, sem tocar na janela dele.
 
-## Situação (2026-11-22)
+## Situação (2026-11-29)
+- Próxima direção (ADR-062): herói com grupo andando pela cidade, batalha tática em tempo real com pausa,
+  partidas encadeadas. Etapa 1 (ADR-063) feita, sem commit: `PartyState` (`GameState.party`), `PartyRules`
+  (`src/rules/party/`), `CityPaths` (A* nas ruas, `GameData.city`), comandos Launch/Move/ReturnParty,
+  `PartyLauncher` (sai pelo painel da base no mapa), grupo no mapa com botão direito para mover; ver com
+  `--city 7 --hero commander --party ID --screen map`. Etapa 2 (ADR-064) feita, sem commit: contato pausa e pergunta
+  (`ContactDialog`, `ResolveContactCommand`), `src/rules/battle/` (passos de 0,1 s, só na memória em
+  `GameSession.battle`), `BattleView` (sprites na camada de objetos da cidade) e `BattleHud`, resultado por
+  `FinishBattleCommand` + 1 h; herói caído (`GameState.fallen_hero`) e grupo de resgate sem herói. Ver com
+  `--party ID --battle S`. Etapa 3 (ADR-065) feita, sem commit: `EnterLocationCommand`, batalha `Enemy.LOCATION`
+  (defensores pela densidade, caixas `BattleState.Crate`), botão Entrar no painel do grupo, Enviar resgate no
+  painel da base, marca do herói caído no mapa; ver com `--party ID --hours 30 --enter S`. Falta mostrar ao
+  responsável; próxima: etapa 4 (partidas encadeadas), depois da ocupação.
+- Ocupação revista (ADR-066, substitui o caminho do ADR-053), sem commit: parte 1 (`PostState`, `PostRules`,
+  `OccupyLocationCommand`, `TransferPostCommand`, `PostDialog`, bandeira no mapa) e parte 2 (`ConvoyRules`,
+  objetivo `CONVOY` nas expedições, escolta pelo grupo, `SetPostOrderCommand`, nível e escolta no painel) feitas;
+  ver com `--party ID --hours 30 --occupy`. Parte 3 feita: hordas (`nearest_post`) e incursões (`target_post`)
+  atacam postos, `PostDefense` (fórmulas da base, rupturas matam civis, queda sem guarnição), defesa tática se o
+  grupo estiver a até 6 pisos (contato `post_horde`/`post_raid`, guarnição na batalha); `RaidState.attacks_base()`
+  separa os ataques à base. Ver com `--occupy --battle S`. Parte 4 feita: `scenes/post/post_screen.gd` (marco da
+  cidade + decoração por nível, ronda e trabalho; botão "Ver o posto" no painel), `gate` e `post_flag` em
+  `tools/iso_art.py`; ver com `--occupy --post-view`. Falta mostrar ao responsável.
+- Bandos errantes e perseguição (ADR-067), sem commit: `PackState`/`PackRules` (`GameState.packs`), contato
+  `pack` e batalha `Enemy.PACK`, `PursueCommand` (botão direito numa horda ou bando), bando no mapa e no painel;
+  ver com `--city 7 --reveal-all --hours 6 --screen map`. Mexe na infecção das regiões: rever no balanceamento.
+- Exploração andando e ruas bloqueadas (ADR-068), sem commit: névoa de 6 pisos (`PartyRules._reveal`), vasculhar
+  (`PartyTaskCommand` &"search", `GameState.searched`, emboscada = bando `ambush`), `BlockRules`/`BlockState`
+  (12 bloqueios, peças do kit da cidade + aviso no mapa, `CityPaths.find(..., blocked)`, limpar = tarefa &"clear").
+  Ideias 1 (mais locais), 5 (expedições pelas ruas) e 6 (acontecimentos na rua, textos do responsável) pendentes.
 - Feito: fases 0–5, J1 (saves), J4 (tela inicial), J3 (balanceamento), ameaças visíveis
   (ADR-042) e combate visível na base (`scenes/base/battle_*.gd`, sprites de
   `assets/characters/`, ver com `--attack both`) e moradores com rotina (H1,

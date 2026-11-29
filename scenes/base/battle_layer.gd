@@ -77,7 +77,7 @@ static func ambient_figures(state: GameState, data: GameData) -> int:
 static func rebel_figures(state: GameState) -> int:
 	var n: int = 0
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING:
+		if r.attacks_base():
 			n += r.soldiers
 	return mini(MAX_FIGURES, n)
 
@@ -225,7 +225,7 @@ func _sync_raids(state: GameState, data: GameData) -> void:
 	var attacking: RaidState = null
 	var returning: bool = false
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING:
+		if r.attacks_base():
 			attacking = r
 		elif r.phase == RaidState.Phase.RETURNING:
 			returning = true

@@ -12,7 +12,14 @@ extends Camera2D
 ## Folga em cima (a barra superior cobre essa faixa da tela).
 @export var top_margin: float = 80.0
 
+const RIGHT_CLICK_SLOP: float = 6.0
+
 var _dragging: bool = false
+## Arrasto do botão direito desde que foi apertado (pixels); clique curto = ordem.
+var _right_moved: float = 0.0
+
+## Botão direito apertado e solto quase sem arrastar (ordem no mapa).
+signal right_clicked
 
 
 func _parent_visible() -> bool:
@@ -63,8 +70,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif mb.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			_dragging = mb.pressed
+			if mb.button_index == MOUSE_BUTTON_RIGHT:
+				if mb.pressed:
+					_right_moved = 0.0
+				elif _right_moved < RIGHT_CLICK_SLOP:
+					right_clicked.emit()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and _dragging:
 		var motion: InputEventMouseMotion = event
+		_right_moved += motion.relative.length()
 		pan(motion.relative)
 		get_viewport().set_input_as_handled()

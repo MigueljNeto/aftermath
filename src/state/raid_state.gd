@@ -24,6 +24,8 @@ var leg_progress: float = 0.0
 ## Frações acumuladas de baixas e de força excedente (saque e dano).
 var loss_acc: float = 0.0
 var capture_acc: float = 0.0
+## Posto atacado (ID do local; &"" = a base) (ADR-066).
+var target_post: StringName = &""
 
 
 static func phase_name(p: Phase) -> String:
@@ -45,7 +47,17 @@ func to_dict() -> Dictionary:
 	return {"id": id, "soldiers": soldiers, "start_soldiers": start_soldiers, "phase": _PHASE_IDS[phase],
 			"hours": hours, "home_region": String(home_region), "path": path_list,
 			"position_index": position_index, "leg_progress": StateIO.encode_float(leg_progress),
-			"loss_acc": StateIO.encode_float(loss_acc), "capture_acc": StateIO.encode_float(capture_acc)}
+			"loss_acc": StateIO.encode_float(loss_acc), "capture_acc": StateIO.encode_float(capture_acc),
+			"target_post": String(target_post)}
+
+
+func targets_base() -> bool:
+	return target_post == &""
+
+
+## Atacando a base agora (as que atacam postos ficam de fora).
+func attacks_base() -> bool:
+	return phase == Phase.ATTACKING and target_post == &""
 
 
 static func from_dict(d: Dictionary) -> RaidState:
@@ -83,4 +95,8 @@ static func from_dict(d: Dictionary) -> RaidState:
 	r.leg_progress = StateIO.decode_float(d.get("leg_progress"))
 	r.loss_acc = StateIO.decode_float(d.get("loss_acc"))
 	r.capture_acc = StateIO.decode_float(d.get("capture_acc"))
+	var post_value: Variant = d.get("target_post", "")
+	if post_value is String:
+		var post_text: String = post_value
+		r.target_post = StringName(post_text)
 	return r

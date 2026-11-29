@@ -39,7 +39,7 @@ static func demand(state: GameState, data: GameData) -> Array[float]:
 	for v: float in infected(state, data):
 		out.append(v / kps)
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING:
+		if r.attacks_base():
 			out[raid_side(r, data)] += r.soldiers * RebelRules.efficiency(data) / maxf(0.001, data.balance.capture_ratio)
 	return out
 
@@ -50,7 +50,7 @@ static func plan(state: GameState, data: GameData) -> String:
 	for h: HordeState in HordeRules.attacking(state):
 		parts.append("h%d:%d" % [h.id, horde_side(h, data)])
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING:
+		if r.attacks_base():
 			parts.append("r%d:%d" % [r.id, raid_side(r, data)])
 	return ";".join(parts)
 
@@ -200,7 +200,7 @@ static func incoming(state: GameState, data: GameData) -> Array[Dictionary]:
 			out.append({"side": horde_side(h, data), "horde": true, "count": roundi(h.count),
 					"hours": ceili(HordeRules.hours_to_base(h, data))})
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.MARCHING:
+		if r.phase == RaidState.Phase.MARCHING and r.targets_base():
 			out.append({"side": raid_side(r, data), "horde": false, "count": r.soldiers,
 					"hours": ceili(RebelRules.hours_to_arrive(r, data))})
 	return out

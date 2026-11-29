@@ -954,6 +954,25 @@ def it_sandbags_y(rng):
     return s
 
 
+def it_gate(rng):
+    """Portão do posto ocupado (ADR-066, nível 3): dois pilares de concreto, cancela listrada."""
+    s = item_canvas(40, 8, 30)
+    for px in (0, 32):
+        box(s, px, 1, 0, 8, 6, 24, flat(C["concrete"], 1.05), concrete(C["concrete"], LIGHT["left"], rng, 8),
+            concrete(C["concrete"], LIGHT["right"], rng, 8))
+    box(s, 8, 3, 14, 24, 2, 3, flat(C["paint"], 1.0),
+        lambda a, b: C["paint"] if (int(a) // 4) % 2 else shade((220, 220, 210), LIGHT["left"]),
+        flat(C["paint"], LIGHT["right"]))
+    return s
+
+
+def it_post_flag(rng):
+    """Mastro com a bandeira do posto ocupado."""
+    s = item_canvas(18, 4, 50)
+    flag(s, 0, 1)
+    return s
+
+
 def fence(s, length, along):
     for i in range(0, length + 1, 16):
         px, py = (i, 0) if along == "x" else (0, i)
@@ -1016,6 +1035,7 @@ DECOR = {
     "sandbags_x": (it_sandbags_x, 32, 6, False), "sandbags_y": (it_sandbags_y, 6, 32, False),
     "fence_x": (it_fence_x, 64, 2, False), "fence_y": (it_fence_y, 2, 64, False),
     "helipad": (it_helipad, 64, 64, True), "oil_stain": (it_oil_stain, 20, 14, True),
+    "gate": (it_gate, 40, 8, False), "post_flag": (it_post_flag, 18, 4, False),
 }
 
 

@@ -45,7 +45,7 @@ static func under_attack(state: GameState) -> bool:
 	if not HordeRules.attacking(state).is_empty():
 		return true
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING:
+		if r.attacks_base():
 			return true
 	return false
 

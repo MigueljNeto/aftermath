@@ -176,7 +176,7 @@ func _status_text(state: GameState, data: GameData, attack: bool, coming: Array[
 	if not HordeRules.attacking(state).is_empty():
 		who.append("horda")
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING:
+		if r.attacks_base():
 			who.append("rebeldes")
 			break
 	var night: String = ""
@@ -191,7 +191,7 @@ func _refresh_sides(state: GameState, data: GameData, coming: Array[Dictionary])
 	var infected: Array[float] = SectorRules.infected(state, data)
 	var raiders: Array[int] = [0, 0, 0, 0]
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING:
+		if r.attacks_base():
 			raiders[SectorRules.raid_side(r, data)] += r.soldiers
 	var step: int = data.balance.sector_move_step
 	for side: int in BaseLayout.SIDES:

@@ -20,6 +20,7 @@ static func data_for(city_seed: int, template: CityTemplate = null) -> Array:
 	var kit: CityKit = CityKit.load_default()
 	var city: CityLayout = CityGenerator.generate(template if template != null else CityTemplate.new(), kit, city_seed)
 	data.world = build(city, data.world)
+	data.city = city
 	return [data, city]
 
 

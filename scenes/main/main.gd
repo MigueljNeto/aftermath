@@ -36,6 +36,11 @@ var random_seed: bool = true
 @onready var _pause_menu: PauseMenu = %PauseMenu
 @onready var _save_dialog: SaveDialog = %SaveDialog
 @onready var _confirm: ConfirmDialog = %ConfirmDialog
+var _party_launcher: PartyLauncher
+var _contact_dialog: ContactDialog
+var _battle_hud: BattleHud
+var _post_dialog: PostDialog
+var _post_screen: PostScreen
 @onready var _notice: NoticeLabel = %NoticeLabel
 @onready var _title: TitleScreen = %TitleScreen
 ## Nova partida começa com a introdução guiada (os testes a desligam).
@@ -69,6 +74,24 @@ func _ready() -> void:
 	_event_feed.setup(_session)
 	_report_dialog.setup(_session)
 	_planner.setup(_session)
+	_party_launcher = PartyLauncher.new()
+	_party_launcher.name = "PartyLauncher"
+	_planner.add_sibling(_party_launcher)
+	_party_launcher.setup(_session)
+	_post_screen = PostScreen.create()
+	_map_screen.add_sibling(_post_screen)
+	_post_screen.setup(_session, _planner.get_parent())
+	_post_screen.back_requested.connect(func() -> void: show_screen(ScreenTabs.MAP))
+	_post_dialog = PostDialog.new()
+	_post_dialog.name = "PostDialog"
+	_planner.add_sibling(_post_dialog)
+	_post_dialog.setup(_session)
+	_battle_hud = BattleHud.new()
+	_battle_hud.name = "BattleHud"
+	_planner.add_sibling(_battle_hud)
+	_contact_dialog = ContactDialog.new()
+	_contact_dialog.name = "ContactDialog"
+	_planner.add_sibling(_contact_dialog)
 	_decision_dialog.setup(_session)
 	_operations.setup(_session)
 	_defeat.setup(_session)
@@ -121,6 +144,25 @@ func _ready() -> void:
 		show_screen(ScreenTabs.MAP)
 		_map_screen.select_and_focus(&"expedition", StringName(str(id))))
 	_world_panel.expedition_requested.connect(_planner.open)
+	_world_panel.party_requested.connect(_party_launcher.open)
+	_world_panel.post_requested.connect(_post_dialog.open)
+	_world_panel.post_view_requested.connect(open_post_screen)
+	_world_panel.location_battle_requested.connect(func(id: StringName) -> void:
+		if _session.check(EnterLocationCommand.new(id)) == "":
+			_start_battle(BattleState.Enemy.LOCATION, -1, &"", id))
+	_session.contact_required.connect(func() -> void: _contact_dialog.open(_session))
+	_session.session_started.connect(func() -> void:
+		_contact_dialog.visible = false
+		_battle_hud.visible = false
+		if _map_screen.battle_active():
+			_map_screen.end_battle()
+		_contact_dialog.open.call_deferred(_session))
+	_contact_dialog.answered.connect(_on_contact_answered)
+	_map_screen.battle_view().finished.connect(_battle_hud.show_result)
+	_battle_hud.continue_requested.connect(_end_battle)
+	_party_launcher.launched.connect(func() -> void:
+		show_screen(ScreenTabs.MAP)
+		_map_screen.select(&"party", &"party"))
 	_planner.launched.connect(func(id: int) -> void:
 		show_screen(ScreenTabs.MAP)
 		_map_screen.select_and_focus(&"expedition", StringName(str(id))))
@@ -194,6 +236,7 @@ func _set_hud_visible(on: bool) -> void:
 
 func _close_panels() -> void:
 	_planner.close()
+	_party_launcher.close()
 	_base_screen.select(&"")
 	_map_screen.select(&"", &"")
 
@@ -299,6 +342,12 @@ func _cancel() -> void:
 		_pause_menu.close()
 	elif _planner.visible:
 		_planner.close()
+	elif _party_launcher.visible:
+		_party_launcher.close()
+	elif _post_dialog.visible:
+		_post_dialog.close()
+	elif _post_screen.visible:
+		show_screen(ScreenTabs.MAP)
 	elif _report_dialog.visible:
 		_report_dialog.close_report()
 	elif _base_screen.selected() != &"" or _map_screen.selected_kind() != &"":
@@ -310,6 +359,9 @@ func _cancel() -> void:
 
 ## Mostra a tela pedida (ScreenTabs.BASE, MAP ou OPS) e fecha os painéis das outras.
 func show_screen(screen: StringName) -> void:
+	if _session.battle != null and screen != ScreenTabs.MAP:
+		return # a batalha fica no mapa até terminar
+	_post_screen.close()
 	_screen = screen
 	var on_map: bool = screen == ScreenTabs.MAP
 	var on_base: bool = screen == ScreenTabs.BASE
@@ -357,6 +409,8 @@ func _prepare(options: CommandLineOptions) -> void:
 		DiscoveryRules.reveal_all(data.world, _session.state().world)
 	for id: StringName in options.launch:
 		_report(_launch(id), "--launch %s" % id)
+	if options.party != &"":
+		_report(_launch_party(options.party), "--party %s" % options.party)
 	if options.attack != "":
 		_start_attack(options.attack)
 	for _i: int in options.hours:
@@ -389,6 +443,115 @@ func _prepare(options: CommandLineOptions) -> void:
 		_map_screen.select_and_focus(kind, options.select_map)
 	if options.plan != &"":
 		_planner.open(options.plan)
+	if options.party != &"" and _session.state().party != null:
+		_map_screen.select_and_focus(&"party", &"party")
+		if options.battle_seconds >= 0.0 and not options.occupy:
+			_capture_battle(options.battle_seconds)
+		elif options.occupy:
+			var party: PartyState = _session.state().party
+			party.cleared_location = options.party
+			var ids: Array[int] = []
+			for soldier: SoldierState in party.members.slice(0, 3):
+				ids.append(soldier.id)
+			_report(_session.apply(OccupyLocationCommand.new(options.party, ids, ResourceBag.new())), "--occupy")
+			var post: PostState = PostRules.post_at(_session.state(), options.party)
+			if post != null:
+				post.civilians = 8
+			_map_screen.select_and_focus(&"location", options.party)
+			if options.post_view and post != null:
+				post.level = 3
+				open_post_screen.call_deferred(options.party)
+			if options.battle_seconds >= 0.0 and post != null:
+				_capture_battle(options.battle_seconds, options.party)
+		elif options.enter_seconds >= 0.0:
+			var reason: String = _session.check(EnterLocationCommand.new(options.party))
+			_report(reason, "--enter")
+			if reason == "":
+				_start_battle(BattleState.Enemy.LOCATION, -1, &"", options.party)
+				_run_capture_battle(options.enter_seconds)
+
+
+func _capture_battle(seconds: float, post_id: StringName = &"") -> void:
+	var state: GameState = _session.state()
+	var h := HordeState.new()
+	h.id = state.next_horde_id
+	state.next_horde_id += 1
+	h.count = 120.0
+	h.target = 120.0
+	h.path = [_session.data.world.home_location]
+	h.origin_region = _session.data.world.location(_session.data.world.home_location).region_id
+	h.target_post = post_id
+	state.hordes.append(h)
+	_start_battle(BattleState.Enemy.HORDE, h.id, &"", &"", post_id)
+	_run_capture_battle(seconds)
+
+
+func _run_capture_battle(seconds: float) -> void:
+	for _i: int in roundi(seconds / BattleState.STEP):
+		BattleRules.step(_session.battle, _session.data)
+	_map_screen.battle_view().paused = true
+	if _session.battle.is_over():
+		_battle_hud.show_result()
+
+
+func _on_contact_answered(fight: bool) -> void:
+	var p: PartyState = _session.state().party
+	if p == null:
+		return
+	var horde: bool = p.contact_kind == &"horde" or p.contact_kind == &"post_horde"
+	var defend: bool = p.contact_kind == &"post_horde" or p.contact_kind == &"post_raid"
+	var enemy: BattleState.Enemy = BattleState.Enemy.HORDE if horde else BattleState.Enemy.REBELS
+	if p.contact_kind == &"pack":
+		enemy = BattleState.Enemy.PACK
+	var enemy_id: int = p.contact_id
+	var region_id: StringName = &"" if defend else p.contact_region
+	var post_id: StringName = p.contact_region if defend else &""
+	_report(_session.apply(ResolveContactCommand.new(fight)), "contato")
+	if fight:
+		_start_battle(enemy, enemy_id, region_id, &"", post_id)
+
+
+func _start_battle(enemy: BattleState.Enemy, horde_id: int, region_id: StringName, location_id: StringName = &"",
+		post_id: StringName = &"") -> void:
+	_close_panels()
+	show_screen(ScreenTabs.MAP)
+	var b: BattleState = _session.start_battle(enemy, horde_id, region_id, location_id, post_id)
+	_map_screen.start_battle(b)
+	_battle_hud.begin(_session, _map_screen.battle_view())
+
+
+func _end_battle() -> void:
+	_report(_session.finish_battle(), "fim da batalha")
+	_battle_hud.visible = false
+	_map_screen.end_battle()
+	if _session.state().party != null:
+		_map_screen.select_and_focus(&"party", &"party")
+
+
+## Mostra a cena do posto no lugar do mapa (a aba Mapa continua marcada).
+func open_post_screen(location_id: StringName) -> void:
+	if PostRules.post_at(_session.state(), location_id) == null:
+		return
+	_close_panels()
+	_map_screen.visible = false
+	(_map_screen.get_node("Camera") as Camera2D).enabled = false
+	_post_screen.open(location_id)
+
+
+## Sai com o grupo do herói (padrões da janela) e manda andar até o local.
+func _launch_party(destination: StringName) -> String:
+	var heroes: Array[StringName] = _session.state().base.heroes
+	if heroes.is_empty():
+		return "nenhum herói na base (use --hero)"
+	var loc: LocationDefinition = _session.data.world.location(destination)
+	if loc == null:
+		return "local inexistente"
+	_party_launcher.open(heroes[0])
+	var reason: String = _party_launcher.send()
+	_party_launcher.close()
+	if reason != "":
+		return reason
+	return _session.apply(MovePartyCommand.new(loc.position))
 
 
 ## Responde com a opção `index` (ou a próxima disponível) ao acontecimento pendente.

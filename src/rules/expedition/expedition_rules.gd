@@ -55,8 +55,10 @@ static func _tick(ctx: EffectContext) -> void:
 	var e: ExpeditionState = ctx.expedition
 	_consume(ctx)
 	var region: StringName = ExpeditionQueries.current_region(e, ctx.data)
-	ExpeditionCombat.field_hour(ctx, region, ExpeditionQueries.density(region, ctx.state.world, ctx.data),
-			ctx.data.balance.travel_attrition)
+	var escorted: bool = e.objective == ExpeditionState.Objective.CONVOY and PartyRules.escorting(ctx.state, ctx.data, e)
+	if not escorted:
+		ExpeditionCombat.field_hour(ctx, region, ExpeditionQueries.density(region, ctx.state.world, ctx.data),
+				ctx.data.balance.travel_attrition)
 	if e.members.is_empty():
 		_lose(ctx)
 		return
@@ -121,6 +123,9 @@ static func _travel(ctx: EffectContext) -> void:
 		# Recuou antes de sair do lugar (ainda na base): chega na hora.
 		_deliver(ctx)
 		return
+	if not e.leg_event_rolled and e.objective == ExpeditionState.Objective.CONVOY \
+			and PartyRules.escorting(ctx.state, ctx.data, e):
+		e.leg_event_rolled = true # escoltado pelo grupo do herói: sem acontecimentos de viagem
 	if not e.leg_event_rolled:
 		e.leg_event_rolled = true
 		var route: RouteDefinition = ExpeditionQueries.leg_route(e, ctx.data.world)
@@ -156,6 +161,11 @@ static func _at_destination(ctx: EffectContext) -> void:
 	var loc: LocationDefinition = ctx.data.world.location(e.destination)
 	if e.objective == ExpeditionState.Objective.STRIKE:
 		_strike(ctx)
+		return
+	if e.objective == ExpeditionState.Objective.CONVOY:
+		ConvoyRules.arrive(ctx)
+		turn_back(e, ctx.data)
+		ctx.note("Início da volta.")
 		return
 	if not e.arrival_done:
 		e.arrival_done = true

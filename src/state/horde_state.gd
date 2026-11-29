@@ -22,6 +22,8 @@ var hours: int = 0
 var origin_region: StringName
 ## Região atacada: &"" = a base do jogador; senão, a região dos rebeldes.
 var target_region: StringName = &""
+## Posto atacado (ID do local; &"" = não é um posto) (ADR-066).
+var target_post: StringName = &""
 ## Baixas fracionárias acumuladas no ataque aos rebeldes (soldados e sobreviventes).
 var soldier_loss_acc: float = 0.0
 var survivor_loss_acc: float = 0.0
@@ -41,7 +43,11 @@ static func phase_name(p: Phase) -> String:
 
 
 func targets_base() -> bool:
-	return target_region == &""
+	return target_region == &"" and target_post == &""
+
+
+func targets_post() -> bool:
+	return target_post != &""
 
 
 func current_location() -> StringName:
@@ -61,7 +67,7 @@ func to_dict() -> Dictionary:
 			"leg_progress": StateIO.encode_float(leg_progress), "target_region": String(target_region),
 			"soldier_loss_acc": StateIO.encode_float(soldier_loss_acc),
 			"survivor_loss_acc": StateIO.encode_float(survivor_loss_acc),
-			"rebels_killed": rebels_killed, "survivors_lost": survivors_lost}
+			"rebels_killed": rebels_killed, "survivors_lost": survivors_lost, "target_post": String(target_post)}
 
 
 static func from_dict(d: Dictionary) -> HordeState:
@@ -109,4 +115,8 @@ static func from_dict(d: Dictionary) -> HordeState:
 	for key: String in ["rebels_killed", "survivors_lost"]:
 		if d.has(key) and StateIO.is_whole(d.get(key)):
 			h.set(key, StateIO.to_int(d.get(key)))
+	var post_value: Variant = d.get("target_post", "")
+	if post_value is String:
+		var post_text: String = post_value
+		h.target_post = StringName(post_text)
 	return h

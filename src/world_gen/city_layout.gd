@@ -35,6 +35,8 @@ var avenue_y := PackedByteArray()
 var names := PackedStringArray()
 var positions := PackedVector2Array()
 var sites: Array[Site] = []
+## Grade de caminhos a pé (CityPaths), criada no primeiro uso.
+var walk_grid: AStarGrid2D = null
 
 
 func _init(map_size: Vector2i = Vector2i.ONE) -> void:

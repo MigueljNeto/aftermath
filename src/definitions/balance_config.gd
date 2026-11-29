@@ -120,6 +120,83 @@ extends Resource
 @export var rebel_training: float = 0.2
 @export var rebel_equipment: float = 0.3
 
+@export_group("Grupo do herói")
+## Soldados que acompanham o herói (ADR-063).
+@export var party_max_soldiers: int = 10
+## Mochila por pessoa (herói incluído): soma de suprimentos e saque (ADR-063).
+@export var party_carry_per_person: float = 20.0
+## Distância, em pisos, em que o grupo faz contato com uma horda e para (ADR-063).
+@export var party_contact_tiles: float = 3.0
+
+@export_group("Batalha tática")
+## Recorte da cidade em volta do grupo (pisos de lado) (ADR-064).
+@export var battle_size: int = 32
+## Soldado (pacote A, ADR-064): vida, alcance em pisos, intervalo e dano do tiro (× eficácia),
+## velocidade em pisos/s, munição por tiro e dano corpo a corpo sem munição.
+@export var battle_soldier_hp: float = 100.0
+@export var battle_range: float = 5.0
+@export var battle_fire_interval: float = 1.0
+@export var battle_damage: float = 20.0
+@export var battle_soldier_speed: float = 1.5
+@export var battle_ammo_per_shot: float = 0.02
+@export var battle_melee_damage: float = 5.0
+## Herói: vida e multiplicador do dano.
+@export var battle_hero_hp: float = 300.0
+@export var battle_hero_damage_mult: float = 2.0
+## Infectado: vida, dano por golpe, intervalo entre golpes e velocidade.
+@export var battle_zombie_hp: float = 40.0
+@export var battle_zombie_damage: float = 8.0
+@export var battle_zombie_interval: float = 1.0
+@export var battle_zombie_speed: float = 1.2
+## Ondas da horda: tamanho, intervalo em segundos e máximo de infectados vivos.
+@export var battle_wave_size: int = 15
+@export var battle_wave_interval: float = 20.0
+@export var battle_max_alive: int = 40
+## Locais (ADR-065): infectados que defendem = densidade da região × isto; caixas de saque.
+@export var location_defense_per_density: float = 20.0
+@export var loot_crate_size: float = 20.0
+@export var loot_crate_max: int = 12
+@export var loot_seconds: float = 4.0
+## Postos (ADR-066): guarnição mínima, vagas de civis por nível, produção por civil por dia,
+## custo em materiais para subir aos níveis 2 e 3 e comboio (intervalo e escolta padrão).
+@export var post_min_garrison: int = 3
+@export var post_civilian_slots: Array[int] = [10, 20, 30]
+@export var post_production_per_civilian: float = 0.5
+@export var post_upgrade_materials: Array[float] = [60.0, 120.0]
+@export var convoy_interval_days: int = 3
+@export var convoy_escort: int = 3
+## Cada ruptura num posto mata esta fração dos civis; o grupo a esta distância (pisos) de
+## um posto atacado pode defendê-lo numa batalha tática (ADR-066).
+@export var post_breach_civilian_loss: float = 0.10
+@export var post_defend_tiles: float = 6.0
+## Grupo do herói a esta distância (pisos) do comboio o escolta.
+@export var convoy_escort_tiles: float = 3.0
+## Bandos errantes (ADR-067): por região infestada, máximo na cidade, espera para surgir
+## outro, tamanho (mínimo, máximo, por densidade) e distância em que perseguem o grupo.
+@export var packs_per_region: int = 1
+@export var packs_max: int = 4
+@export var pack_respawn_hours: int = 24
+@export var pack_min_size: float = 20.0
+@export var pack_max_size: float = 60.0
+@export var pack_size_per_density: float = 10.0
+@export var pack_chase_tiles: float = 8.0
+## Exploração andando (ADR-068): raio de descoberta; vasculhar (horas, chances de nada,
+## recurso, sobrevivente e infectados, faixas de recurso e de infectados); ruas bloqueadas
+## (quantas, duração em dias, horas e materiais para limpar).
+@export var party_reveal_tiles: float = 6.0
+@export var search_hours: int = 1
+@export var search_chances: Array[float] = [0.4, 0.4, 0.1, 0.1]
+@export var search_resource_range: Vector2i = Vector2i(5, 15)
+@export var search_infected_range: Vector2i = Vector2i(5, 15)
+@export var blocks_count: int = 12
+@export var block_days: Vector2i = Vector2i(3, 6)
+@export var block_clear_hours: int = 3
+@export var block_clear_materials: float = 10.0
+## Recuo sem batalha: pisos voltados pelo caminho feito.
+@export var party_retreat_tiles: int = 6
+## Herói caído espera resgate por estas horas.
+@export var hero_rescue_hours: int = 48
+
 @export_group("Expedições")
 ## Menor grupo. Go: MinPatrol.
 @export var min_expedition: int = 5

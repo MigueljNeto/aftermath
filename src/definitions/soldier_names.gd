@@ -40,6 +40,10 @@ static func fill(state: GameState) -> void:
 	var all: Array[SoldierState] = state.base.soldiers.duplicate()
 	for e: ExpeditionState in state.expeditions:
 		all.append_array(e.members)
+	if state.party != null:
+		all.append_array(state.party.members)
+	for post: PostState in state.posts:
+		all.append_array(post.garrison)
 	for s: SoldierState in all:
 		if s.first_name == "":
 			assign(s, state.base.name_seed, all)

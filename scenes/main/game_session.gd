@@ -19,6 +19,8 @@ signal speed_changed(speed: int, resume_speed: int)
 signal decision_required(expedition_id: int)
 ## A base caiu: o tempo parou de vez.
 signal defeated
+## O grupo do herói fez contato: lutar ou recuar (ADR-064).
+signal contact_required
 ## Zona segura estabelecida (o tempo pausa; a partida pode continuar).
 signal won
 ## A partida foi salva no slot. Falhas do salvamento automático chegam em `save_failed`.
@@ -32,6 +34,8 @@ var simulation: Simulation
 var data: GameData
 ## Cidade procedural da partida (null = mundo fixo); o mapa global a desenha.
 var city: CityLayout
+## Batalha tática em andamento (só na memória; o tempo fica parado e não se salva).
+var battle: BattleState = null
 var clock := GameClock.new()
 ## Havia um ataque à base na última hora (para notar quando um começa).
 var _was_attacked: bool = false
@@ -74,7 +78,10 @@ func use_state(state: GameState) -> void:
 		simulation.defeated.disconnect(_on_defeated)
 		simulation.won.disconnect(_on_won)
 		simulation.day_passed.disconnect(_on_day_passed)
+		simulation.contact_required.disconnect(_on_contact_required)
+	battle = null
 	simulation = Simulation.new(state, data)
+	simulation.contact_required.connect(_on_contact_required)
 	simulation.hour_passed.connect(_on_hour_passed)
 	simulation.changed.connect(_on_changed)
 	simulation.event_logged.connect(_on_event_logged)
@@ -119,6 +126,8 @@ func save_game(slot: String) -> String:
 		return "Não há partida em andamento."
 	if is_over():
 		return "A partida terminou: não é possível salvar."
+	if battle != null:
+		return "Não é possível salvar durante uma batalha."
 	var reason: String = saves.save(slot, simulation.state)
 	if reason == "":
 		saved.emit(slot)
@@ -157,7 +166,7 @@ func autosave() -> String:
 
 ## Há expedição esperando decisão? Enquanto houver, o tempo não volta a correr.
 func decision_pending() -> bool:
-	return simulation != null and simulation.has_pending_decision()
+	return simulation != null and (simulation.has_pending_decision() or battle != null)
 
 
 func is_over() -> bool:
@@ -218,6 +227,32 @@ func _on_decision_required(expedition_id: int) -> void:
 		clock.set_speed(0)
 		_emit_speed()
 	decision_required.emit(expedition_id)
+
+
+func _on_contact_required() -> void:
+	if not clock.is_paused():
+		clock.set_speed(0)
+		_emit_speed()
+	contact_required.emit()
+
+
+## Começa a batalha do contato pendente (depois de ResolveContactCommand(true)).
+func start_battle(enemy: BattleState.Enemy, horde_id: int, region_id: StringName,
+		location_id: StringName = &"", post_id: StringName = &"") -> BattleState:
+	clock.set_speed(0)
+	_emit_speed()
+	battle = BattleRules.start(simulation.state, data, enemy, horde_id, region_id, location_id, post_id)
+	return battle
+
+
+## Aplica o resultado da batalha e passa 1 hora (ADR-064). Devolve "" ou o motivo.
+func finish_battle() -> String:
+	var reason: String = simulation.apply(FinishBattleCommand.new(battle))
+	if reason != "":
+		return reason
+	battle = null
+	simulation.tick()
+	return ""
 
 
 func _on_won() -> void:

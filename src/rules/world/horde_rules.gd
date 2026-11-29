@@ -36,7 +36,19 @@ static func tick(state: GameState, data: GameData) -> void:
 		if h.phase == HordeState.Phase.ATTACKING and h.hours >= data.balance.horde_attack_hours:
 			_give_up(state, data, h)
 			continue
-		if h.phase == HordeState.Phase.ATTACKING and not h.targets_base():
+		if h.targets_post():
+			var post: PostState = PostRules.post_at(state, h.target_post)
+			if post == null and h.phase == HordeState.Phase.FORMING:
+				_retarget_base(state, data, h)
+			elif post == null:
+				_overrun(state, data, h)
+				continue
+			elif h.phase == HordeState.Phase.ATTACKING:
+				PostDefense.horde_hour(state, data, post, h)
+				if PostRules.post_at(state, h.target_post) == null:
+					_overrun(state, data, h)
+					continue
+		elif h.phase == HordeState.Phase.ATTACKING and not h.targets_base():
 			_fight_rebels(state, data, h)
 		_move(state, data, h)
 		kept.append(h)
@@ -79,9 +91,30 @@ static func try_form(state: GameState, data: GameData) -> HordeState:
 	return form(state, data, source)
 
 
-## Começa a reunir a horda na região contra o alvo mais perto (sem sorteio).
+## Começa a reunir a horda na região contra o alvo mais perto (sem sorteio): a base, os
+## rebeldes ou um posto (ADR-066; empate fica com a base, depois os rebeldes).
 static func form(state: GameState, data: GameData, source: StringName) -> HordeState:
-	return form_toward(state, data, source, nearest_target(state, data, source))
+	var region: StringName = nearest_target(state, data, source)
+	var post: StringName = nearest_post(state, data, source, region)
+	return form_toward(state, data, source, &"" if post != &"" else region, post)
+
+
+## Posto mais perto da origem que o alvo `region` (&"" = a base) pelas rotas (&"" se nenhum).
+static func nearest_post(state: GameState, data: GameData, source: StringName, region: StringName) -> StringName:
+	if state.posts.is_empty():
+		return &""
+	var start: StringName = _first_location(source, data)
+	var goal: StringName = data.world.home_location if region == &"" else _first_location(region, data)
+	var best_hours: int = WorldQueries.shortest_path(start, goal, data.world, data.balance)["hours"]
+	var best: StringName = &""
+	for post: PostState in state.posts:
+		if data.world.location(post.location_id).region_id == source:
+			continue
+		var hours: int = WorldQueries.shortest_path(start, post.location_id, data.world, data.balance)["hours"]
+		if hours >= 0 and (best_hours < 0 or hours < best_hours):
+			best_hours = hours
+			best = post.location_id
+	return best
 
 
 ## Alvo mais perto da origem pelas rotas: &"" (a base) ou a região dos rebeldes, se
@@ -101,9 +134,12 @@ static func nearest_target(state: GameState, data: GameData, source: StringName)
 
 
 ## Começa a reunir a horda contra um alvo dado (&"" = a base; usado também pelos testes).
-static func form_toward(state: GameState, data: GameData, source: StringName, target_region: StringName) -> HordeState:
+static func form_toward(state: GameState, data: GameData, source: StringName, target_region: StringName,
+		target_post: StringName = &"") -> HordeState:
 	var start: StringName = _first_location(source, data)
 	var goal: StringName = data.world.home_location if target_region == &"" else _first_location(target_region, data)
+	if target_post != &"":
+		goal = target_post
 	var result: Dictionary = WorldQueries.shortest_path(start, goal, data.world, data.balance)
 	var path: Array[StringName] = result["path"]
 	if start == &"" or goal == &"" or path.is_empty():
@@ -114,6 +150,7 @@ static func form_toward(state: GameState, data: GameData, source: StringName, ta
 	h.target = cluster(source, state, data) * data.balance.horde_take
 	h.origin_region = source
 	h.target_region = target_region
+	h.target_post = target_post
 	h.path = path
 	state.hordes.append(h)
 	state.world.version += 1
@@ -125,6 +162,8 @@ static func form_toward(state: GameState, data: GameData, source: StringName, ta
 
 ## Alvo para os textos: "a base" ou "os rebeldes em <região>".
 static func target_name(h: HordeState, data: GameData) -> String:
+	if h.targets_post():
+		return "o posto %s" % data.world.location(h.target_post).display_name
 	if h.targets_base():
 		return "a base"
 	return "os rebeldes em %s" % data.world.region(h.target_region).display_name
@@ -132,6 +171,8 @@ static func target_name(h: HordeState, data: GameData) -> String:
 
 ## "à base" ou "aos rebeldes em <região>".
 static func _to_target(h: HordeState, data: GameData) -> String:
+	if h.targets_post():
+		return "ao posto %s" % data.world.location(h.target_post).display_name
 	return "à base" if h.targets_base() else "a" + target_name(h, data)
 
 
@@ -218,6 +259,9 @@ static func _move(state: GameState, data: GameData, h: HordeState) -> void:
 				h.hours = 0
 				if h.targets_base():
 					state.events.add(state.hour, "A horda chegou e ataca a base!", true)
+				elif h.targets_post():
+					state.events.add(state.hour, "A horda chegou e ataca %s!" % target_name(h, data), true)
+					PostDefense.offer(state, data, &"post_horde", h.id, h.target_post)
 				else:
 					state.events.add(state.hour, "A horda chegou e ataca %s." % target_name(h, data), false)
 	state.world.version += 1
@@ -279,6 +323,24 @@ static func _rebel_toll(h: HordeState) -> String:
 	if h.targets_base():
 		return ""
 	return " Rebeldes perderam %d soldado(s) e %d sobrevivente(s)." % [h.rebels_killed, h.survivors_lost]
+
+
+## O posto alvo deixou de existir antes da marcha: a horda vai contra a base.
+static func _retarget_base(state: GameState, data: GameData, h: HordeState) -> void:
+	var result: Dictionary = WorldQueries.shortest_path(h.path[0], data.world.home_location, data.world, data.balance)
+	var path: Array[StringName] = result["path"]
+	h.target_post = &""
+	if not path.is_empty():
+		h.path = path
+
+
+## Posto tomado ou desaparecido: a horda se espalha pela região onde está.
+static func _overrun(state: GameState, data: GameData, h: HordeState) -> void:
+	var region_id: StringName = data.world.location(h.current_location()).region_id
+	state.world.region(region_id).infected += h.count
+	state.world.version += 1
+	_rest(state, data)
+	state.events.add(state.hour, "A horda se espalhou por %s." % data.world.region(region_id).display_name, false)
 
 
 static func _rest(state: GameState, data: GameData) -> void:

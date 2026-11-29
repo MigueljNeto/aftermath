@@ -106,7 +106,7 @@ static func clear_effects(state: GameState) -> void:
 static func _fire_mortar(state: GameState, data: GameData, side: int) -> String:
 	var b: BalanceConfig = data.balance
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING and SectorRules.raid_side(r, data) == side and r.soldiers > 0:
+		if r.attacks_base() and SectorRules.raid_side(r, data) == side and r.soldiers > 0:
 			var hit: int = mini(b.mortar_rebels, r.soldiers)
 			r.soldiers -= hit
 			return "%d rebelde(s) abatido(s)" % hit
@@ -128,7 +128,7 @@ static func _fire_mortar(state: GameState, data: GameData, side: int) -> String:
 static func _raiders_on(state: GameState, data: GameData, side: int) -> int:
 	var n: int = 0
 	for r: RaidState in state.raids:
-		if r.phase == RaidState.Phase.ATTACKING and SectorRules.raid_side(r, data) == side:
+		if r.attacks_base() and SectorRules.raid_side(r, data) == side:
 			n += r.soldiers
 	return n
 

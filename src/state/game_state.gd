@@ -41,6 +41,21 @@ var city_seed: int = -1
 ## Oportunidade no mapa ativa (null: nenhuma) e hora da próxima (-1: ainda não marcada).
 var opportunity: OpportunityState = null
 var next_opportunity_hour: int = -1
+## Grupo do herói fora da base (null: nenhum).
+var party: PartyState = null
+## Herói caído na cidade esperando resgate (ADR-064): ID (&"" = nenhum), piso e prazo.
+var fallen_hero: StringName = &""
+var fallen_tile := Vector2.ZERO
+var fallen_until: int = -1
+## Locais ocupados (ADR-066).
+var posts: Array[PostState] = []
+## Bandos errantes (ADR-067) e quando cada região pode ter um bando novo.
+var packs: Array[PackState] = []
+var next_pack_id: int = 1
+var pack_ready: Dictionary[StringName, int] = {}
+## Ruas bloqueadas e prédios já vasculhados (índices dos objetos da cidade) (ADR-068).
+var blocks: Array[BlockState] = []
+var searched := PackedInt32Array()
 
 
 static func new_game(data: GameData, seed_value: int) -> GameState:
@@ -54,6 +69,13 @@ static func new_game(data: GameData, seed_value: int) -> GameState:
 	SoldierNames.fill(s)
 	s.world = WorldState.from_definition(data.world, s.hour)
 	return s
+
+
+func _pack_ready_dict() -> Dictionary:
+	var out: Dictionary = {}
+	for key: StringName in pack_ready:
+		out[String(key)] = pack_ready[key]
+	return out
 
 
 ## Dia atual, começando em 1.
@@ -88,7 +110,13 @@ func to_dict() -> Dictionary:
 			"raid_rest_until": raid_rest_until, "safe_since_hour": safe_since_hour,
 			"victory_hour": victory_hour, "tutorial_step": tutorial_step,
 			"city_seed": city_seed, "next_opportunity_hour": next_opportunity_hour,
-			"opportunity": opportunity.to_dict() if opportunity != null else null}
+			"opportunity": opportunity.to_dict() if opportunity != null else null,
+			"party": party.to_dict() if party != null else null, "fallen_hero": String(fallen_hero),
+			"fallen_x": StateIO.encode_float(fallen_tile.x), "fallen_y": StateIO.encode_float(fallen_tile.y),
+			"fallen_until": fallen_until, "posts": posts.map(func(p: PostState) -> Dictionary: return p.to_dict()),
+			"packs": packs.map(func(p: PackState) -> Dictionary: return p.to_dict()), "next_pack_id": next_pack_id,
+			"pack_ready": _pack_ready_dict(),
+			"blocks": blocks.map(func(b: BlockState) -> Dictionary: return b.to_dict()), "searched": Array(searched)}
 
 
 ## Reconstrói a partir de `to_dict`; devolve null (e registra o erro) se inválido.
@@ -196,5 +224,67 @@ static func from_dict(d: Dictionary) -> GameState:
 	elif opportunity_value != null:
 		push_error("GameState: oportunidade inválida")
 		return null
+	var party_value: Variant = d.get("party")
+	if party_value is Dictionary:
+		var party_dict: Dictionary = party_value
+		s.party = PartyState.from_dict(party_dict)
+		if s.party == null:
+			return null
+	elif party_value != null:
+		push_error("GameState: grupo do herói inválido")
+		return null
+	var fallen_value: Variant = d.get("fallen_hero", "")
+	var fx: Variant = d.get("fallen_x", 0.0)
+	var fy: Variant = d.get("fallen_y", 0.0)
+	var until_value: Variant = d.get("fallen_until", -1)
+	if not fallen_value is String or not StateIO.is_float(fx) or not StateIO.is_float(fy) or not StateIO.is_number(until_value):
+		push_error("GameState: herói caído inválido")
+		return null
+	var fallen_text: String = fallen_value
+	s.fallen_hero = StringName(fallen_text)
+	s.fallen_tile = Vector2(StateIO.decode_float(fx), StateIO.decode_float(fy))
+	s.fallen_until = roundi(StateIO.decode_float(until_value))
+	var pack_items: Variant = StateIO.dict_list(d.get("packs", []))
+	var ready_value: Variant = d.get("pack_ready", {})
+	var next_pack: Variant = d.get("next_pack_id", 1)
+	if pack_items == null or not ready_value is Dictionary or not StateIO.is_whole(next_pack):
+		push_error("GameState: bandos inválidos")
+		return null
+	var pack_dicts: Array[Dictionary] = pack_items
+	for item: Dictionary in pack_dicts:
+		var pack: PackState = PackState.from_dict(item)
+		if pack == null:
+			return null
+		s.packs.append(pack)
+	s.next_pack_id = StateIO.to_int(next_pack)
+	var ready_dict: Dictionary = ready_value
+	for key: Variant in ready_dict:
+		if StateIO.is_whole(ready_dict[key]):
+			s.pack_ready[StringName(str(key))] = StateIO.to_int(ready_dict[key])
+	var block_items: Variant = StateIO.dict_list(d.get("blocks", []))
+	var searched_value: Variant = d.get("searched", [])
+	if block_items == null or not searched_value is Array:
+		push_error("GameState: bloqueios inválidos")
+		return null
+	var block_dicts: Array[Dictionary] = block_items
+	for item: Dictionary in block_dicts:
+		var blk: BlockState = BlockState.from_dict(item)
+		if blk == null:
+			return null
+		s.blocks.append(blk)
+	var searched_list: Array = searched_value
+	for v: Variant in searched_list:
+		if StateIO.is_whole(v):
+			s.searched.append(StateIO.to_int(v))
+	var post_items: Variant = StateIO.dict_list(d.get("posts", []))
+	if post_items == null:
+		push_error("GameState: postos inválidos")
+		return null
+	var post_dicts: Array[Dictionary] = post_items
+	for item: Dictionary in post_dicts:
+		var post: PostState = PostState.from_dict(item)
+		if post == null:
+			return null
+		s.posts.append(post)
 	SoldierNames.fill(s)
 	return s

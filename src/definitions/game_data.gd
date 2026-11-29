@@ -18,6 +18,8 @@ var events: Array[EventDefinition] = []
 var clues: Array[ClueDefinition] = []
 var _facilities: Dictionary[StringName, FacilityDefinition] = {}
 var heroes: Dictionary[StringName, HeroDefinition] = {}
+## Cidade procedural da partida (null no mundo fixo): o grupo do herói anda pelas ruas dela.
+var city: CityLayout = null
 
 
 ## Carrega as definições padrão de res://data.

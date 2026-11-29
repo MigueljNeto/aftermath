@@ -23,6 +23,10 @@ const EXPEDITION_PENDING_COLOR := Color(1, 0.4, 0.3)
 const HORDE_COLOR := Color(0.85, 0.18, 0.15)
 ## Marcador de incursão rebelde.
 const RAID_COLOR := Color(0.6, 0.12, 0.12)
+const PARTY_COLOR := Color(0.35, 0.85, 1.0)
+const PACK_COLOR := Color(0.62, 0.3, 0.18)
+const BATTLE_ZOOM: float = 2.0
+const BATTLE_ZOOM_MAX: float = 3.0
 ## Grupos no mapa desenhados com os bonecos do combate da base (folhas de 6×6 quadros de 32 ou 64 px, desenhados em 32).
 const FIGURE_FRAME: int = 32
 const FIGURE_FPS: float = 8.0
@@ -71,6 +75,12 @@ var _figure_sheets: Dictionary[String, Texture2D] = {}
 var _figure_tick: int = -1
 ## Cidade procedural (ADR-049): desenhada atrás das marcações; null = mundo fixo (imagem).
 var _city: CityLayout
+var _battle_view: BattleView
+## Sprites das ruas bloqueadas na camada de objetos da cidade (piso → sprite) (ADR-068).
+var _block_sprites: Dictionary[Vector2i, Sprite2D] = {}
+const BLOCK_PIECES: Array[String] = ["barrier", "rubble", "car"]
+## Câmera antes da batalha (posição, zoom, limites, zoom máximo).
+var _saved_camera: Array = []
 var _city_view: CityView
 ## Escala das marcações (1 / zoom na cidade): tamanho constante na tela.
 var _u: float = 1.0
@@ -87,11 +97,21 @@ func _ready() -> void:
 	_camera.bounds = Rect2(r.position, r.size + Vector2(PANEL_ROOM, 0))
 	_camera.zoom_min = 1.0
 	_camera.zoom_max = 3.0
+	_camera.right_clicked.connect(func() -> void:
+		if battle_active():
+			_battle_view.order_at(get_local_mouse_position())
+		else:
+			order_party(get_local_mouse_position()))
+	_battle_view = BattleView.new()
+	_battle_view.name = "Battle"
+	_battle_view.visible = false
+	add_child(_battle_view)
 	_camera.clamp_to_bounds.call_deferred()
 
 
 func setup(session: GameSession) -> void:
 	_session = session
+	_battle_view.setup(session, self)
 	session.changed.connect(func() -> void: _dirty = true)
 	session.session_started.connect(func() -> void:
 		_use_city(_session.city)
@@ -103,6 +123,10 @@ func setup(session: GameSession) -> void:
 func _process(_delta: float) -> void:
 	var u: float = 1.0 / _camera.zoom.x if _city != null else 1.0
 	var tick: int = int(Time.get_ticks_msec() / 1000.0 * FIGURE_FPS)
+	var party_walking: bool = _session != null and _session.simulation != null and _session.state().party != null \
+			and _session.state().party.is_moving()
+	if party_walking:
+		_dirty = true
 	if tick != _figure_tick and _session != null and _session.simulation != null and _has_groups():
 		_figure_tick = tick
 		_dirty = true
@@ -135,6 +159,7 @@ func _use_city(city: CityLayout) -> void:
 		_camera.zoom = Vector2.ONE
 		_camera.clamp_to_bounds.call_deferred()
 		return
+	_block_sprites.clear()
 	_city_view = CityView.new()
 	_city_view.name = "City"
 	_city_view.show_behind_parent = true
@@ -334,6 +359,10 @@ func select_and_focus(kind: StringName, id: StringName) -> void:
 			if pts.has(String(id).to_int()):
 				at = pts[String(id).to_int()]
 				found = true
+		&"party":
+			if _city != null and _session.state().party != null:
+				at = tile_to_scene(party_tile())
+				found = true
 		&"region":
 			if _city != null:
 				var i: int = _city.region_kinds.find(id)
@@ -354,6 +383,13 @@ func zoom_to(z: float) -> void:
 
 ## Seleção a partir de um clique: expedição, horda, local, região.
 func select_at(point: Vector2) -> void:
+	if party_at(point):
+		select(&"party", &"party")
+		return
+	var pack: int = pack_at(point)
+	if pack >= 0:
+		select(&"pack", StringName(str(pack)))
+		return
 	var expedition: int = expedition_at(point)
 	if expedition >= 0:
 		select(&"expedition", StringName(str(expedition)))
@@ -375,7 +411,7 @@ func select_at(point: Vector2) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or _session == null:
+	if not is_visible_in_tree() or _session == null or battle_active():
 		return
 	if event is InputEventMouseButton:
 		var button: InputEventMouseButton = event
@@ -398,6 +434,9 @@ func _icon(type_id: StringName) -> Texture2D:
 func _draw() -> void:
 	if _session == null or _session.simulation == null:
 		return
+	_sync_blocks()
+	if battle_active():
+		return
 	var font: Font = ThemeDB.fallback_font
 	if _city == null:
 		draw_texture(BACKGROUND, ORIGIN - BACKGROUND_ORIGIN)
@@ -414,6 +453,228 @@ func _draw() -> void:
 	_draw_hordes(font)
 	_draw_raids(font)
 	_draw_expeditions(font)
+	_draw_posts(font)
+	_draw_blocks()
+	_draw_packs(font)
+	_draw_party(font)
+	_draw_fallen_hero(font)
+
+
+func battle_active() -> bool:
+	return _battle_view != null and _battle_view.active()
+
+
+func battle_view() -> BattleView:
+	return _battle_view
+
+
+## Entra na batalha: a câmera fecha no recorte e as marcações do mapa somem.
+func start_battle(b: BattleState) -> void:
+	select(&"", &"")
+	_saved_camera = [_camera.position, _camera.zoom, _camera.bounds, _camera.zoom_max]
+	var r: Rect2i = b.rect
+	var pts: Array[Vector2] = [tile_to_scene(Vector2(r.position)), tile_to_scene(Vector2(r.end.x, r.position.y)),
+			tile_to_scene(Vector2(r.end)), tile_to_scene(Vector2(r.position.x, r.end.y))]
+	var box := Rect2(pts[0], Vector2.ZERO)
+	for p: Vector2 in pts:
+		box = box.expand(p)
+	_camera.bounds = box.grow(64.0)
+	_camera.zoom_max = BATTLE_ZOOM_MAX
+	_camera.zoom = Vector2(BATTLE_ZOOM, BATTLE_ZOOM)
+	_camera.position = box.get_center()
+	_camera.clamp_to_bounds()
+	_battle_view.begin(b, _city_view.objects)
+	_dirty = true
+
+
+func end_battle() -> void:
+	_battle_view.end()
+	if _saved_camera.size() == 4:
+		_camera.bounds = _saved_camera[2]
+		_camera.zoom_max = _saved_camera[3]
+		_camera.zoom = _saved_camera[1]
+		_camera.position = _saved_camera[0]
+		_camera.clamp_to_bounds()
+	_dirty = true
+
+
+## Ordem de mover o grupo do herói até a rua mais perto do ponto (botão direito).
+## Devolve "" ou o motivo da recusa.
+func order_party(point: Vector2) -> String:
+	if _session == null or _session.simulation == null or _city == null or _session.state().party == null:
+		return "o grupo do herói não está fora"
+	var tile: Vector2 = scene_to_tile(point)
+	var reason: String
+	var pack: int = pack_at(point)
+	var horde: int = horde_at(point)
+	if pack >= 0:
+		reason = _session.apply(PursueCommand.new(&"pack", pack))
+	elif horde >= 0:
+		reason = _session.apply(PursueCommand.new(&"horde", horde))
+	else:
+		reason = _session.apply(MovePartyCommand.new(Vector2i(floori(tile.x), floori(tile.y))))
+	if reason == "":
+		select(&"party", &"party")
+	return reason
+
+
+## Posição do grupo em pisos para desenhar: avança pelo caminho a fração da hora em curso.
+func party_tile() -> Vector2:
+	var p: PartyState = _session.state().party
+	var at: Vector2 = p.tile
+	var budget: float = _session.data.balance.travel_speed * _session.clock.fraction()
+	if p.supplies.amount(ResourceType.Kind.FUEL) <= 0.0:
+		budget *= 0.5
+	for step: Vector2 in p.path:
+		var next: Vector2 = step + Vector2(0.5, 0.5)
+		var d: float = at.distance_to(next)
+		if d >= budget:
+			return at.move_toward(next, budget)
+		at = next
+		budget -= d
+	return at
+
+
+func party_at(point: Vector2) -> bool:
+	if _city == null or _session == null or _session.simulation == null or _session.state().party == null:
+		return false
+	return tile_to_scene(party_tile()).distance_to(point) <= (EXPEDITION_SIZE + 6.0) * _u
+
+
+## Ruas bloqueadas: uma peça do kit da cidade por bloqueio (barreira, entulho ou carro),
+## dentro da camada de objetos para os prédios a cobrirem como cobrem o resto.
+func _sync_blocks() -> void:
+	if _city_view == null or _city_view.objects == null:
+		return
+	var live: Dictionary[Vector2i, bool] = {}
+	var kit: CityKit = CityKit.load_default()
+	for b: BlockState in _session.state().blocks:
+		live[b.tile] = true
+		if _block_sprites.has(b.tile):
+			continue
+		var options: PackedStringArray = kit.props.get(StringName(BLOCK_PIECES[b.kind]), PackedStringArray())
+		if options.is_empty():
+			continue
+		var piece: CityKit.Piece = kit.piece(options[(b.tile.x * 7 + b.tile.y) % options.size()])
+		var sprite := Sprite2D.new()
+		sprite.texture = load(kit.sprite_path(piece.name))
+		sprite.centered = false
+		sprite.offset = -piece.anchor
+		sprite.position = CityLayout.to_screen(Vector2(b.tile) + Vector2(piece.foot))
+		sprite.modulate = Color(1.0, 0.85, 0.8)
+		_city_view.objects.add_child(sprite)
+		_block_sprites[b.tile] = sprite
+	for tile: Vector2i in _block_sprites.keys():
+		if not live.has(tile):
+			_block_sprites[tile].queue_free()
+			_block_sprites.erase(tile)
+
+
+## Aviso sobre cada rua bloqueada (triângulo âmbar com "!", tamanho constante na tela).
+func _draw_blocks() -> void:
+	for b: BlockState in _session.state().blocks:
+		if not _state().region(_city.region_kinds[_city.region[_city.index(b.tile.x, b.tile.y)]]).is_known():
+			continue
+		var at: Vector2 = tile_to_scene(Vector2(b.tile) + Vector2(0.5, 0.5)) + Vector2(0, -22) * _u
+		_mark(at)
+		var tri := PackedVector2Array([Vector2(0, -9), Vector2(8, 5), Vector2(-8, 5)])
+		draw_colored_polygon(tri, Palette.AMBER)
+		draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), Color.BLACK, 1.5)
+		draw_line(Vector2(0, -4), Vector2(0, 1), Color.BLACK, 2.0)
+		draw_circle(Vector2(0, 3.2), 1.1, Color.BLACK)
+		_unmark()
+
+
+## Posição de um bando para desenhar: avança pelo caminho a fração da hora em curso.
+func pack_scene(p: PackState) -> Vector2:
+	var at: Vector2 = p.tile
+	var budget: float = _session.data.balance.horde_speed * _session.clock.fraction()
+	for step: Vector2 in p.path:
+		var next: Vector2 = step + Vector2(0.5, 0.5)
+		var d: float = at.distance_to(next)
+		if d >= budget:
+			return tile_to_scene(at.move_toward(next, budget))
+		at = next
+		budget -= d
+	return tile_to_scene(at)
+
+
+func pack_at(point: Vector2) -> int:
+	if _city == null or _session == null or _session.simulation == null:
+		return -1
+	for p: PackState in _session.state().packs:
+		if _state().region(p.region).is_known() and pack_scene(p).distance_to(point) <= (EXPEDITION_SIZE + 6.0) * _u:
+			return p.id
+	return -1
+
+
+## Bandos errantes (só em regiões conhecidas): grupo de zumbis com o tamanho.
+func _draw_packs(font: Font) -> void:
+	for p: PackState in _session.state().packs:
+		if not _state().region(p.region).is_known():
+			continue
+		var at: Vector2 = pack_scene(p)
+		var dir := Vector2(1, 0.5)
+		if not p.path.is_empty():
+			var to: Vector2 = tile_to_scene(p.path[0] + Vector2(0.5, 0.5)) - at
+			if to.length_squared() > 0.01:
+				dir = to
+		var selected_now: bool = _selected_kind == &"pack" and _selected_id == StringName(str(p.id))
+		var figures: int = clampi(roundi(p.count / 15.0), 2, 4)
+		_draw_group(at, ZOMBIE_SHEETS, figures, "walk" if not p.path.is_empty() else "idle", dir, PACK_COLOR,
+				selected_now, Palette.AMBER)
+		_draw_tag(at, ("! " if p.chasing else "") + str(roundi(p.count)), PACK_COLOR, Color.WHITE, font)
+
+
+## Postos ocupados: bandeira sobre o local com o tamanho da guarnição.
+func _draw_posts(font: Font) -> void:
+	for post: PostState in _session.state().posts:
+		var l: LocationDefinition = _world().location(post.location_id)
+		var at: Vector2 = tile_to_scene(Vector2(l.position)) + Vector2(14, -18) * _u
+		_mark(at)
+		draw_line(Vector2(0, 0), Vector2(0, -18), Color(0.85, 0.85, 0.8), 2.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(1, -18), Vector2(13, -14), Vector2(1, -10)]), PARTY_COLOR)
+		_unmark()
+		_draw_tag(at + Vector2(0, -30) * _u, str(post.garrison.size()), PARTY_COLOR, Color.BLACK, font)
+
+
+## Herói caído esperando resgate: marca vermelha com as horas que faltam.
+func _draw_fallen_hero(font: Font) -> void:
+	var state: GameState = _session.state()
+	if state.fallen_hero == &"" or _city == null:
+		return
+	var at: Vector2 = tile_to_scene(state.fallen_tile)
+	_mark(at)
+	_ellipse(Vector2(0, 4), 12.0, 0.5, Color(0.9, 0.15, 0.1, 0.5))
+	draw_line(Vector2(-6, -12), Vector2(6, 0), Color(0.95, 0.2, 0.15), 3.0)
+	draw_line(Vector2(6, -12), Vector2(-6, 0), Color(0.95, 0.2, 0.15), 3.0)
+	_unmark()
+	_draw_tag(at, "%d h" % maxi(0, state.fallen_until - state.hour), Color(0.9, 0.15, 0.1), Color.WHITE, font)
+
+
+func _draw_party(font: Font) -> void:
+	var p: PartyState = _session.state().party
+	if p == null or _city == null:
+		return
+	var at: Vector2 = party_tile()
+	if p.is_moving():
+		var pts := PackedVector2Array([tile_to_scene(at)])
+		for step: Vector2 in p.path:
+			pts.append(tile_to_scene(step + Vector2(0.5, 0.5)))
+		if pts.size() > 1:
+			_dashed(pts, Color(PARTY_COLOR, 0.8), 2.0, 6.0)
+	var dir := Vector2(1, 0.5)
+	if p.is_moving():
+		var next: Vector2 = tile_to_scene(p.path[0] + Vector2(0.5, 0.5)) - tile_to_scene(at)
+		if next.length_squared() > 0.01:
+			dir = next
+	var selected_now: bool = _selected_kind == &"party"
+	var hero: HeroDefinition = _session.data.heroes.get(p.hero)
+	var lead: String = hero.sheet if hero != null else ""
+	var figures: int = clampi(p.members.size() + 1, 1, SOLDIERS_MAX_FIGURES)
+	_draw_group(tile_to_scene(at), ["sergeant"], figures, "walk" if p.is_moving() else "idle", dir, PARTY_COLOR,
+			selected_now, Color.WHITE, lead)
+	_draw_tag(tile_to_scene(at), str(p.members.size() + 1), PARTY_COLOR, Color.BLACK, font)
 
 
 ## Posições (na cena) das hordas: ID → ponto (acima do local quando parada).
@@ -688,7 +949,7 @@ func _draw_expeditions(font: Font) -> void:
 ## Há grupos animados no mapa (expedições, hordas ou incursões).
 func _has_groups() -> bool:
 	var state: GameState = _session.state()
-	return not state.hordes.is_empty() or not state.raids.is_empty() \
+	return not state.hordes.is_empty() or not state.raids.is_empty() or state.party != null or not state.packs.is_empty() \
 			or not ExpeditionQueries.active(state).is_empty()
 
 
@@ -704,7 +965,7 @@ func _heading(path: Array[StringName], index: int, t: float) -> Vector2:
 ## Grupo de bonecos em volta de `at` (tamanho constante na tela), com uma mancha
 ## da cor do grupo no chão e, se selecionado, um contorno.
 func _draw_group(at: Vector2, sheets: Array[String], count: int, anim: String, dir: Vector2,
-		color: Color, selected_now: bool, ring: Color) -> void:
+		color: Color, selected_now: bool, ring: Color, lead: String = "") -> void:
 	var spots: Array[Vector2] = FIGURE_SPOTS.slice(0, count)
 	var reach: float = 6.0
 	for o: Vector2 in spots:
@@ -722,7 +983,8 @@ func _draw_group(at: Vector2, sheets: Array[String], count: int, anim: String, d
 	var now: float = Time.get_ticks_msec() / 1000.0 * FIGURE_FPS
 	for i: int in spots.size():
 		var o: Vector2 = spots[i]
-		var sheet: Texture2D = _figure_sheet(sheets[(i * 7 + roundi(o.x)) % sheets.size()])
+		var name: String = lead if lead != "" and o == Vector2.ZERO else sheets[(i * 7 + roundi(o.x)) % sheets.size()]
+		var sheet: Texture2D = _figure_sheet(name)
 		if sheet == null:
 			continue
 		var col: int = (int(now) + i * 3) % FIGURE_COUNTS[anim]

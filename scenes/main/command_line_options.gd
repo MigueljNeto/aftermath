@@ -25,6 +25,15 @@ extends RefCounted
 ##   --choose N         durante --hours, responde aos acontecimentos com a opção N
 ##                      (começando em 0; a próxima disponível se N não puder)
 ##   --dismiss-reports  fecha os relatórios de volta que abririam (capturas da Central)
+##   --party ID         com --city e --hero: o herói sai com o grupo (padrões da janela) e
+##                      anda até o local ID antes de simular; o mapa foca o grupo
+##   --battle S         com --party: põe uma horda de 120 junto do grupo, abre a batalha e
+##                      roda S segundos dela (validação visual)
+##   --enter S          com --party: depois das horas, o grupo entra no local e a batalha
+##                      roda S segundos (validação visual)
+##   --occupy           com --party: depois das horas, ocupa o local (como se a batalha tivesse
+##                      sido vencida) com 3 soldados e mostra o posto no mapa
+##   --post-view        com --occupy: abre a cena do posto
 ##   --plan ID          abre a janela de planejamento de expedição para o local ID
 ##   --screenshot ARQ   salva a tela em ARQ (PNG) após alguns quadros e encerra
 ##                      (nesse modo o salvamento automático fica desligado)
@@ -48,6 +57,11 @@ var select: StringName = &""
 var upgrades: Array[StringName] = []
 var recruit: bool = false
 var heroes: Array[StringName] = []
+var party: StringName = &""
+var battle_seconds: float = -1.0
+var enter_seconds: float = -1.0
+var occupy: bool = false
+var post_view: bool = false
 var levels: Dictionary[StringName, int] = {}
 var screen: StringName = &"base"
 var ops_tab: int = -1
@@ -115,6 +129,18 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 				consumed = 1
 			"hero" when value != "":
 				opts.heroes.append(StringName(value))
+			"party" when value != "":
+				opts.party = StringName(value)
+			"occupy":
+				opts.occupy = true
+				consumed = 1
+			"post-view":
+				opts.post_view = true
+				consumed = 1
+			"enter" when value.is_valid_float():
+				opts.enter_seconds = value.to_float()
+			"battle" when value.is_valid_float():
+				opts.battle_seconds = value.to_float()
 			"level" when value.contains("=") and value.get_slice("=", 1).is_valid_int():
 				opts.levels[StringName(value.get_slice("=", 0))] = value.get_slice("=", 1).to_int()
 			"screen" when value in ["base", "map", "ops"]:

@@ -74,6 +74,11 @@ func minute() -> int:
 	return clampi(floori(_acc * 60.0), 0, 59)
 
 
+## Fração (0–1) da hora em curso. Só para mostrar (o grupo do herói andando entre ticks).
+func fraction() -> float:
+	return clampf(_acc, 0.0, 1.0)
+
+
 ## Recebe segundos reais e devolve quantos ticks devem ser executados.
 func advance(seconds: float) -> int:
 	if _speed == 0:

@@ -7,11 +7,28 @@ extends PanelContainer
 signal closed
 ## O jogador pediu para planejar uma expedição até o local.
 signal expedition_requested(location_id: StringName)
+## O jogador pediu para sair com o grupo do herói (ADR-063).
+signal party_requested(hero: StringName)
+## O jogador pediu para o grupo entrar no local onde está (ADR-065).
+signal location_battle_requested(location_id: StringName)
+## O jogador pediu para ocupar o local ou trocar com o posto (ADR-066).
+signal post_requested(location_id: StringName)
+## O jogador quer ver a cena do posto.
+signal post_view_requested(location_id: StringName)
 
 var _session: GameSession
 var _kind: StringName = &""
 var _id: StringName = &""
 var _dirty: bool = false
+## Segundo botão (Voltar à base quando o principal é Entrar no local).
+var _back_button: Button
+## Escolta do comboio do posto selecionado: [-] N [+].
+var _escort_row: HBoxContainer
+var _escort_label: Label
+var _view_button: Button
+## Tarefa do grupo parado: vasculhar o prédio ao lado ou limpar a rua bloqueada (ADR-068).
+var _task_button: Button
+var _task_kind: StringName = &""
 
 @onready var _title: Label = %Title
 @onready var _subtitle: Label = %Subtitle
@@ -28,6 +45,41 @@ func _ready() -> void:
 		show_selection(&"", &"")
 		closed.emit())
 	_action_button.pressed.connect(_on_action)
+	_back_button = Button.new()
+	_back_button.name = "BackButton"
+	_back_button.text = "Voltar à base"
+	_back_button.focus_mode = Control.FOCUS_NONE
+	_back_button.visible = false
+	_back_button.pressed.connect(func() -> void: _session.apply(ReturnPartyCommand.new()))
+	_action_button.add_sibling(_back_button)
+	_escort_row = HBoxContainer.new()
+	_escort_row.name = "EscortRow"
+	_escort_row.add_theme_constant_override("separation", 6)
+	_escort_label = Label.new()
+	_escort_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_escort_row.add_child(_escort_label)
+	for step: int in [-1, 1]:
+		var b := Button.new()
+		b.text = "−" if step < 0 else "+"
+		b.custom_minimum_size = Vector2(30, 0)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(func() -> void: _change_escort(step))
+		_escort_row.add_child(b)
+	_escort_row.visible = false
+	_back_button.add_sibling(_escort_row)
+	_view_button = Button.new()
+	_view_button.name = "ViewPostButton"
+	_view_button.text = "Ver o posto"
+	_view_button.focus_mode = Control.FOCUS_NONE
+	_view_button.visible = false
+	_view_button.pressed.connect(func() -> void: post_view_requested.emit(_id))
+	_escort_row.add_sibling(_view_button)
+	_task_button = Button.new()
+	_task_button.name = "TaskButton"
+	_task_button.focus_mode = Control.FOCUS_NONE
+	_task_button.visible = false
+	_task_button.pressed.connect(func() -> void: _session.apply(PartyTaskCommand.new(_task_kind)))
+	_view_button.add_sibling(_task_button)
 
 
 func setup(session: GameSession) -> void:
@@ -54,6 +106,10 @@ func refresh() -> void:
 		return
 	var lines: PackedStringArray = []
 	_action_button.visible = false
+	_back_button.visible = false
+	_escort_row.visible = false
+	_view_button.visible = false
+	_task_button.visible = false
 	_action_reason.visible = false
 	if _kind == &"region":
 		_fill_region(lines)
@@ -63,6 +119,11 @@ func refresh() -> void:
 		_fill_horde(lines)
 	elif _kind == &"raid":
 		_fill_raid(lines)
+	elif _kind == &"pack":
+		_fill_pack(lines)
+	elif _kind == &"party" or _kind == &"party_enter" or _kind == &"party_post":
+		_kind = &"party"
+		_fill_party(lines)
 	else:
 		_fill_location(lines)
 	_body.text = "\n".join(lines)
@@ -85,8 +146,24 @@ func _on_action() -> void:
 		var h: HordeState = _horde()
 		if h != null:
 			expedition_requested.emit(h.path[0])
+	elif _kind == &"pack":
+		_session.apply(PursueCommand.new(&"pack", String(_id).to_int()))
 	elif _kind == &"expedition":
 		_session.apply(RecallExpeditionCommand.new(String(_id).to_int()))
+	elif _kind == &"party":
+		_session.apply(ReturnPartyCommand.new())
+	elif _kind == &"party_enter":
+		location_battle_requested.emit(PartyRules.location_here(_session.state(), _session.data))
+	elif _kind == &"party_post":
+		post_requested.emit(PartyRules.location_here(_session.state(), _session.data))
+	elif _kind == &"home":
+		party_requested.emit(StringName(_party_hero()))
+	elif _kind == &"rescue":
+		party_requested.emit(&"")
+	elif _kind == &"post_upgrade":
+		var post: PostState = PostRules.post_at(_session.state(), _id)
+		if post != null:
+			_session.apply(SetPostOrderCommand.new(_id, not post.upgrade_requested, post.escort))
 
 
 ## Motivo pelo qual não dá para mandar uma expedição ao local ("" = dá).
@@ -164,6 +241,8 @@ func _fill_horde(lines: PackedStringArray) -> void:
 		_:
 			lines.append("Chega ao alvo em ≈ %d h" % ceili(HordeRules.hours_to_base(h, data)))
 	lines.append("Força da defesa da base: %s" % Fmt.decimal(DefenseRules.force(_session.state(), data)))
+	if _session.state().party != null:
+		lines.append("Botão direito na horda: o grupo do herói a persegue.")
 
 
 func _fill_raid(lines: PackedStringArray) -> void:
@@ -234,8 +313,40 @@ func _fill_location(lines: PackedStringArray) -> void:
 	_title.text = def.display_name
 	_subtitle.text = "%s · %s" % [type.display_name, world.region(def.region_id).display_name]
 	lines.append(type.description)
+	if _kind == &"post_upgrade":
+		_kind = &"location"
 	if _id == home:
 		lines.append("Sua base.")
+		if _session.data.city != null:
+			_show_home_party(lines)
+		return
+	var post: PostState = PostRules.post_at(_session.state(), _id)
+	if post != null:
+		var b: BalanceConfig = _session.data.balance
+		var kind: ResourceType.Kind = PostRules.resource_of(_session.data, _id)
+		lines.append("Posto ocupado (nível %d)" % post.level)
+		lines.append("Guarnição: %d · civis: %d / %d" % [post.garrison.size(), post.civilians, PostRules.slots(post, b)])
+		lines.append("Produção: %s %s/dia · comida: %s/dia" % [_one(PostRules.daily_production(post, b)),
+				ResourceType.display_name(kind).to_lower(), _one(PostRules.daily_food(post, b))])
+		lines.append("Estoque do posto: %s" % Fmt.cost(post.stock))
+		if post.starving_hours > 0:
+			lines.append("Sem comida: a fome mata 5% a cada dia.")
+		var convoy: ExpeditionState = ConvoyRules.active_for(_session.state(), _id)
+		if convoy != null:
+			lines.append("Comboio a caminho (expedição %d)." % convoy.id)
+		else:
+			lines.append("Próximo comboio em %d h." % maxi(0, post.next_convoy_hour - _session.state().hour))
+		_escort_label.text = "Escolta do comboio: %d" % post.escort
+		_escort_row.visible = true
+		_view_button.visible = true
+		var cost: float = ConvoyRules.upgrade_cost(post, b)
+		if cost > 0.0:
+			if post.upgrade_requested:
+				_show_action("Cancelar pedido do nível %d" % (post.level + 1), "")
+				lines.append("Nível %d pedido: o próximo comboio leva %d materiais (se a base tiver)." % [post.level + 1, roundi(cost)])
+			else:
+				_show_action("Pedir nível %d (%d materiais)" % [post.level + 1, roundi(cost)], "")
+			_kind = &"post_upgrade"
 		return
 	if type.lootable:
 		lines.append("Recursos disponíveis: %s" % Fmt.cost(state.stock))
@@ -269,3 +380,141 @@ func _append_path(lines: PackedStringArray, home: StringName) -> void:
 	lines.append("Da base: %d h (só ida)" % hours)
 	lines.append("Caminho: %s" % " → ".join(names))
 	lines.append("Perigo no caminho: %s" % ThreatLevel.display_name(worst as ThreatLevel.Level))
+
+
+## Na base: sair com o grupo do herói (o primeiro herói da base).
+func _show_home_party(lines: PackedStringArray) -> void:
+	var state: GameState = _session.state()
+	var hero: String = _party_hero()
+	var reason: String = ""
+	if state.party != null:
+		reason = "O grupo do herói já está fora."
+	elif hero == "" and state.fallen_hero != &"":
+		lines.append("")
+		lines.append("%s caiu e espera resgate por mais %d h." % [_session.data.heroes[state.fallen_hero].display_name,
+				maxi(0, state.fallen_until - state.hour)])
+		_show_action("Enviar resgate", "" if not state.base.soldiers.is_empty() else "Nenhum soldado na base.")
+		_kind = &"rescue"
+		return
+	elif hero == "":
+		reason = "Nenhum herói na base."
+	lines.append("")
+	lines.append("Grupo do herói: até %d soldados e mochila de %d por pessoa." % [
+			_session.data.balance.party_max_soldiers, roundi(_session.data.balance.party_carry_per_person)])
+	_show_action("Sair com o herói", reason)
+	_kind = &"home"
+
+
+func _party_hero() -> String:
+	var heroes: Array[StringName] = _session.state().base.heroes
+	return String(heroes[0]) if not heroes.is_empty() else ""
+
+
+func _fill_party(lines: PackedStringArray) -> void:
+	var p: PartyState = _session.state().party
+	if p == null:
+		_title.text = "Grupo do herói"
+		_subtitle.text = "De volta à base."
+		return
+	var data: GameData = _session.data
+	_title.text = PartyRules.leader_name(p, data)
+	if p.task_kind == &"search":
+		_subtitle.text = "Vasculhando um prédio (%d h)" % p.task_hours
+	elif p.task_kind == &"clear":
+		_subtitle.text = "Liberando a rua (%d h)" % p.task_hours
+	elif p.pursue_kind != &"":
+		_subtitle.text = "Perseguindo %s" % ("a horda" if p.pursue_kind == &"horde" else "o bando")
+	elif p.returning:
+		_subtitle.text = "Voltando para a base"
+	elif p.is_moving():
+		_subtitle.text = "Andando (%d h até o destino)" % ceili(p.path.size() / data.balance.travel_speed)
+	else:
+		_subtitle.text = "Parado"
+	var region: StringName = data.city.region_kinds[p.region] if p.region >= 0 else &""
+	if region != &"":
+		lines.append("Região: %s" % data.world.region(region).display_name)
+	lines.append("Soldados: %d" % p.members.size())
+	lines.append("Mochila: %s (%d / %d)" % [Fmt.cost(p.supplies), roundi(PartyRules.load_of(p.supplies)),
+			roundi(PartyRules.capacity(p.members.size(), data.balance))])
+	var food_day: float = data.balance.soldier_upkeep.food * p.size()
+	if food_day > 0.0:
+		lines.append("Comida para %.1f dias" % (p.supplies.amount(ResourceType.Kind.FOOD) / food_day))
+	if p.supplies.amount(ResourceType.Kind.FUEL) <= 0.0:
+		lines.append("Sem combustível: anda na metade da velocidade.")
+	if p.survivors > 0:
+		lines.append("Sobreviventes junto: %d" % p.survivors)
+	_show_task_button(p)
+	lines.append("")
+	lines.append("Botão direito no mapa: mover pelas ruas.")
+	var here: StringName = PartyRules.location_here(_session.state(), data)
+	if here != &"":
+		var state: GameState = _session.state()
+		var post: PostState = PostRules.post_at(state, here)
+		var stock: ResourceBag = state.world.location(here).stock
+		lines.append("Aqui: %s (estoque: %s)" % [data.world.location(here).display_name, Fmt.cost(stock)])
+		if post != null or (p.cleared_location == here and PostRules.can_hold(data, here)):
+			if post == null and state.posts.size() >= PostRules.limit(state):
+				lines.append("Limite de postos atingido (%d). Suba o Centro logístico." % PostRules.limit(state))
+			else:
+				_show_action("Posto: guarnição e estoque" if post != null else "Ocupar %s" % data.world.location(here).display_name, "")
+				_kind = &"party_post"
+				_back_button.visible = _session.check(ReturnPartyCommand.new()) == ""
+				return
+		var enter: String = _session.check(EnterLocationCommand.new(here))
+		if enter == "":
+			_show_action("Entrar em %s" % data.world.location(here).display_name, "")
+			_kind = &"party_enter"
+			_back_button.visible = _session.check(ReturnPartyCommand.new()) == ""
+			return
+		lines.append(Fmt.sentence(enter))
+	var back: String = _session.check(ReturnPartyCommand.new())
+	if not p.returning:
+		_show_action("Voltar à base", "" if back == "" else Fmt.sentence(back))
+
+
+static func _one(v: float) -> String:
+	return ("%.1f" % v).replace(".", ",")
+
+
+func _change_escort(step: int) -> void:
+	var post: PostState = PostRules.post_at(_session.state(), _id)
+	if post != null:
+		_session.apply(SetPostOrderCommand.new(_id, post.upgrade_requested, post.escort + step))
+
+
+func _fill_pack(lines: PackedStringArray) -> void:
+	var data: GameData = _session.data
+	var pack: PackState = PackRules.pack(_session.state(), String(_id).to_int())
+	_title.text = "Bando errante"
+	if pack == null:
+		_subtitle.text = "Não existe mais"
+		return
+	_subtitle.text = "Perseguindo o grupo do herói" if pack.chasing else "Vagando pela região"
+	lines.append("Infectados: %d" % roundi(pack.count))
+	lines.append("Região: %s" % data.world.region(pack.region).display_name)
+	lines.append("Persegue o grupo do herói que passar a até %d pisos." % roundi(data.balance.pack_chase_tiles))
+	if _session.state().party != null:
+		var reason: String = _session.check(PursueCommand.new(&"pack", pack.id))
+		_show_action("Perseguir com o herói", "" if reason == "" else Fmt.sentence(reason))
+
+
+## Limpar a rua bloqueada ao lado tem prioridade sobre vasculhar o prédio ao lado.
+func _show_task_button(p: PartyState) -> void:
+	if p.task_kind != &"" or p.is_moving():
+		return
+	var state: GameState = _session.state()
+	var block: BlockState = BlockRules.next_to(state, p)
+	if block != null:
+		_task_kind = &"clear"
+		var reason: String = _session.check(PartyTaskCommand.new(&"clear"))
+		_task_button.text = "Liberar a rua (%s): %d h, %d materiais" % [BlockState.NAMES[block.kind].to_lower(),
+				_session.data.balance.block_clear_hours, roundi(_session.data.balance.block_clear_materials)]
+		_task_button.disabled = reason != ""
+		_task_button.tooltip_text = Fmt.sentence(reason) if reason != "" else ""
+		_task_button.visible = true
+	elif PartyRules.searchable_building(state, _session.data) >= 0:
+		_task_kind = &"search"
+		_task_button.text = "Vasculhar o prédio ao lado (%d h)" % _session.data.balance.search_hours
+		_task_button.disabled = false
+		_task_button.tooltip_text = ""
+		_task_button.visible = true
