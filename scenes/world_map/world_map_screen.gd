@@ -23,6 +23,23 @@ const EXPEDITION_PENDING_COLOR := Color(1, 0.4, 0.3)
 const HORDE_COLOR := Color(0.85, 0.18, 0.15)
 ## Marcador de incursão rebelde.
 const RAID_COLOR := Color(0.6, 0.12, 0.12)
+## Grupos no mapa desenhados com os bonecos do combate da base (folhas de 6×6 quadros de 32 ou 64 px, desenhados em 32).
+const FIGURE_FRAME: int = 32
+const FIGURE_FPS: float = 8.0
+const FIGURE_ROWS: Dictionary = {"idle": 0, "walk": 2, "work": 4}
+const FIGURE_COUNTS: Dictionary = {"idle": 2, "walk": 6, "work": 4}
+const FIGURE_SPOTS: Array[Vector2] = [Vector2(0, 0), Vector2(-9, -4), Vector2(9, -4), Vector2(-9, 5),
+		Vector2(9, 5), Vector2(0, -9), Vector2(0, 9), Vector2(-18, 0), Vector2(18, 0), Vector2(-17, -9),
+		Vector2(17, 9), Vector2(-17, 9)]
+const SOLDIERS_MAX_FIGURES: int = 5
+const RAID_SOLDIERS_PER_FIGURE: int = 4
+const RAID_MAX_FIGURES: int = 6
+## Incursão atacando fica ao lado da horda que também ataca a base.
+const RAID_SIDE_OFFSET: float = 52.0
+const HORDE_INFECTED_PER_FIGURE: float = 80.0
+const HORDE_MIN_FIGURES: int = 3
+const HORDE_MAX_FIGURES: int = 12
+const ZOMBIE_SHEETS: Array[String] = ["zombie_1", "zombie_2", "zombie_3", "zombie_4"]
 
 ## Fundo isométrico da cidade (tools/iso_art.py, sem escala: pixel a pixel) e o pixel
 ## dele que corresponde ao canto norte do mundo (iso_art.world_origin).
@@ -50,6 +67,8 @@ var _dirty: bool = false
 var _selected_kind: StringName = &""
 var _selected_id: StringName = &""
 var _icons: Dictionary[StringName, Texture2D] = {}
+var _figure_sheets: Dictionary[String, Texture2D] = {}
+var _figure_tick: int = -1
 ## Cidade procedural (ADR-049): desenhada atrás das marcações; null = mundo fixo (imagem).
 var _city: CityLayout
 var _city_view: CityView
@@ -83,6 +102,10 @@ func setup(session: GameSession) -> void:
 
 func _process(_delta: float) -> void:
 	var u: float = 1.0 / _camera.zoom.x if _city != null else 1.0
+	var tick: int = int(Time.get_ticks_msec() / 1000.0 * FIGURE_FPS)
+	if tick != _figure_tick and _session != null and _session.simulation != null and _has_groups():
+		_figure_tick = tick
+		_dirty = true
 	if not is_equal_approx(u, _u):
 		_u = u
 		_dirty = true
@@ -415,7 +438,7 @@ func raid_points() -> Dictionary[int, Vector2]:
 			p = on_leg(r.current_location(), r.next_location(), r.leg_progress / RebelRules.leg_hours(r, _session.data))
 		if r.phase == RaidState.Phase.ATTACKING or r.leg_progress <= 0.0:
 			p.y -= EXPEDITION_LIFT * _u
-		out[r.id] = p + Vector2(EXPEDITION_SIZE * 2.5 * _u, 0)
+		out[r.id] = p + Vector2(RAID_SIDE_OFFSET * _u if r.phase == RaidState.Phase.ATTACKING else 0.0, 0)
 	return out
 
 
@@ -434,18 +457,14 @@ func _draw_raids(font: Font) -> void:
 		if r.phase != RaidState.Phase.ATTACKING:
 			for i: int in range(r.position_index, r.path.size() - 1):
 				_dashed(leg_points(r.path[i], r.path[i + 1]), Color(RAID_COLOR, 0.9), 2.0, 4.0)
-		_mark(points[r.id])
-		var p := Vector2.ZERO
-		var s: float = EXPEDITION_SIZE + 1.0
 		var selected_now: bool = _selected_kind == &"raid" and _selected_id == StringName(str(r.id))
-		var diamond := PackedVector2Array([p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0)])
-		if selected_now:
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -s - 4), p + Vector2(s + 4, 0),
-					p + Vector2(0, s + 4), p + Vector2(-s - 4, 0)]), Palette.AMBER)
-		draw_colored_polygon(diamond, RAID_COLOR)
-		draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color.BLACK, 1.5)
-		draw_string(font, p + Vector2(-s, 4), str(r.soldiers), HORIZONTAL_ALIGNMENT_CENTER, s * 2.0, 11, Color.WHITE)
-		_unmark()
+		var figures: int = clampi(ceili(r.soldiers / float(RAID_SOLDIERS_PER_FIGURE)), 1, RAID_MAX_FIGURES)
+		var anim: String = "work" if r.phase == RaidState.Phase.ATTACKING else ("walk" if r.leg_progress > 0.0 else "idle")
+		var dir: Vector2 = _heading(r.path, r.position_index, r.leg_progress / maxf(RebelRules.leg_hours(r, _session.data), 0.001))
+		if r.phase == RaidState.Phase.RETURNING:
+			dir = -dir
+		_draw_group(points[r.id], ["rebel"], figures, anim, dir, RAID_COLOR, selected_now, Palette.AMBER)
+		_draw_tag(points[r.id], str(r.soldiers), RAID_COLOR, Color.WHITE, font)
 
 
 ## Raio do marcador da horda (cresce com o tamanho, como HordeRadius do Go).
@@ -470,26 +489,28 @@ func _draw_hordes(font: Font) -> void:
 			for i: int in range(h.position_index, h.path.size() - 1):
 				_dashed(leg_points(h.path[i], h.path[i + 1]), Color(HORDE_COLOR, 0.8), 2.0, 5.0)
 	for h: HordeState in _session.state().hordes:
-		_mark(points[h.id])
-		var p := Vector2.ZERO
 		var forming: bool = h.phase == HordeState.Phase.FORMING
-		var r: float = horde_radius(maxf(h.count, h.target) if forming else h.count)
+		var size: float = maxf(h.count, h.target) if forming else h.count
 		var selected_now: bool = _selected_kind == &"horde" and _selected_id == StringName(str(h.id))
-		if selected_now:
-			draw_circle(p, r + 4.0, Palette.AMBER)
-		draw_circle(p, r + 1.5, Color.BLACK)
 		var label: String = "~%d" % (int(h.count / 10.0) * 10)
 		if forming:
-			# Reunião: disco esmaecido com o arco do progresso (contador visível).
+			# Reunião: o bando se junta dentro do arco do progresso (contador visível).
 			var progress: float = HordeRules.gathering_progress(h, _session.data)
-			draw_circle(p, r, Color(HORDE_COLOR, 0.35))
-			draw_arc(p, r - 2.0, -PI / 2.0, -PI / 2.0 + TAU * progress, 32, Palette.AMBER, 3.0)
+			_mark(points[h.id])
+			var r: float = horde_radius(size)
+			draw_circle(Vector2.ZERO, r, Color(HORDE_COLOR, 0.2))
+			draw_arc(Vector2.ZERO, r, -PI / 2.0, -PI / 2.0 + TAU * progress, 32, Palette.AMBER, 3.0)
+			_unmark()
 			label = "%d%%" % roundi(progress * 100.0)
-		else:
-			draw_circle(p, r, Color(HORDE_COLOR, 0.85))
-		draw_string_outline(font, p + Vector2(-30, 4), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 11, 4, Color.BLACK)
-		draw_string(font, p + Vector2(-30, 4), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 11, Color.WHITE)
-		_unmark()
+		var figures: int = clampi(roundi(h.count / HORDE_INFECTED_PER_FIGURE), HORDE_MIN_FIGURES, HORDE_MAX_FIGURES)
+		var anim: String = "idle"
+		if h.phase == HordeState.Phase.MARCHING:
+			anim = "walk"
+		elif h.phase == HordeState.Phase.ATTACKING:
+			anim = "work"
+		var dir: Vector2 = _heading(h.path, h.position_index, h.leg_progress / maxf(HordeRules.leg_hours(h, _session.data), 0.001))
+		_draw_group(points[h.id], ZOMBIE_SHEETS, figures, anim, dir, HORDE_COLOR, selected_now, Palette.AMBER)
+		_draw_tag(points[h.id], label, HORDE_COLOR, Color.WHITE, font)
 
 
 func _draw_region(r: RegionDefinition, font: Font) -> void:
@@ -626,9 +647,23 @@ func _draw_location(l: LocationDefinition, font: Font) -> void:
 		draw_string(font, p + Vector2(-MARKER_RADIUS, 5), type.marker_symbol if state.discovered else "?",
 				HORIZONTAL_ALIGNMENT_CENTER, MARKER_RADIUS * 2, 13, Color.WHITE)
 	if state.discovered and (_u <= DETAIL_SCALE_MAX or selected_now):
-		var label_pos: Vector2 = p + Vector2(-120, MARKER_RADIUS + 14)
-		draw_string_outline(font, label_pos, l.display_name, HORIZONTAL_ALIGNMENT_CENTER, 240, 12, 4, Color.BLACK)
-		draw_string(font, label_pos, l.display_name, HORIZONTAL_ALIGNMENT_CENTER, 240, 12, Color.WHITE)
+		var label_pos: Vector2 = p + Vector2(-120, MARKER_RADIUS + 15)
+		# Plaqueta escura atrás do nome: legível sobre a arte carregada da cidade.
+		var w: float = font.get_string_size(l.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 10.0
+		var plate := Rect2(p.x - w / 2.0, label_pos.y - 12.0, w, 16.0)
+		draw_rect(plate, Color(Palette.PANEL, 0.88))
+		draw_rect(plate, Palette.EDGE_DARK, false, 1.0)
+		draw_string(font, label_pos, l.display_name, HORIZONTAL_ALIGNMENT_CENTER, 240, 12, Palette.TEXT_BRIGHT)
+	var o: OpportunityState = _session.state().opportunity
+	if o != null and o.location_id == l.id:
+		# Carga do Comando Central: anel âmbar e o prazo acima do marcador.
+		draw_arc(p, MARKER_RADIUS + 6.0, 0.0, TAU, 32, Palette.AMBER, 2.5)
+		var text: String = "Carga · %d h" % OpportunityRules.hours_left(_session.state())
+		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0
+		var box := Rect2(-w / 2.0, -MARKER_RADIUS - 26.0, w, 15.0)
+		draw_rect(box.grow(1.0), Color.BLACK)
+		draw_rect(box, Palette.AMBER)
+		draw_string(font, Vector2(-w / 2.0, box.position.y + 12.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, 11, Color.BLACK)
 	_unmark()
 
 
@@ -639,17 +674,86 @@ func _draw_expeditions(font: Font) -> void:
 		for i: int in e.path.size() - 1:
 			_dashed(leg_points(e.path[i], e.path[i + 1]), Color(EXPEDITION_COLOR, 0.7), 2.0, 6.0)
 	for e: ExpeditionState in ExpeditionQueries.active(_session.state()):
-		_mark(points[e.id])
-		var p := Vector2.ZERO
 		var pending: bool = e.pending_event != &""
 		var selected_now: bool = _selected_kind == &"expedition" and _selected_id == StringName(str(e.id))
-		var s: float = EXPEDITION_SIZE
-		var diamond := PackedVector2Array([p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0)])
-		if selected_now:
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -s - 4), p + Vector2(s + 4, 0),
-					p + Vector2(0, s + 4), p + Vector2(-s - 4, 0)]), Color.WHITE)
-		draw_colored_polygon(diamond, EXPEDITION_PENDING_COLOR if pending else EXPEDITION_COLOR)
-		draw_polyline(diamond + PackedVector2Array([diamond[0]]), Color.BLACK, 1.5)
-		var label: String = "!" if pending else str(e.id)
-		draw_string(font, p + Vector2(-s, 4), label, HORIZONTAL_ALIGNMENT_CENTER, s * 2.0, 11, Color.BLACK)
-		_unmark()
+		var hours: int = ExpeditionQueries.leg_hours(e, _session.data)
+		var moving: bool = e.next_location() != &"" and e.leg_progress > 0.0 and not pending
+		var figures: int = clampi(e.members.size(), 1, SOLDIERS_MAX_FIGURES)
+		var dir: Vector2 = _heading(e.path, e.position_index, e.leg_progress / maxf(hours, 0.001))
+		var color: Color = EXPEDITION_PENDING_COLOR if pending else EXPEDITION_COLOR
+		_draw_group(points[e.id], ["sergeant"], figures, "walk" if moving else "idle", dir, color, selected_now, Color.WHITE)
+		_draw_tag(points[e.id], "!" if pending else str(e.id), color, Color.BLACK, font)
+
+
+## Há grupos animados no mapa (expedições, hordas ou incursões).
+func _has_groups() -> bool:
+	var state: GameState = _session.state()
+	return not state.hordes.is_empty() or not state.raids.is_empty() \
+			or not ExpeditionQueries.active(state).is_empty()
+
+
+## Direção na tela de quem está no trecho `index` do caminho, a uma fração `t` dele.
+func _heading(path: Array[StringName], index: int, t: float) -> Vector2:
+	if index < 0 or index >= path.size() - 1:
+		return Vector2(1, 0.5)
+	var a: Vector2 = on_leg(path[index], path[index + 1], clampf(t, 0.0, 0.95))
+	var b: Vector2 = on_leg(path[index], path[index + 1], clampf(t, 0.0, 0.95) + 0.05)
+	return b - a if a.distance_squared_to(b) > 0.0001 else Vector2(1, 0.5)
+
+
+## Grupo de bonecos em volta de `at` (tamanho constante na tela), com uma mancha
+## da cor do grupo no chão e, se selecionado, um contorno.
+func _draw_group(at: Vector2, sheets: Array[String], count: int, anim: String, dir: Vector2,
+		color: Color, selected_now: bool, ring: Color) -> void:
+	var spots: Array[Vector2] = FIGURE_SPOTS.slice(0, count)
+	var reach: float = 6.0
+	for o: Vector2 in spots:
+		reach = maxf(reach, absf(o.x) + 7.0)
+	_mark(at)
+	var ground := Vector2(0, 8)
+	if selected_now:
+		_ellipse(ground, reach + 3.0, 0.5, ring)
+	_ellipse(ground, reach, 0.5, Color(0, 0, 0, 0.55))
+	_ellipse(ground, reach - 1.5, 0.5, Color(color, 0.45))
+	_unmark()
+	spots.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
+	var row: int = FIGURE_ROWS[anim] + (0 if dir.y >= 0.0 else 1)
+	var flip: bool = dir.x < 0.0
+	var now: float = Time.get_ticks_msec() / 1000.0 * FIGURE_FPS
+	for i: int in spots.size():
+		var o: Vector2 = spots[i]
+		var sheet: Texture2D = _figure_sheet(sheets[(i * 7 + roundi(o.x)) % sheets.size()])
+		if sheet == null:
+			continue
+		var col: int = (int(now) + i * 3) % FIGURE_COUNTS[anim]
+		draw_set_transform(at + (o + ground) * _u, 0.0, Vector2(-_u if flip else _u, _u))
+		var cell: float = sheet.get_width() / 6.0 # 32 ou 64 px (ADR-061), desenhado sempre em 32
+		var src := Rect2(col * cell, row * cell, cell, cell)
+		draw_texture_rect_region(sheet, Rect2(-FIGURE_FRAME / 2.0, -FIGURE_FRAME + 4.0, FIGURE_FRAME, FIGURE_FRAME), src)
+	_unmark()
+
+
+## Etiqueta pequena embaixo do grupo (número, porcentagem ou "!").
+func _draw_tag(at: Vector2, text: String, fill: Color, ink: Color, font: Font) -> void:
+	_mark(at)
+	var w: float = maxf(16.0, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8.0)
+	var box := Rect2(-w / 2.0, 14.0, w, 13.0)
+	draw_rect(box.grow(1.0), Color.BLACK)
+	draw_rect(box, fill)
+	draw_string(font, Vector2(-w / 2.0, 24.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, 10, ink)
+	_unmark()
+
+
+func _ellipse(center: Vector2, radius: float, squash: float, color: Color) -> void:
+	var pts := PackedVector2Array()
+	for k: int in 20:
+		var a: float = TAU * k / 20.0
+		pts.append(center + Vector2(cos(a) * radius, sin(a) * radius * squash))
+	draw_colored_polygon(pts, color)
+
+
+func _figure_sheet(name: String) -> Texture2D:
+	if not _figure_sheets.has(name):
+		var path: String = "res://assets/characters/%s.png" % name
+		_figure_sheets[name] = load(path) if ResourceLoader.exists(path) else null
+	return _figure_sheets[name]

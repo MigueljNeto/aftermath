@@ -42,7 +42,7 @@ regiões e expedições com decisões; hordas e rebeldes pressionam a base.
 ## Situação (2026-11-22)
 - Feito: fases 0–5, J1 (saves), J4 (tela inicial), J3 (balanceamento), ameaças visíveis
   (ADR-042) e combate visível na base (`scenes/base/battle_*.gd`, sprites de
-  `tools/char_art.py`, ver com `--attack both`) e moradores com rotina (H1,
+  `assets/characters/`, ver com `--attack both`) e moradores com rotina (H1,
   `scenes/base/residents_layer.gd`, ADR-043), sem commit. Balanceamento atual: jogador parado não perde em 60 dias; aguarda o
   responsável jogar.
 - J2 (vitória "Zona segura", ADR-047, `src/rules/world/victory_rules.gd`) feito, sem commit.
@@ -50,5 +50,49 @@ regiões e expedições com decisões; hordas e rebeldes pressionam a base.
 - Cidade procedural (ADR-049), em 5 etapas: 1 kit de peças (`tools/city_art.py`, feito), 2 gerador de
   layout (`src/world_gen/`, `scenes/world_map/city_view.gd`, feito), 3 mundo jogável
   (`src/world_gen/city_world.gd`, `--city N`, feito), 4 nova tela do mapa (`WorldMapScreen` no modo
-  cidade; "Nova partida" gera cidade, feito), 5 balanceamento. Prévias: `python3 -I tools/city_art.py . PASTA`;
+  cidade; "Nova partida" gera cidade, feito), 5 balanceamento (ADR-055, feito; `balance_report.gd --city`). Prévias: `python3 -I tools/city_art.py . PASTA`;
   cidade de uma semente: `godot --path . res://scenes/world_map/city_preview.tscn -- --seed N [--zoom Z --focus X,Y] --screenshot ARQ`.
+- Sons do combate (ADR-056) feito, sem commit: `scenes/base/battle_audio.gd`; refazer os arquivos com
+  `python3 -I tools/sfx_art.py assets/sfx --sem-amostra` (sem a opção, grava também uma amostra para ouvir).
+- Ocupação de locais (ADR-053): regras decididas, não iniciada; começa pela etapa 1.
+- Momentos para o tempo lento (ADR-057), sem commit: defesa ativa (`DefenseRules` ordens,
+  `SetDefenseOrderCommand`, `scenes/ui/hud/defense_banner.gd`) e oportunidades no mapa
+  (`src/rules/world/opportunity_rules.gd`) e trabalho dos moradores (`src/rules/base/work_rules.gd`,
+  `scenes/ui/work_control.gd`) feitos; falta acontecimentos na base (textos do responsável).
+- Soldados com identidade (ADR-054) feito, sem commit: `src/rules/base/rank_rules.gd`,
+  `src/definitions/soldier_names.gd`, ficha na aba Soldados. Falta avaliar o estado "ferido".
+- Redesenho da interface (ADR-058), sem commit: etapa 1 (tema, HUD, painéis) feita e mostrada ao responsável.
+  Etapa 2, a Central (`scenes/operations/`), feita: cartões `StatCard` no topo de Soldados e Recursos com as
+  regras como dicas, eficácia explicada na dica de cada célula, ficha/ameaças/recrutamento numa coluna lateral,
+  Recursos só com o controle do Posto (as outras frentes resumidas; ajuste no painel da instalação), Expedições
+  com cartão vazio no lugar da lista (`OpsUi.empty_state`, também em Relatórios e Acontecimentos); Relatórios com
+  resumo em cartão e seção Diário; Acontecimentos com ícone por linha; Pesquisa com cartões no topo e um cartão
+  por projeto (barra de andamento). Etapa 3, diálogos, feita: `ModalFrame.header` (título + X) e
+  `ModalFrame.resource_chips`; `ReportView` (cartões, fichas de recurso, decisões, diário) na janela de volta e na
+  aba Relatórios; decisão com cartão da expedição e baixas ao lado dos efeitos; planejador com rota em cartão,
+  colunas de treino/equipamento, ícones nos suprimentos e estimativa em grade; saves em cartões; pausa com o dia.
+  Confirmação com ícone; derrota e vitória com `EndSummary` (ícone, título na cor do resultado, dia, motivo,
+  cartões e botões lado a lado). Falta mostrar as etapas 2 e 3 ao responsável.
+  Capturas dos diálogos: `--plan ID`, `--launch ID --hours N [--choose 0]`, `--menu`, `--saves save|load`,
+  `--dialog victory|defeat|confirm`.
+- Combate por setores (ADR-059), sem commit: etapa 1 (regras) feita — `src/rules/base/sector_rules.gd`,
+  `src/definitions/base_layout.gd` (centros das instalações do `maps/base/base.tmx`, conferidos por teste),
+  defesa e incursões por lado em `DefenseRules`/`RebelRules`, comandos `MoveSectorCommand` e
+  `SetSectorAutoCommand`, ataque começando derruba a velocidade para 1 (`GameSession`). Etapa 2 (interface) feita:
+  `DefenseBanner` aparece também no aviso (horda/incursão a caminho), com os 4 lados (soldados, a caminho, ameaça,
+  "+5 aqui" do lado que mais sobra via `SectorRules.donor`) e o interruptor Automático; figuras de soldado da
+  `BattleLayer` divididas pelos lados (`defender_sides`). Etapa 3 (ações) feita: `src/rules/base/defense_actions.gd`
+  (morteiro, barricada, contra-ataque, socorro; números em `BalanceConfig`), `UseDefenseActionCommand`, linha de
+  ações no `DefenseBanner` (ação de lado → escolher o lado no cartão). Falta mostrar ao responsável. Balanceamento
+  não refeito (o jogador parado deve perder um pouco mais): rodar os bots quando o responsável pedir.
+  Arte: `python3 -I tools/ui_art.py .` e depois `--import` e `tools/build_theme.gd`.
+- Heróis (ADR-060), sem commit: base feita — `HeroDefinition` (`data/heroes/*.tres`), `BaseState.heroes` (IDs),
+  `HeroRules` (bônus do elo; frente &"troops" soma à patente na força da defesa), figura na base (`ResidentsLayer`,
+  papel &"hero", frente do Quartel), `--hero ID`, seção Heróis na aba Soldados (cartão por herói, eficácia com o bônus).
+  Natanny (`commander`, Comandante Lendária, soldado) posta nos saves do
+  responsável (cópia em `saves/backup_antes_heroi_2026-11-27`). Falta (o responsável vai pensar): surgir no mapa e resgate,
+  expedições e morte; outras frentes chegam com os próximos heróis.
+- Personagens em 64 px (ADR-061), sem commit: `BattleFigure` aceita 32 e 64 px; o responsável gera as folhas e elas entram com
+  `python3 -I tools/sprite_import.py ORIGEM.png ID [--preview ARQ]` + `--import`. Todas as folhas são arte do
+  responsável (`tools/char_art.py` removido): zombie_1–4 em 32 px, o resto em 64 px. Sombra, disco no chão, franja,
+  pontilhado ou cabeça passando da célula exigem limpeza antes do import; trabalho tem 4 quadros.

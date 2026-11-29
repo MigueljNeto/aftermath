@@ -9,7 +9,8 @@ signal report_requested(expedition_id: int)
 var _session: GameSession
 var _selected: int = -1
 var _list: ItemList
-var _empty: Label
+var _empty: CenterContainer
+var _detail: Control
 var _title: Label
 var _subtitle: Label
 var _body: Label
@@ -28,10 +29,14 @@ func _ready() -> void:
 		_show_detail())
 	add_child(_list)
 	var box: VBoxContainer = OpsUi.detail_column(self)
-	_empty = ModalFrame.label("Nenhuma expedição enviada ainda. Envie uma pelo painel de um local no mapa global.",
-			0, Fmt.COLOR_MUTED)
+	_detail = box.get_parent()
+	_empty = OpsUi.empty_state(&"soldier", "Nenhuma expedição",
+			"Escolha um local no mapa global e envie soldados pelo painel dele. " +
+			"As expedições em andamento e os relatórios de volta aparecem aqui.")
+	add_child(_empty)
 	_title = ModalFrame.label("", 20, Color.WHITE, false)
 	_subtitle = ModalFrame.label("", 0, Palette.AMBER)
+	_subtitle.add_theme_font_override("font", UiTheme.bold())
 	_body = ModalFrame.label("")
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
@@ -44,7 +49,7 @@ func _ready() -> void:
 	for b: Button in [_map_button, _recall_button, _report_button]:
 		actions.add_child(b)
 	_reason = ModalFrame.label("", 0, Fmt.COLOR_BAD)
-	for node: Control in [_empty, _title, _subtitle, _body, actions, _reason]:
+	for node: Control in [_title, _subtitle, _body, actions, _reason]:
 		box.add_child(node)
 
 
@@ -119,7 +124,9 @@ func _short_status(e: ExpeditionState, data: GameData) -> String:
 
 func _show_detail() -> void:
 	var e: ExpeditionState = ExpeditionQueries.expedition(_session.state(), _selected)
-	_empty.visible = e == null
+	_empty.visible = _list.item_count == 0
+	_list.visible = not _empty.visible
+	_detail.visible = not _empty.visible
 	for node: Control in [_title, _subtitle, _body, _map_button, _recall_button, _report_button, _reason]:
 		node.visible = e != null
 	if e == null:

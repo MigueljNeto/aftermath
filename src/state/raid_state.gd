@@ -13,7 +13,7 @@ var id: int
 var soldiers: int = 0
 var start_soldiers: int = 0
 var phase: Phase = Phase.MARCHING
-## Horas desde a partida (Go: RaidHours).
+## Horas na fase atual: de marcha e, depois de chegar, de ataque (Go: RaidHours).
 var hours: int = 0
 ## Região rebelde de onde saiu (para onde volta).
 var home_region: StringName

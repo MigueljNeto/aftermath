@@ -102,3 +102,20 @@ func test_predio_que_perde_nivel_no_ataque_pega_fogo() -> void:
 	_battle.sync()
 	var effects: BattleEffects = (_main.get_node("BaseScreen") as BaseScreen).effects()
 	assert_int(effects.fire_count()).is_equal(1)
+
+
+func test_figuras_de_soldado_seguem_os_lados() -> void:
+	var sim: Simulation = Fixtures.live_sim(1)
+	SectorRules.update(sim.state, sim.data)
+	var calm: Array[int] = BattleLayer.defender_sides(sim.state, 2)
+	assert_int(calm.max()).is_equal(2) # na ronda, todos num lado
+	for s: SoldierState in sim.state.base.soldiers:
+		s.post = BaseLayout.Side.SOUTH
+	var h := HordeState.new()
+	h.id = 1
+	h.count = 300.0
+	h.phase = HordeState.Phase.ATTACKING
+	h.origin_region = &"hospital"
+	h.path = [sim.data.world.home_location]
+	sim.state.hordes.append(h)
+	assert_array(BattleLayer.defender_sides(sim.state, 8)).is_equal([0, 0, 8, 0])

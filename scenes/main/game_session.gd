@@ -33,6 +33,8 @@ var data: GameData
 ## Cidade procedural da partida (null = mundo fixo); o mapa global a desenha.
 var city: CityLayout
 var clock := GameClock.new()
+## Havia um ataque à base na última hora (para notar quando um começa).
+var _was_attacked: bool = false
 ## Slots de salvamento.
 var saves := SaveCatalog.new()
 ## Salvamento automático diário (00:00). Desligado por padrão para testes e
@@ -80,7 +82,8 @@ func use_state(state: GameState) -> void:
 	simulation.defeated.connect(_on_defeated)
 	simulation.won.connect(_on_won)
 	simulation.day_passed.connect(_on_day_passed)
-	clock.set_speed(0)
+	clock.reset()
+	_was_attacked = DefenseRules.under_attack(state)
 	session_started.emit()
 	changed.emit()
 	_emit_speed()
@@ -190,7 +193,16 @@ func slower() -> void:
 
 
 func _on_hour_passed(hour: int) -> void:
+	_slow_on_attack()
 	hour_passed.emit(hour)
+
+
+## Um ataque à base começou com o tempo rápido: cai para a velocidade 1 (ADR-059).
+func _slow_on_attack() -> void:
+	var attacked: bool = DefenseRules.under_attack(simulation.state)
+	if attacked and not _was_attacked and clock.speed() > 1:
+		set_speed(1)
+	_was_attacked = attacked
 
 
 func _on_day_passed(_day: int) -> void:

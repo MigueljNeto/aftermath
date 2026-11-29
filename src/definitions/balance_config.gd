@@ -45,6 +45,63 @@ extends Resource
 @export var field_loss_rate: float = 0.004
 ## Munição por abate. Go: AmmoPerKill.
 @export var ammo_per_kill: float = 0.05
+## Ordens de defesa durante um ataque (ADR-057, sem origem no Go): fogo concentrado
+## multiplica a força e a munição gasta; à noite (de `night_start` até `night_end`) a
+## força cai para `night_force`, a não ser com holofotes, que gastam combustível por hora;
+## cada instalação que perde nível mata esta fração dos civis fora do abrigo.
+@export var focus_fire_force: float = 1.5
+@export var focus_fire_ammo: float = 2.0
+@export var night_start: int = 19
+@export var night_end: int = 6
+@export var night_force: float = 0.75
+@export var floodlight_fuel_per_hour: float = 3.0
+@export var breach_civilian_loss: float = 0.05
+## Setores (ADR-059, sem origem no Go): horas para um soldado trocar de lado da base e
+## tamanho do grupo que o jogador move de uma vez.
+@export var sector_move_hours: int = 2
+@export var sector_move_step: int = 5
+## Ações de comando com recarga (ADR-059, sem origem no Go), em horas de jogo.
+## Morteiro: abate na hora num lado (rebeldes, se houver incursão ali; senão infectados).
+@export var mortar_infected: float = 40.0
+@export var mortar_rebels: int = 10
+@export var mortar_ammo: float = 20.0
+@export var mortar_cooldown: int = 6
+## Barricada: o lado não sofre ruptura (nem saque) por algumas horas.
+@export var barricade_hours: int = 3
+@export var barricade_materials: float = 30.0
+@export var barricade_cooldown: int = 8
+## Contra-ataque: força e baixas do lado multiplicadas por algumas horas.
+@export var counter_hours: int = 2
+@export var counter_force: float = 2.0
+@export var counter_losses: float = 2.0
+@export var counter_cooldown: int = 6
+## Socorro de campo: o atendimento salva todos os feridos que o remédio cobrir.
+@export var aid_hours: int = 3
+@export var aid_cooldown: int = 12
+## Trabalho dos moradores (ADR-057, sem origem no Go): vagas do posto e por nível de
+## cada instalação; o turno noturno rende esta fração por vaga.
+@export var work_slots_post: int = 60
+@export var work_slots_farm: int = 20
+@export var work_slots_workshop: int = 15
+@export var work_slots_research: int = 10
+@export var night_shift_yield: float = 0.5
+## Comida a mais de quem trabalha no turno noturno (fração do consumo de um civil).
+@export var night_shift_food: float = 0.5
+## Oportunidades no mapa (ADR-057, sem origem no Go): intervalo entre uma e outra (dias),
+## prazo para uma expedição chegar (h), tamanho da carga e chance de cada recurso
+## (ordem de ResourceType: alimentos, materiais, combustível, medicamentos, munição).
+@export var opportunity_min_days: float = 3.0
+@export var opportunity_max_days: float = 5.0
+@export var opportunity_hours: int = 36
+@export var opportunity_amount_min: float = 40.0
+@export var opportunity_amount_max: float = 80.0
+@export var opportunity_weights: Array[float] = [0.2, 0.1, 0.1, 0.3, 0.3]
+## Expedições concluídas para cada posto acima de Recruta (ADR-054, sem origem no Go).
+@export var rank_missions: Array[int] = [3, 8, 15, 25]
+## Eficácia a mais por posto acima de Recruta (ADR-054).
+@export var rank_bonus: float = 0.05
+## Bônus do herói na sua frente por elo: Bronze, Prata, Ouro, Diamante, Lendário (ADR-060).
+@export var hero_tier_bonus: Array[float] = [0.05, 0.10, 0.15, 0.25, 0.50]
 ## Eficácia sem munição. Go: NoAmmoEfficiency.
 @export var no_ammo_efficiency: float = 0.3
 ## Com até tantos infectados na célula, não há combate. Go: ClaimClearBelow.

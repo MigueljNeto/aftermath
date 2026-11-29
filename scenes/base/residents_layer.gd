@@ -42,6 +42,9 @@ const CAST: Array[Dictionary] = [
 var _session: GameSession
 var _screen: BaseScreen
 var _figures: Array[BattleFigure] = []
+## Papel de cada figura: o do CAST e, depois dele, &"hero" para cada herói da base.
+var _roles: Array[StringName] = []
+var _hero_ids: Array[StringName] = []
 ## Atividade atual de cada morador (chave), para só mudar o caminho quando ela muda.
 var _keys: Array[String] = []
 var _sync_left: float = 0.0
@@ -125,17 +128,34 @@ func setup(session: GameSession, screen: BaseScreen) -> void:
 	y_sort_enabled = true
 	if _figures.is_empty():
 		for c: Dictionary in CAST:
-			var f := BattleFigure.new()
-			f.kind = BattleFigure.Kind.RESIDENT
-			var sheet: Texture2D = load("res://assets/characters/%s.png" % c["id"])
-			f.setup(sheet, CROSS, null)
-			f.visible = false
-			add_child(f)
-			_figures.append(f)
-			_keys.append("")
+			var sheet_id: String = c["id"]
+			var role: StringName = c["role"]
+			_add_figure(sheet_id, role)
 	if not session.session_started.is_connected(_on_session_started):
 		session.session_started.connect(_on_session_started)
 	_on_session_started()
+
+
+func _add_figure(sheet_id: String, role: StringName) -> void:
+	var f := BattleFigure.new()
+	f.kind = BattleFigure.Kind.RESIDENT
+	var sheet: Texture2D = load("res://assets/characters/%s.png" % sheet_id)
+	f.setup(sheet, CROSS, null)
+	f.visible = false
+	add_child(f)
+	_figures.append(f)
+	_roles.append(role)
+	_keys.append("")
+
+
+## Uma figura para cada herói da base que ainda não tem (ADR-060). Heróis não saem da
+## lista de figuras; o que deixa a base fica ausente (dentro do Quartel).
+func _sync_heroes(state: GameState) -> void:
+	for def: HeroDefinition in HeroRules.at_base(state, _session.data):
+		if def.id in _hero_ids:
+			continue
+		_hero_ids.append(def.id)
+		_add_figure(def.sheet, &"hero")
 
 
 func residents() -> Array[BattleFigure]:
@@ -182,10 +202,14 @@ func _process(delta: float) -> void:
 ## começar ou carregar, põe cada um direto no lugar.
 func sync() -> void:
 	var state: GameState = _session.state()
+	_sync_heroes(state)
 	var worker_slot: int = 0
-	for i: int in CAST.size():
-		var role: StringName = CAST[i]["role"]
+	for i: int in _figures.size():
+		var role: StringName = _roles[i]
 		var slot: int = worker_slot if role == &"worker" else i
+		if role == &"hero":
+			var hero_id: StringName = _hero_ids[i - CAST.size()]
+			slot = i if hero_id in state.base.heroes else -1
 		if role == &"worker":
 			worker_slot += 1
 		var act: Dictionary = activity(role, slot, state)
@@ -201,7 +225,7 @@ func sync() -> void:
 ## prédio (some) e para onde olha.
 func activity(role: StringName, slot: int, state: GameState) -> Dictionary:
 	var hour: int = state.hour_of_day()
-	var home: StringName = &"barracks" if role == &"guard" else &"shelter"
+	var home: StringName = &"barracks" if role in [&"guard", &"hero"] else &"shelter"
 	if not _present(role, slot, state):
 		return {"key": "absent", "place": _door(home), "inside": true, "work": false, "look": CAMPFIRE}
 	if under_attack(state):
@@ -230,6 +254,9 @@ func _work(role: StringName, slot: int, state: GameState, hour: int) -> Dictiona
 			if state.base.facility_level(&"shelter") > 0:
 				var d: Vector2 = _door(&"shelter")
 				return {"key": "clinic", "place": d + Vector2(6, 0), "inside": false, "work": true, "look": d + Vector2(40, 20)}
+		&"hero":  # na frente do Quartel, falando no rádio
+			var hq: Vector2 = _door(&"barracks") + Vector2(10, 12)
+			return {"key": "command", "place": hq, "inside": false, "work": true, "look": CROSS}
 		&"cook":
 			return {"key": "prep", "place": CAMPFIRE + Vector2(-16, 14), "inside": false, "work": true, "look": CAMPFIRE}
 		&"mechanic":
@@ -250,6 +277,8 @@ func _work(role: StringName, slot: int, state: GameState, hour: int) -> Dictiona
 func _present(role: StringName, slot: int, state: GameState) -> bool:
 	if role == &"guard":
 		return not state.base.soldiers.is_empty()
+	if role == &"hero":
+		return slot >= 0
 	if role == &"worker":
 		return slot < mini(WORKERS_MAX, state.base.population / PEOPLE_PER_WORKER)
 	return state.base.population >= 10

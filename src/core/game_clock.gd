@@ -63,6 +63,17 @@ func slower() -> void:
 		_last -= 1
 
 
+## Pausa e zera a fração da hora (outra partida começa na hora cheia).
+func reset() -> void:
+	_speed = 0
+	_acc = 0.0
+
+
+## Minuto (0–59) da hora em curso: a fração acumulada até o próximo tick. Só para mostrar.
+func minute() -> int:
+	return clampi(floori(_acc * 60.0), 0, 59)
+
+
 ## Recebe segundos reais e devolve quantos ticks devem ser executados.
 func advance(seconds: float) -> int:
 	if _speed == 0:

@@ -80,3 +80,20 @@ func test_decisao_pendente_impede_o_tempo_de_voltar() -> void:
 	assert_str(session.apply(ChooseEventOptionCommand.new(1, 1))).is_empty()
 	session.set_speed(2)
 	assert_bool(session.clock.is_paused()).is_false()
+
+
+func test_ataque_comecando_com_tempo_rapido_cai_para_a_velocidade_1() -> void:
+	var session := _new_session()
+	session.set_speed(3)
+	var h := HordeState.new()
+	h.id = 5
+	h.count = 500.0
+	h.phase = HordeState.Phase.ATTACKING
+	h.origin_region = &"hospital"
+	h.path = [session.data.world.home_location]
+	session.state().hordes.append(h)
+	session.simulation.tick()
+	assert_int(session.clock.speed()).is_equal(1)
+	session.set_speed(2) # o jogador pode acelerar de novo durante o mesmo ataque
+	session.simulation.tick()
+	assert_int(session.clock.speed()).is_equal(2)

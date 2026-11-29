@@ -16,11 +16,15 @@ var _session: GameSession
 ## O tempo corria quando o menu abriu (Continuar volta a correr).
 var _was_running: bool = false
 var _save_button: Button
+var _when: Label
 
 
 func _ready() -> void:
 	var content: VBoxContainer = ModalFrame.build(self, WIDTH)
 	content.add_child(ModalFrame.label("Menu", 22))
+	_when = ModalFrame.label("", 13, Fmt.COLOR_MUTED, false)
+	_when.name = "When"
+	content.add_child(_when)
 	var resume := _button("ContinueButton", "Continuar", true)
 	resume.pressed.connect(close)
 	_save_button = _button("SaveButton", "Salvar partida", false)
@@ -53,6 +57,8 @@ func open() -> void:
 		_session.toggle_pause()
 	_save_button.disabled = _session.is_over()
 	_save_button.tooltip_text = "A partida terminou." if _session.is_over() else ""
+	var hour: int = _session.state().hour
+	_when.text = "Dia %d · %02d:00 · tempo pausado" % [hour / 24 + 1, hour % 24]
 	visible = true
 
 

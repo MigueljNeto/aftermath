@@ -29,22 +29,15 @@ var _message: Label
 
 func _ready() -> void:
 	var content: VBoxContainer = ModalFrame.build(self, WIDTH)
-	var header := HBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
 	_title = ModalFrame.label("", 22, Color.WHITE, false)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var close_button := Button.new()
-	close_button.name = "CloseButton"
-	close_button.text = "Fechar"
-	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.pressed.connect(close)
-	header.add_child(_title)
-	header.add_child(close_button)
+	ModalFrame.header(content, _title, close)
 	_list = VBoxContainer.new()
 	_list.name = "SlotList"
 	_list.add_theme_constant_override("separation", 6)
 	_message = ModalFrame.label("", 13, Fmt.COLOR_BAD)
 	_message.name = "Message"
-	for node: Control in [header, _list, _message]:
+	for node: Control in [_list, _message]:
 		content.add_child(node)
 	visible = false
 
@@ -115,21 +108,31 @@ func _slot_label(e: SaveCatalog.Entry) -> String:
 
 
 func _row(e: SaveCatalog.Entry) -> Control:
+	var card := PanelContainer.new()
+	card.name = e.slot
+	card.theme_type_variation = &"Card"
 	var row := HBoxContainer.new()
-	row.name = e.slot
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var icon: StringName = &"menu" if not e.exists else (&"skull" if e.defeated or e.corrupt else &"clock")
+	var tex: TextureRect = Icons.rect(Icons.texture(icon))
+	tex.modulate = Color(1, 1, 1, 0.4) if not e.exists else Color.WHITE
+	row.add_child(tex)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	info.add_theme_constant_override("separation", 0)
-	var text := ModalFrame.label(describe(e, _slot_label(e)), 0, Color.WHITE, false)
+	var text := ModalFrame.label(describe(e, _slot_label(e)), 0, Fmt.COLOR_MUTED if not e.exists else Color.WHITE, false)
 	text.name = "Info"
+	if e.exists and not e.corrupt:
+		text.add_theme_font_override("font", UiTheme.bold())
 	info.add_child(text)
 	var date: String = real_date(e)
 	if e.exists and date != "":
 		info.add_child(ModalFrame.label("Salvo em " + date, 12, Fmt.COLOR_MUTED, false))
 	row.add_child(info)
 	if mode == Mode.SAVE:
-		var save_button := _button("SaveButton", "Sobrescrever" if e.exists else "Salvar", true)
+		var save_button := _button("SaveButton", "Sobrescrever" if e.exists else "Salvar", false)
 		save_button.pressed.connect(_ask_save.bind(e))
 		row.add_child(save_button)
 	else:
@@ -140,7 +143,7 @@ func _row(e: SaveCatalog.Entry) -> Control:
 		delete_button.pressed.connect(_ask_delete.bind(e))
 		row.add_child(load_button)
 		row.add_child(delete_button)
-	return row
+	return card
 
 
 func _button(node_name: String, text: String, primary: bool) -> Button:

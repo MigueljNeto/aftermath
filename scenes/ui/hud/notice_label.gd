@@ -11,6 +11,7 @@ var _timer: Timer
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme_type_variation = &"Card"
 	_label = Label.new()
 	_label.name = "Text"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

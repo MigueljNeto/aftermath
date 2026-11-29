@@ -33,6 +33,7 @@ Opções depois de `--` (validação automatizada):
 | `--seed N` | semente da partida |
 | `--upgrade ID` | ordena a melhoria/restauração da instalação (repetível): `barracks`, `shelter`, `farm`, `workshop`, `logistics` |
 | `--recruit` | ordena um recrutamento |
+| `--hero ID` | põe o herói na base no início (repetível), por exemplo `commander` |
 | `--hours N` | simula N horas antes de mostrar |
 | `--speed S` | velocidade inicial (0 = pausado, 1–3) |
 | `--select ID` | abre o painel da instalação |
@@ -42,6 +43,9 @@ Opções depois de `--` (validação automatizada):
 | `--city N` | partida numa cidade procedural de semente N (sem a opção, as capturas usam o mundo fixo; "Nova partida" sempre gera uma cidade) |
 | `--level ID=N` | põe a instalação no nível N no início (validação visual) |
 | `--ops-tab N` | aba da Central: 0 expedições, 1 soldados, 2 relatórios, 3 acontecimentos, 4 pesquisa, 5 recursos |
+| `--launch ID` | envia uma expedição (Recolher, com os mais preparados e a sugestão) para o local; com `--hours`, a decisão do caminho e o relatório de volta abrem como no jogo |
+| `--choose N` | responde com a opção N (a partir de 0) a cada decisão durante as horas simuladas |
+| `--plan ID` | abre a janela de planejamento de expedição para o local (use `--explore ID` antes se ele for desconhecido) |
 | `--dismiss-reports` | fecha os relatórios de volta que abririam (para capturas da Central) |
 | `--explore ID` | revela um local do mapa global (repetível), por exemplo `central_hospital` |
 | `--reveal-all` | revela todo o mapa global |
@@ -51,6 +55,7 @@ Opções depois de `--` (validação automatizada):
 | `--save SLOT` | salva depois das outras opções e das horas simuladas |
 | `--menu` | abre o menu de pausa |
 | `--saves MODO` | abre a janela de saves: `save` ou `load` |
+| `--dialog QUAL` | abre uma janela para conferir o visual: `victory`, `defeat` ou `confirm` |
 | `--title` | mostra a tela inicial mesmo com outras opções |
 | `--screenshot ARQ` | salva a tela em PNG e encerra (sem salvamento automático) |
 

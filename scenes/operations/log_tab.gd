@@ -7,14 +7,18 @@ var _session: GameSession
 var _only_bad: CheckBox
 var _count: Label
 var _list: ItemList
+var _empty: CenterContainer
 
 
 func _ready() -> void:
 	name = "Acontecimentos"
 	add_theme_constant_override("separation", 8)
 	var header := HBoxContainer.new()
-	_count = ModalFrame.label("", 0, Fmt.COLOR_MUTED, false)
-	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_theme_constant_override("separation", 12)
+	var title := SectionTitle.make("Registro da partida")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	_count = OpsUi.label("", &"MutedLabel")
 	_only_bad = CheckBox.new()
 	_only_bad.name = "OnlyBad"
 	_only_bad.text = "Só notícias ruins"
@@ -27,8 +31,12 @@ func _ready() -> void:
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.focus_mode = Control.FOCUS_NONE
 	_list.select_mode = ItemList.SELECT_SINGLE
+	_list.fixed_icon_size = Vector2i(Icons.SIZE, Icons.SIZE)
+	_empty = OpsUi.empty_state(&"clock", "Nada aconteceu ainda",
+			"Ataques, chegadas, construções e notícias do rádio ficam registrados aqui, do mais novo para o mais antigo.")
 	add_child(header)
 	add_child(_list)
+	add_child(_empty)
 
 
 func setup(session: GameSession) -> void:
@@ -49,14 +57,14 @@ func refresh() -> void:
 		var e: GameLog.Entry = entries[i]
 		if _only_bad.button_pressed and not e.bad:
 			continue
-		var idx: int = _list.add_item("Dia %d %02d:00 · %s" % [e.hour / 24 + 1, e.hour % 24, e.text])
+		var idx: int = _list.add_item("Dia %d %02d:00 · %s" % [e.hour / 24 + 1, e.hour % 24, e.text],
+				Icons.texture(&"skull" if e.bad else &"info"))
 		if e.bad:
 			_list.set_item_custom_fg_color(idx, Fmt.COLOR_BAD)
 		shown += 1
-	if entries.is_empty():
-		_count.text = "Nada aconteceu ainda."
-	else:
-		_count.text = "%d de %d registros" % [shown, entries.size()]
+	_empty.visible = entries.is_empty()
+	_list.visible = not _empty.visible
+	_count.text = "%d de %d registros" % [shown, entries.size()]
 
 
 func list() -> ItemList:

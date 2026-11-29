@@ -26,31 +26,37 @@ var _filling: bool = false
 var _edited: Dictionary[int, bool] = {}
 
 var _title: Label
+var _destination: Label
 var _route: Label
 var _soldiers_title: Label
 var _top_spin: SpinBox
 var _soldier_list: VBoxContainer
 var _objective_buttons: Array[Button] = []
 var _objective_hint: Label
-var _estimate: Label
+var _estimate: GridContainer
+var _estimate_note: Label
 var _reason: Label
 var _send: Button
 
 
 func _ready() -> void:
 	var content: VBoxContainer = ModalFrame.build(self, WIDTH)
-	var header := HBoxContainer.new()
-	_title = ModalFrame.label("", 22, Color.WHITE, false)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var cancel := Button.new()
-	cancel.text = "Cancelar"
-	cancel.focus_mode = Control.FOCUS_NONE
-	cancel.pressed.connect(close)
-	header.add_child(_title)
-	header.add_child(cancel)
-	content.add_child(header)
-	_route = ModalFrame.label("", 13, Fmt.COLOR_MUTED)
-	content.add_child(_route)
+	content.add_theme_constant_override("separation", 10)
+	_title = ModalFrame.label("Enviar expedição", 22, Color.WHITE, false)
+	_destination = ModalFrame.label("", 0, Palette.AMBER, false)
+	_destination.add_theme_font_override("font", UiTheme.bold())
+	ModalFrame.header(content, _title, close, _destination)
+	var route_card := PanelContainer.new()
+	route_card.theme_type_variation = &"Card"
+	var route_row := HBoxContainer.new()
+	route_row.add_theme_constant_override("separation", 8)
+	route_row.add_child(Icons.rect(Icons.texture(&"objective")))
+	_route = ModalFrame.label("", 13)
+	_route.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_route.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	route_row.add_child(_route)
+	route_card.add_child(route_row)
+	content.add_child(route_card)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 18)
 	content.add_child(columns)
@@ -60,6 +66,13 @@ func _ready() -> void:
 	content.add_child(_reason)
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
+	footer.add_theme_constant_override("separation", 8)
+	var cancel := Button.new()
+	cancel.name = "CancelButton"
+	cancel.text = "Cancelar"
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.pressed.connect(close)
+	footer.add_child(cancel)
 	_send = Button.new()
 	_send.name = "SendButton"
 	_send.text = "Enviar expedição"
@@ -73,10 +86,12 @@ func _ready() -> void:
 
 func _build_soldiers() -> Control:
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(360, 0)
+	box.custom_minimum_size = Vector2(380, 0)
+	box.add_theme_constant_override("separation", 6)
 	_soldiers_title = ModalFrame.label("Soldados", 15, Color.WHITE, false)
 	box.add_child(_soldiers_title)
 	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
 	top.add_child(ModalFrame.label("Os", 0, Color.WHITE, false))
 	_top_spin = SpinBox.new()
 	_top_spin.min_value = 1
@@ -88,6 +103,16 @@ func _build_soldiers() -> Control:
 	pick.pressed.connect(func() -> void: select_most_prepared(int(_top_spin.value)))
 	top.add_child(pick)
 	box.add_child(top)
+	var heads := HBoxContainer.new()
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heads.add_child(spacer)
+	for t: String in ["Treino", "Equip."]:
+		heads.add_child(_column_label(t, &"SmallLabel"))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(12, 0)
+	heads.add_child(gap)
+	box.add_child(heads)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 300)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -102,8 +127,9 @@ func _build_right() -> Control:
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 6)
-	box.add_child(ModalFrame.label("Objetivo", 15, Color.WHITE, false))
+	box.add_child(SectionTitle.make("Objetivo"))
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
 	var group := ButtonGroup.new()
 	for o: ExpeditionState.Objective in [ExpeditionState.Objective.EXPLORE, ExpeditionState.Objective.COLLECT,
 			ExpeditionState.Objective.STRIKE]:
@@ -118,7 +144,6 @@ func _build_right() -> Control:
 	box.add_child(row)
 	_objective_hint = ModalFrame.label("", 12, Fmt.COLOR_MUTED)
 	box.add_child(_objective_hint)
-	box.add_child(HSeparator.new())
 	var supplies_header := HBoxContainer.new()
 	var supplies_title := ModalFrame.label("Suprimentos", 15, Color.WHITE, false)
 	supplies_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -130,8 +155,10 @@ func _build_right() -> Control:
 	supplies_header.add_child(suggest)
 	box.add_child(supplies_header)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
 	for kind: ResourceType.Kind in SUPPLY_KINDS:
+		grid.add_child(Icons.rect(Icons.resource(kind)))
 		grid.add_child(ModalFrame.label(ResourceType.display_name(kind), 0, Color.WHITE, false))
 		var spin := SpinBox.new()
 		spin.min_value = 0
@@ -143,11 +170,24 @@ func _build_right() -> Control:
 		_supply_spins[kind] = spin
 		_supply_hints[kind] = hint
 	box.add_child(grid)
-	box.add_child(HSeparator.new())
-	box.add_child(ModalFrame.label("Estimativa", 15, Color.WHITE, false))
-	_estimate = ModalFrame.label("", 13)
+	box.add_child(SectionTitle.make("Estimativa"))
+	_estimate = GridContainer.new()
+	_estimate.name = "Estimate"
+	_estimate.columns = 2
+	_estimate.add_theme_constant_override("h_separation", 16)
 	box.add_child(_estimate)
+	_estimate_note = ModalFrame.label("", 12, Fmt.COLOR_MUTED)
+	box.add_child(_estimate_note)
 	return box
+
+
+func _column_label(text: String, variation: StringName) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = variation
+	l.custom_minimum_size = Vector2(62, 0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return l
 
 
 func setup(session: GameSession) -> void:
@@ -162,7 +202,7 @@ func open(location_id: StringName) -> void:
 	var data: GameData = _session.data
 	var loc_state: LocationState = _session.state().world.location(location_id)
 	var name: String = data.world.location(location_id).display_name if loc_state.discovered else "local desconhecido"
-	_title.text = "Enviar expedição: %s" % name
+	_destination.text = name
 	_edited.clear()
 	_rebuild_soldiers()
 	var available: int = _session.state().base.soldiers.size()
@@ -252,7 +292,7 @@ func reason() -> String:
 
 
 func estimate_text() -> String:
-	return _estimate.text
+	return _estimate_text(_members())
 
 
 ## Envia. Devolve "" ou o motivo da recusa.
@@ -272,12 +312,17 @@ func _rebuild_soldiers() -> void:
 	_checks.clear()
 	var b: BalanceConfig = _session.data.balance
 	for s: SoldierState in ExpeditionQueries.most_prepared(_session.state().base.soldiers, b):
+		var row := HBoxContainer.new()
 		var check := CheckBox.new()
-		check.text = "Soldado %d · treino %s · equipamento %s" % [s.id, Fmt.percent(s.training),
-				Fmt.percent(s.equipment)]
+		check.text = RankRules.label(s, b)
+		check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		check.clip_text = true
 		check.focus_mode = Control.FOCUS_NONE
 		check.toggled.connect(func(_on: bool) -> void: _on_group_changed())
-		_soldier_list.add_child(check)
+		row.add_child(check)
+		row.add_child(_column_label(Fmt.percent(s.training), &"MutedLabel"))
+		row.add_child(_column_label(Fmt.percent(s.equipment), &"MutedLabel"))
+		_soldier_list.add_child(row)
 		_checks[s.id] = check
 
 
@@ -335,7 +380,7 @@ func refresh() -> void:
 		_supply_hints[kind].text = hint
 		_supply_hints[kind].add_theme_color_override("font_color",
 				Fmt.COLOR_BAD if _supply_spins[kind].value < _suggested.amount(kind) else Fmt.COLOR_MUTED)
-	_estimate.text = _estimate_text(members)
+	_show_estimate(_estimate_text(members))
 	var why: String = reason()
 	_reason.text = "" if why == "" else "Não é possível enviar: %s." % why
 	_send.disabled = why != ""
@@ -369,6 +414,26 @@ func _estimate_text(members: Array[SoldierState]) -> String:
 	if not short.is_empty():
 		lines.append("Abaixo da sugestão: %s." % ", ".join(short))
 	return "\n".join(lines)
+
+
+## Linhas "Chave: valor" da estimativa viram a grade; as outras, a nota embaixo.
+func _show_estimate(text: String) -> void:
+	for child: Node in _estimate.get_children():
+		_estimate.remove_child(child)
+		child.queue_free()
+	var notes: PackedStringArray = []
+	for line: String in text.split("\n"):
+		var cut: int = line.find(": ")
+		if cut < 0 or line.ends_with("."):
+			notes.append(line)
+			continue
+		var key: Label = ModalFrame.label(line.substr(0, cut), 13, Fmt.COLOR_MUTED, false)
+		var value: Label = ModalFrame.label(line.substr(cut + 2), 0, Color.WHITE, false)
+		value.theme_type_variation = &"ValueLabel"
+		value.add_theme_font_size_override("font_size", 15)
+		_estimate.add_child(key)
+		_estimate.add_child(value)
+	_estimate_note.text = "\n".join(notes)
 
 
 func _route_text() -> String:

@@ -30,6 +30,48 @@ static func detail_column(parent: Control) -> VBoxContainer:
 	return box
 
 
+## Cartão centralizado para quando a aba ainda não tem nada a mostrar.
+static func empty_state(icon: StringName, title: String, text: String) -> CenterContainer:
+	var center := CenterContainer.new()
+	center.name = "Empty"
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	card.custom_minimum_size = Vector2(440, 0)
+	center.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	card.add_child(box)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	head.add_child(Icons.rect(Icons.texture(icon)))
+	head.add_child(label(title.to_upper(), &"TitleLabel"))
+	box.add_child(head)
+	var body: Label = label(text, &"MutedLabel")
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(body)
+	return center
+
+
+static func label(text: String, variation: StringName = &"") -> Label:
+	var l := Label.new()
+	l.text = text
+	if variation != &"":
+		l.theme_type_variation = variation
+	return l
+
+
+## Cartão com uma caixa vertical dentro (devolve a caixa; o cartão é o pai dela).
+static func card_box(separation: int = 4) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", separation)
+	card.add_child(box)
+	return box
+
+
 static func button(node_name: String, text: String) -> Button:
 	var b := Button.new()
 	b.name = node_name

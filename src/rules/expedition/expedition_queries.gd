@@ -232,7 +232,7 @@ static func map_position(e: ExpeditionState, data: GameData) -> Vector2:
 static func most_prepared(soldiers: Array[SoldierState], b: BalanceConfig) -> Array[SoldierState]:
 	var out: Array[SoldierState] = soldiers.duplicate()
 	out.sort_custom(func(a: SoldierState, c: SoldierState) -> bool:
-		var ea: float = ExpeditionCombat.efficiency(a.training, a.equipment, true, b)
-		var ec: float = ExpeditionCombat.efficiency(c.training, c.equipment, true, b)
+		var ea: float = ExpeditionCombat.soldier_efficiency(a, true, b)
+		var ec: float = ExpeditionCombat.soldier_efficiency(c, true, b)
 		return ea > ec if not is_equal_approx(ea, ec) else a.id < c.id)
 	return out

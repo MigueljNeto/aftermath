@@ -9,10 +9,16 @@ static func efficiency(training: float, equipment: float, has_ammo: bool, b: Bal
 	return e if has_ammo else e * b.no_ammo_efficiency
 
 
-static func force(members: Array[SoldierState], has_ammo: bool, b: BalanceConfig) -> float:
+## Eficácia de um soldado do jogador: a do Go vezes o bônus da patente (ADR-054).
+## `hero_bonus` soma ao bônus da patente (ADR-060).
+static func soldier_efficiency(s: SoldierState, has_ammo: bool, b: BalanceConfig, hero_bonus: float = 0.0) -> float:
+	return efficiency(s.training, s.equipment, has_ammo, b) * (RankRules.multiplier(s, b) + hero_bonus)
+
+
+static func force(members: Array[SoldierState], has_ammo: bool, b: BalanceConfig, hero_bonus: float = 0.0) -> float:
 	var f: float = 0.0
 	for s: SoldierState in members:
-		f += efficiency(s.training, s.equipment, has_ammo, b)
+		f += soldier_efficiency(s, has_ammo, b, hero_bonus)
 	return f
 
 
@@ -113,8 +119,10 @@ static func apply_losses(ctx: EffectContext, expected: float) -> void:
 
 
 static func kill_one(e: ExpeditionState) -> void:
-	e.members.remove_at(e.rng.randi_range(0, e.members.size() - 1))
+	var s: SoldierState = e.members[e.rng.randi_range(0, e.members.size() - 1)]
+	e.members.erase(s)
 	e.report.deaths += 1
+	e.report.fallen.append(s.full_name())
 
 
 static func _spend(e: ExpeditionState, kind: ResourceType.Kind, amount: float) -> void:

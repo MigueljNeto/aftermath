@@ -45,3 +45,15 @@ func test_velocidade_maxima_passa_um_dia_em_10_segundos() -> void:
 	c.set_speed(3)
 	assert_int(c.advance(10.0)).is_equal(24)
 	assert_int(c.advance(5.0)).is_equal(12)
+
+
+func test_minutos_seguem_a_fracao_da_hora_e_zeram_no_reset() -> void:
+	var c := GameClock.new()
+	c.set_speed(1)
+	assert_int(c.advance(2.5)).is_equal(0)
+	assert_int(c.minute()).is_equal(30)
+	assert_int(c.advance(3.75)).is_equal(1)
+	assert_int(c.minute()).is_equal(15)
+	c.reset()
+	assert_int(c.minute()).is_equal(0)
+	assert_bool(c.is_paused()).is_true()

@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scenes/ui/hud/resource_bar.gd" id="1_bar"]
 
 [node name="ResourceBar" type="PanelContainer"]
-offset_left = 8.0
-offset_top = 8.0
-offset_right = 570.0
-offset_bottom = 56.0
+offset_left = 10.0
+offset_right = 650.0
+offset_bottom = 48.0
+theme_type_variation = &"BarPanel"
 script = ExtResource("1_bar")
 
 [node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 7

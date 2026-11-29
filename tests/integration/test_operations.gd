@@ -154,9 +154,9 @@ func test_soldados_mostra_todos_e_onde_estao() -> void:
 			away += 1
 	assert_int(away).is_equal(5)
 	var first: TreeItem = _ops.soldiers.table().get_root().get_child(0)
-	assert_str(first.get_text(SoldiersTab.Column.SOLDIER)).is_equal("Soldado 1")
 	var s: SoldierState = rows[0]["soldier"]
-	var expected: String = ("%.2f" % ExpeditionCombat.efficiency(s.training, s.equipment, true, _session.data.balance)).replace(".", ",")
+	assert_str(first.get_text(SoldiersTab.Column.SOLDIER)).contains(s.full_name())
+	var expected: String = ("%.2f" % ExpeditionCombat.soldier_efficiency(s, true, _session.data.balance)).replace(".", ",")
 	assert_str(first.get_text(SoldiersTab.Column.EFFICIENCY)).is_equal(expected)
 
 

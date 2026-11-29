@@ -72,3 +72,16 @@ func test_caminho_pelas_ruas_e_porta_fora_do_predio() -> void:
 		var south: Vector2 = ResidentsLayer.to_ground(v.position)
 		var inside: bool = Rect2(south - v.foot, v.foot).has_point(door)
 		assert_bool(inside).override_failure_message("porta de %s dentro do prédio" % v.facility_id).is_false()
+
+
+func test_cozinheiro_so_cozinha_na_fogueira() -> void:
+	var s: GameState = _session.state()
+	var worked: int = 0
+	for h: int in 24:
+		s.hour = (s.hour / 24) * 24 + h
+		var act: Dictionary = _residents.activity(&"cook", 0, s)
+		if act["work"]:
+			worked += 1
+			var place: Vector2 = act["place"]
+			assert_float(place.distance_to(ResidentsLayer.CAMPFIRE)).is_less(30.0)
+	assert_int(worked).is_greater(0)

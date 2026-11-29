@@ -53,6 +53,7 @@ func tick() -> void:
 	HordeRules.tick(state, data)
 	DefenseRules.tick(state, data)
 	RebelRules.tick(state, data)
+	DefenseRules.tick_orders(state, data)
 	if DefenseRules.is_defeated(state):
 		state.defeated = true
 		state.events.add(state.hour, "A base caiu.", true)
@@ -60,6 +61,7 @@ func tick() -> void:
 	elif VictoryRules.tick(state, data):
 		won.emit()
 	var waiting: Array[int] = _pending_ids()
+	OpportunityRules.tick(state, data)
 	ExpeditionRules.tick_all(state, data)
 	_emit_new_events(logged)
 	hour_passed.emit(state.hour)

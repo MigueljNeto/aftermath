@@ -50,14 +50,34 @@ visible = false
 unique_name_in_owner = true
 visible = false
 
-[node name="ResourceBar" parent="HUD" instance=ExtResource("5_resources")]
+[node name="TopBar" type="PanelContainer" parent="HUD"]
 unique_name_in_owner = true
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 50.0
+grow_horizontal = 2
+theme_type_variation = &"TopBar"
 
-[node name="ScreenTabs" parent="HUD" instance=ExtResource("10_tabs")]
-unique_name_in_owner = true
+[node name="TopRow" type="HBoxContainer" parent="HUD/TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 4
 
-[node name="TimePanel" parent="HUD" instance=ExtResource("3_time")]
+[node name="ResourceBar" parent="HUD/TopBar/TopRow" instance=ExtResource("5_resources")]
 unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ScreenTabs" parent="HUD/TopBar/TopRow" instance=ExtResource("10_tabs")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="HUD/TopBar/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TimePanel" parent="HUD/TopBar/TopRow" instance=ExtResource("3_time")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="FacilityPanel" parent="HUD" instance=ExtResource("6_panel")]
 unique_name_in_owner = true

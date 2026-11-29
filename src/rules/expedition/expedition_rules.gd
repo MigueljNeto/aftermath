@@ -144,6 +144,7 @@ static func _travel(ctx: EffectContext) -> void:
 	ctx.note("Chegada a %s." % ctx.data.world.location(here).display_name)
 	if e.phase == ExpeditionState.Phase.OUTBOUND and e.position_index == e.path.size() - 1:
 		e.phase = ExpeditionState.Phase.AT_DESTINATION
+		OpportunityRules.claim(ctx)
 	elif e.phase == ExpeditionState.Phase.RETURNING and e.position_index == 0:
 		_deliver(ctx)
 
@@ -251,6 +252,10 @@ static func _deliver(ctx: EffectContext) -> void:
 	var base: BaseState = ctx.state.base
 	for s: SoldierState in e.members:
 		base.soldiers.append(s)
+		var promotion: String = RankRules.complete_mission(s, ctx.state.hour, "Expedição %d" % e.id, ctx.data.balance)
+		if promotion != "":
+			ctx.note(promotion)
+			ctx.state.events.add(ctx.state.hour, promotion, false)
 	var returned: int = e.members.size()
 	# Os soldados agora pertencem só à base (nada de o mesmo objeto em dois lugares:
 	# o save os separaria e a partida carregada divergiria).
@@ -276,6 +281,8 @@ static func _deliver(ctx: EffectContext) -> void:
 	e.phase = ExpeditionState.Phase.RETURNED
 	e.report.finished_hour = ctx.state.hour
 	ctx.note("Retorno à base com %d soldado(s). Trazido: %s." % [returned, e.report.delivered.describe_whole()])
+	if not e.report.fallen.is_empty():
+		ctx.note("Mortos: %s." % ", ".join(e.report.fallen))
 	if arriving < e.survivors:
 		ctx.note("%d sobrevivente(s) não couberam no abrigo." % (e.survivors - arriving))
 	ctx.state.events.add(ctx.state.hour, "Expedição %d voltou: %d de %d soldados, %s." % [e.id, returned,
@@ -287,4 +294,6 @@ static func _lose(ctx: EffectContext) -> void:
 	e.phase = ExpeditionState.Phase.LOST
 	e.report.finished_hour = ctx.state.hour
 	ctx.note("Todos os soldados morreram. A expedição foi perdida.")
+	if not e.report.fallen.is_empty():
+		ctx.note("Mortos: %s." % ", ".join(e.report.fallen))
 	ctx.state.events.add(ctx.state.hour, "Expedição %d perdida: nenhum soldado sobreviveu." % e.id, true)

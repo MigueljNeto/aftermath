@@ -40,7 +40,7 @@ var _hinted: Array[CanvasItem] = []
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	offset_left = 8.0
-	offset_top = 136.0
+	offset_top = 108.0
 	custom_minimum_size = Vector2(380, 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)

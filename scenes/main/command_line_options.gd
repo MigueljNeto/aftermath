@@ -5,6 +5,7 @@ extends RefCounted
 ##   --seed N           semente da partida (padrão 2026, como no Go)
 ##   --upgrade ID       ordena a melhoria/restauração da instalação ID antes de simular
 ##   --recruit          ordena um recrutamento antes de simular
+##   --hero ID          põe o herói ID na base no início (repetível)
 ##   --level ID=N       põe a instalação ID no nível N no início (validação visual; repetível)
 ##   --hours N          simula N horas antes de mostrar
 ##   --speed S          velocidade inicial (0 = pausado)
@@ -46,6 +47,7 @@ var screenshot: String = ""
 var select: StringName = &""
 var upgrades: Array[StringName] = []
 var recruit: bool = false
+var heroes: Array[StringName] = []
 var levels: Dictionary[StringName, int] = {}
 var screen: StringName = &"base"
 var ops_tab: int = -1
@@ -65,6 +67,8 @@ var load_slot: String = ""
 var save_slot: String = ""
 var menu: bool = false
 var saves_mode: String = ""
+## Janela para validação visual: "victory", "defeat" ou "confirm".
+var dialog: String = ""
 var title: bool = false
 ## Alguma opção de validação foi dada (todas menos --title).
 var validation: bool = false
@@ -98,6 +102,8 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 			"menu":
 				opts.menu = true
 				consumed = 1
+			"dialog" when value in ["victory", "defeat", "confirm"]:
+				opts.dialog = value
 			"saves" when value in ["save", "load"]:
 				opts.saves_mode = value
 			"select" when value != "":
@@ -107,6 +113,8 @@ static func parse(args: PackedStringArray) -> CommandLineOptions:
 			"recruit":
 				opts.recruit = true
 				consumed = 1
+			"hero" when value != "":
+				opts.heroes.append(StringName(value))
 			"level" when value.contains("=") and value.get_slice("=", 1).is_valid_int():
 				opts.levels[StringName(value.get_slice("=", 0))] = value.get_slice("=", 1).to_int()
 			"screen" when value in ["base", "map", "ops"]:

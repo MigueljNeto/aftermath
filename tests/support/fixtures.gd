@@ -3,7 +3,7 @@ extends RefCounted
 ## Apoio aos testes: definições padrão, partidas prontas e atalhos de tempo.
 ##
 ## `data` desliga as regras do mundo vivo (Fase 5: deriva e crescimento dos infectados,
-## contágio, defesa da base, hordas, recrutamento e incursões rebeldes), para os testes das Fases 1–4 medirem só o que
+## contágio, defesa da base, hordas, recrutamento, incursões rebeldes e oportunidades no mapa), para os testes das Fases 1–4 medirem só o que
 ## testam. Testes da Fase 5 usam `live_data` / `live_sim` (as definições reais).
 
 static var _live: GameData
@@ -36,10 +36,13 @@ static func data() -> GameData:
 		_data.balance.rebel_recruit_per_day = 0
 		_data.balance.rebel_wake_day = 1000000
 		_data.balance.rebel_first_raid_days = 1000000
+		_data.balance.opportunity_min_days = 1000000.0
+		_data.balance.opportunity_max_days = 1000000.0
 		_data.scenario = src.scenario
 		_data.world = src.world
 		_data.events = src.events
 		_data.clues = src.clues
+		_data.heroes = src.heroes
 		for id: StringName in src.facility_ids():
 			_data.add_facility(src.facility(id))
 	return _data
@@ -134,6 +137,7 @@ static func data_without_travel_events() -> GameData:
 	copy.world = data().world
 	copy.events = data().events
 	copy.clues = data().clues
+	copy.heroes = data().heroes
 	for id: StringName in data().facility_ids():
 		copy.add_facility(data().facility(id))
 	return copy
@@ -219,6 +223,7 @@ static func live_copy() -> GameData:
 	copy.world = src.world
 	copy.events = src.events
 	copy.clues = src.clues
+	copy.heroes = src.heroes
 	for id: StringName in src.facility_ids():
 		copy.add_facility(src.facility(id))
 	return copy

@@ -23,6 +23,7 @@ var _dirty: bool = false
 
 func _ready() -> void:
 	visible = false
+	_close_button.icon = Icons.texture(&"close")
 	_close_button.pressed.connect(func() -> void:
 		show_selection(&"", &"")
 		closed.emit())
@@ -65,6 +66,7 @@ func refresh() -> void:
 	else:
 		_fill_location(lines)
 	_body.text = "\n".join(lines)
+	reset_size.call_deferred() # a altura acompanha o conteúdo
 
 
 ## Mostra o botão de ação com o motivo da recusa (se houver).
@@ -237,6 +239,11 @@ func _fill_location(lines: PackedStringArray) -> void:
 		return
 	if type.lootable:
 		lines.append("Recursos disponíveis: %s" % Fmt.cost(state.stock))
+	var o: OpportunityState = _session.state().opportunity
+	if o != null and o.location_id == _id:
+		lines.append("Carga do Comando Central: %d de %s. Uma expedição de Recolher precisa chegar em até %d h." % [
+				roundi(o.amount), ResourceType.display_name(o.kind).to_lower(),
+				OpportunityRules.hours_left(_session.state())])
 	_append_path(lines, home)
 	_show_action("Enviar expedição", expedition_reason())
 

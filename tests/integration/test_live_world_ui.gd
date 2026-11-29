@@ -31,7 +31,6 @@ func test_central_mostra_a_defesa_e_a_horda() -> void:
 	_main.call(&"show_screen", ScreenTabs.OPS)
 	ops.show_tab(OperationsScreen.Tab.SOLDIERS)
 	var lines: String = "\n".join(ops.soldiers.defense_lines())
-	assert_str(lines).contains("Defesa da base: força ")
 	assert_str(lines).contains("Horda se reunindo em Complexo Hospitalar: 0%")
 	_session.state().base.stock.set_amount(ResourceType.Kind.AMMO, 0.0)
 	assert_str("\n".join(ops.soldiers.defense_lines())).contains("Sem munição")

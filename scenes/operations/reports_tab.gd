@@ -6,11 +6,10 @@ extends HBoxContainer
 var _session: GameSession
 var _selected: int = -1
 var _list: ItemList
-var _empty: Label
+var _empty: CenterContainer
+var _detail: Control
 var _title: Label
-var _summary: Label
-var _diary_title: Label
-var _diary: Label
+var _view: ReportView
 
 
 func _ready() -> void:
@@ -22,14 +21,15 @@ func _ready() -> void:
 		_show_detail())
 	add_child(_list)
 	var box: VBoxContainer = OpsUi.detail_column(self)
-	_empty = ModalFrame.label("Nenhuma expedição voltou ainda. Os relatórios aparecem aqui quando uma expedição termina.",
-			0, Fmt.COLOR_MUTED)
-	_title = ModalFrame.label("", 20, Color.WHITE, false)
-	_summary = ModalFrame.label("")
-	_diary_title = ModalFrame.label("Diário", 15, Color.WHITE, false)
-	_diary = ModalFrame.label("", 12, Fmt.COLOR_MUTED)
-	for node: Control in [_empty, _title, _summary, _diary_title, _diary]:
-		box.add_child(node)
+	_detail = box.get_parent()
+	_empty = OpsUi.empty_state(&"info", "Nenhum relatório",
+			"Quando uma expedição volta ou se perde, o relatório dela fica guardado aqui, com o resumo e o diário completo.")
+	add_child(_empty)
+	_title = OpsUi.label("", &"TitleLabel")
+	_title.uppercase = true
+	_view = ReportView.new()
+	box.add_child(_title)
+	box.add_child(_view)
 
 
 func setup(session: GameSession) -> void:
@@ -69,24 +69,23 @@ func list() -> ItemList:
 
 
 func summary_text() -> String:
-	return _summary.text
+	return _view.summary_text()
 
 
 func diary_text() -> String:
-	return _diary.text
+	return _view.diary_text()
 
 
 func _show_detail() -> void:
 	var e: ExpeditionState = ExpeditionQueries.expedition(_session.state(), _selected)
 	if e != null and e.is_active():
 		e = null
-	_empty.visible = e == null
-	for node: Control in [_title, _summary, _diary_title, _diary]:
-		node.visible = e != null
+	_empty.visible = _list.item_count == 0
+	_list.visible = not _empty.visible
+	_detail.visible = not _empty.visible and e != null
 	if e == null:
 		return
 	var lost: bool = e.phase == ExpeditionState.Phase.LOST
 	_title.text = "%s %s" % [ExpeditionText.title(e), "perdida" if lost else "voltou"]
 	_title.add_theme_color_override("font_color", Fmt.COLOR_BAD if lost else Palette.TEXT_BRIGHT)
-	_summary.text = "\n".join(ExpeditionText.report_summary(e, _session.data, _session.state().world))
-	_diary.text = "\n".join(e.report.lines)
+	_view.show_report(e, _session.data, _session.state().world)

@@ -57,6 +57,22 @@ func test_incursao_marcha_e_ataca() -> void:
 	assert_str(sim.state.events.entries[-1].text).is_equal("Os rebeldes atacam a base!")
 
 
+func test_marcha_longa_nao_gasta_as_horas_de_ataque() -> void:
+	var sim := _sim()
+	var raid: RaidState = RebelRules.launch(sim.state, sim.data, 16)
+	raid.hours = sim.data.balance.rebel_raid_hours # marchou o limite inteiro
+	raid.position_index = raid.path.size() - 2
+	raid.leg_progress = RebelRules.leg_hours(raid, sim.data)
+	RebelRules._tick_raid(sim.state, sim.data, raid) # chega
+	assert_int(raid.phase).is_equal(RaidState.Phase.ATTACKING)
+	sim.state.base.soldiers.clear() # sem baixas rebeldes: só o tempo faz recuar
+	for _i: int in sim.data.balance.rebel_raid_hours - 1:
+		RebelRules._tick_raid(sim.state, sim.data, raid)
+	assert_int(raid.phase).is_equal(RaidState.Phase.ATTACKING)
+	RebelRules._tick_raid(sim.state, sim.data, raid)
+	assert_int(raid.phase).is_equal(RaidState.Phase.RETURNING)
+
+
 func test_combate_troca_baixas_e_a_incursao_recua_com_metade() -> void:
 	var sim := _sim()
 	var raid: RaidState = _raid_at_base(sim, 16)

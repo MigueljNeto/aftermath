@@ -21,6 +21,7 @@ var random_seed: bool = true
 @onready var _session: GameSession = $GameSession
 @onready var _base_screen: BaseScreen = $BaseScreen
 @onready var _map_screen: WorldMapScreen = $WorldMapScreen
+@onready var _top_bar: Control = %TopBar
 @onready var _resource_bar: ResourceBar = %ResourceBar
 @onready var _screen_tabs: ScreenTabs = %ScreenTabs
 @onready var _time_panel: TimePanel = %TimePanel
@@ -42,6 +43,7 @@ var random_seed: bool = true
 ## Nova partida numa cidade procedural de semente aleatória (ADR-049); falso = mundo fixo.
 @export var procedural_city: bool = true
 var _goal := GoalPanel.new()
+var _defense := DefenseBanner.new()
 var _tutorial := TutorialPanel.new()
 var _victory := VictoryDialog.new()
 
@@ -74,11 +76,14 @@ func _ready() -> void:
 	_defeat.load_requested.connect(func() -> void: _save_dialog.open(SaveDialog.Mode.LOAD, false))
 	_defeat.main_menu_requested.connect(open_title)
 	_goal.name = "GoalPanel"
-	_resource_bar.add_sibling(_goal)
+	_top_bar.add_sibling(_goal)
 	_goal.setup(_session)
 	_victory.name = "VictoryDialog"
 	_defeat.add_sibling(_victory)
 	_victory.setup(_session)
+	_defense.name = "DefenseBanner"
+	_goal.add_sibling(_defense)
+	_defense.setup(_session)
 	_tutorial.name = "TutorialPanel"
 	_goal.add_sibling(_tutorial)
 	_tutorial.setup(_session, self)
@@ -133,6 +138,14 @@ func _ready() -> void:
 		_pause_menu.open()
 	if options.saves_mode != "":
 		_save_dialog.open(SaveDialog.Mode.SAVE if options.saves_mode == "save" else SaveDialog.Mode.LOAD)
+	match options.dialog:
+		"victory":
+			_victory.show_victory()
+		"defeat":
+			_defeat.show_defeat()
+		"confirm":
+			_confirm.ask("Apagar save?", "Slot 1 (Dia 2, 14:00) será apagado. Não dá para desfazer.", "Apagar",
+					func() -> void: pass)
 	# Depois das opções: as horas simuladas por --hours não geram saves automáticos, e
 	# capturas de tela (validação) nunca gravam nos saves do jogador.
 	_session.autosave_enabled = options.screenshot == ""
@@ -172,9 +185,11 @@ func _close_title() -> void:
 
 
 func _set_hud_visible(on: bool) -> void:
-	for node: Control in [_resource_bar, _screen_tabs, _time_panel, _goal]:
+	for node: Control in [_top_bar, _resource_bar, _screen_tabs, _time_panel]:
 		node.visible = on
 	_event_feed.visible = on and _screen != ScreenTabs.OPS
+	_goal.visible = on and _screen != ScreenTabs.OPS
+	_defense.set_hud_visible(on)
 
 
 func _close_panels() -> void:
@@ -303,6 +318,7 @@ func show_screen(screen: StringName) -> void:
 	_map_screen.visible = on_map
 	_operations.visible = on_ops
 	_event_feed.visible = not on_ops # a aba Acontecimentos mostra o registro completo
+	_goal.visible = not on_ops and _resource_bar.visible # cobriria as abas da Central
 	(_map_screen.get_node("Camera") as Camera2D).enabled = on_map
 	(_base_screen.get_node("Camera") as Camera2D).enabled = on_base
 	if not on_base:
@@ -331,6 +347,9 @@ func _prepare(options: CommandLineOptions) -> void:
 	if options.recruit:
 		_report(_session.apply(RecruitCommand.new()), "--recruit")
 	var data: GameData = _session.data
+	for id: StringName in options.heroes:
+		if not HeroRules.join(_session.state(), data, id):
+			push_warning("--hero %s: herói inexistente ou já na base" % id)
 	for id: StringName in options.explore:
 		if not DiscoveryRules.explore_location(id, data.world, _session.state().world):
 			push_warning("--explore %s: local inexistente ou já conhecido" % id)
@@ -349,8 +368,8 @@ func _prepare(options: CommandLineOptions) -> void:
 	if options.attack != "":
 		_base_screen.battle().sync()
 		_base_screen.battle().settle()
+	_session.changed.emit() # abre decisões e relatórios como no jogo, depois das horas simuladas
 	if options.dismiss_reports:
-		_session.changed.emit() # enfileira os relatórios das expedições que voltaram
 		while _report_dialog.visible:
 			_report_dialog.close_report()
 	_session.set_speed(options.speed)

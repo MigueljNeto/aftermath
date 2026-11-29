@@ -104,6 +104,8 @@ static func report_summary(e: ExpeditionState, data: GameData, world: WorldState
 		lines.append("Soldados: nenhum voltou (%d morreram)" % r.deaths)
 	else:
 		lines.append("Soldados: %d de %d voltaram · %d morreram" % [total - r.deaths, total, r.deaths])
+	if not r.fallen.is_empty():
+		lines.append("Mortos: %s" % ", ".join(r.fallen))
 	if r.saved >= 0.05:
 		lines.append("Salvos pelo atendimento: %s" % Fmt.decimal(r.saved))
 	if r.kills >= 0.5:

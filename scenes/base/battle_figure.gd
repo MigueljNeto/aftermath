@@ -3,8 +3,9 @@ extends Sprite2D
 ## Uma figura da base (soldado, zumbi, rebelde ou morador): anda até um ponto do chão,
 ## age (mira ou golpeia) olhando para um alvo e cai quando morre. Só apresentação.
 ##
-## A folha vem de tools/char_art.py: quadros de 32 × 32, linhas idle/walk/work × se/ne;
-## sw e nw são o espelho horizontal.
+## A folha é arte do responsável em assets/characters/: quadros de 32 × 32 (zumbis) ou de
+## 64 × 64 vindos de tools/sprite_import.py (mostrados pela metade, ADR-061): linhas idle/walk/work × se/ne; sw e nw são o
+## espelho horizontal. O tamanho do quadro sai da largura da folha (6 colunas).
 
 enum Mode { WALK, IDLE, WORK, DEAD }
 enum Kind { SOLDIER, ZOMBIE, REBEL, RESIDENT }
@@ -47,6 +48,9 @@ func _init() -> void:
 
 func setup(sheet: Texture2D, start: Vector2, owner_layer: BattleLayer) -> void:
 	texture = sheet
+	var k: float = float(sheet.get_width()) / float(FRAME * hframes)
+	offset = Vector2(-16, -30) * k
+	scale = Vector2.ONE / k
 	layer = owner_layer
 	ground = start
 	target = start

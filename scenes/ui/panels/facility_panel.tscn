@@ -1,127 +1,179 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/panels/facility_panel.gd" id="1_panel"]
+[ext_resource type="Script" path="res://scenes/ui/section_title.gd" id="2_section"]
 
 [node name="FacilityPanel" type="PanelContainer"]
-anchors_preset = 11
+anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -388.0
-offset_top = 80.0
-offset_right = -8.0
-offset_bottom = -8.0
+offset_left = -390.0
+offset_top = 58.0
+offset_right = -10.0
+offset_bottom = 58.0
 grow_horizontal = 0
 script = ExtResource("1_panel")
 
-[node name="Margin" type="MarginContainer" parent="."]
-layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 8
-
-[node name="Content" type="VBoxContainer" parent="Margin"]
+[node name="Content" type="VBoxContainer" parent="."]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Header" type="HBoxContainer" parent="Margin/Content"]
+[node name="Header" type="HBoxContainer" parent="Content"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Margin/Content/Header"]
+[node name="Title" type="Label" parent="Content/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"TitleLabel"
-uppercase = true
 text = "Instalação"
+uppercase = true
 
-[node name="CloseButton" type="Button" parent="Margin/Content/Header"]
+[node name="CloseButton" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 0
+focus_mode = 0
+tooltip_text = "Fechar (Esc)"
+theme_type_variation = &"IconButton"
+icon_alignment = 1
+
+[node name="LevelRow" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Pips" type="HBoxContainer" parent="Content/LevelRow"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
-text = "Fechar"
+size_flags_vertical = 4
+theme_override_constants/separation = 3
 
-[node name="LevelLabel" type="Label" parent="Margin/Content"]
+[node name="LevelLabel" type="Label" parent="Content/LevelRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"AccentLabel"
 
-[node name="Description" type="Label" parent="Margin/Content"]
+[node name="Description" type="Label" parent="Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(340, 0)
+custom_minimum_size = Vector2(350, 0)
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
-[node name="BuildBox" type="VBoxContainer" parent="Margin/Content"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-
-[node name="BuildLabel" type="Label" parent="Margin/Content/BuildBox"]
+[node name="BuildBox" type="VBoxContainer" parent="Content"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BuildBar" type="ProgressBar" parent="Margin/Content/BuildBox"]
+[node name="BuildLabel" type="Label" parent="Content/BuildBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+
+[node name="BuildBar" type="ProgressBar" parent="Content/BuildBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 show_percentage = false
 
-[node name="EffectsLabel" type="Label" parent="Margin/Content"]
+[node name="WarningLabel" type="Label" parent="Content"]
 unique_name_in_owner = true
-layout_mode = 2
-
-[node name="DetailsLabel" type="Label" parent="Margin/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="WarningLabel" type="Label" parent="Margin/Content"]
-unique_name_in_owner = true
-visible = false
+custom_minimum_size = Vector2(350, 0)
 layout_mode = 2
 theme_type_variation = &"BadLabel"
+autowrap_mode = 3
 
-[node name="RecruitBox" type="VBoxContainer" parent="Margin/Content"]
-unique_name_in_owner = true
-visible = false
+[node name="EffectsSection" type="VBoxContainer" parent="Content"]
 layout_mode = 2
 
-[node name="RecruitButton" type="Button" parent="Margin/Content/RecruitBox"]
+[node name="EffectsTitle" type="HBoxContainer" parent="Content/EffectsSection"]
+layout_mode = 2
+script = ExtResource("2_section")
+title = "Efeitos"
+
+[node name="Effects" type="GridContainer" parent="Content/EffectsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 0
+columns = 3
+
+[node name="DetailsSection" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="DetailsTitle" type="HBoxContainer" parent="Content/DetailsSection"]
+layout_mode = 2
+script = ExtResource("2_section")
+title = "Situação"
+
+[node name="Details" type="GridContainer" parent="Content/DetailsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 0
+columns = 2
+
+[node name="WorkSection" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WorkTitle" type="HBoxContainer" parent="Content/WorkSection"]
+layout_mode = 2
+script = ExtResource("2_section")
+title = "Trabalho"
+
+[node name="RecruitBox" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RecruitTitle" type="HBoxContainer" parent="Content/RecruitBox"]
+layout_mode = 2
+script = ExtResource("2_section")
+title = "Recrutamento"
+
+[node name="RecruitButton" type="Button" parent="Content/RecruitBox"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Recrutar"
 
-[node name="RecruitReason" type="Label" parent="Margin/Content/RecruitBox"]
+[node name="RecruitReason" type="Label" parent="Content/RecruitBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(340, 0)
+custom_minimum_size = Vector2(350, 0)
 layout_mode = 2
 theme_type_variation = &"BadLabel"
 autowrap_mode = 3
 
-[node name="Spacer" type="Control" parent="Margin/Content"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="CostLabel" type="Label" parent="Margin/Content"]
+[node name="UpgradeSection" type="VBoxContainer" parent="Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
 
-[node name="UpgradeButton" type="Button" parent="Margin/Content"]
-theme_type_variation = &"PrimaryButton"
+[node name="UpgradeTitle" type="HBoxContainer" parent="Content/UpgradeSection"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_section")
+title = "Próximo nível"
+
+[node name="CostRow" type="HBoxContainer" parent="Content/UpgradeSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="UpkeepLabel" type="Label" parent="Content/UpgradeSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+
+[node name="UpgradeButton" type="Button" parent="Content/UpgradeSection"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
+theme_type_variation = &"PrimaryButton"
 text = "Melhorar"
 
-[node name="UpgradeReason" type="Label" parent="Margin/Content"]
+[node name="UpgradeReason" type="Label" parent="Content/UpgradeSection"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(340, 0)
+custom_minimum_size = Vector2(350, 0)
 layout_mode = 2
 theme_type_variation = &"BadLabel"
 autowrap_mode = 3

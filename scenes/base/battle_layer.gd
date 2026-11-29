@@ -29,7 +29,7 @@ const SPAWN_LINE: float = -24.0
 const BARRACKS_DOOR := Vector2(230, 140)
 const SHEETS := {
 	BattleFigure.Kind.SOLDIER: ["sergeant"],
-	BattleFigure.Kind.ZOMBIE: ["zombie_1", "zombie_2", "zombie_3"],
+	BattleFigure.Kind.ZOMBIE: ["zombie_1", "zombie_2", "zombie_3", "zombie_4"],
 	BattleFigure.Kind.REBEL: ["rebel"],
 }
 
@@ -40,6 +40,8 @@ var _zombies: Array[BattleFigure] = []
 var _ambient: Array[BattleFigure] = []
 var _rebels: Array[BattleFigure] = []
 var _soldiers: Array[BattleFigure] = []
+## Lado que cada figura de soldado guarda (ADR-059).
+var _figure_side: Dictionary[BattleFigure, int] = {}
 var _shot_timers: Dictionary[BattleFigure, float] = {}
 var _sync_left: float = 0.0
 var _horde_side: int = 1
@@ -49,6 +51,8 @@ var _raid_returning: bool = false
 var _levels: Dictionary[StringName, int] = {}
 var _sheets: Dictionary[String, Texture2D] = {}
 var _rng := RandomNumberGenerator.new()
+var _audio: BattleAudio
+var _moan_left: float = 0.0
 
 
 ## Mundo da base (chão) → coordenadas da camada.
@@ -88,17 +92,9 @@ static func defender_figures(state: GameState, data: GameData) -> int:
 	return 0
 
 
-## Lado da base (0 norte, 1 leste, 2 sul, 3 oeste no mundo da base) por onde chega quem
-## vem pelo caminho: a direção do penúltimo local até a base no mapa global.
+## Lado da base por onde chega quem vem pelo caminho (BaseLayout, usado pelas regras).
 static func side_from_path(path: Array[StringName], data: GameData) -> int:
-	if path.size() < 2:
-		return 1
-	var home := Vector2(data.world.location(path[-1]).position)
-	var prev := Vector2(data.world.location(path[-2]).position)
-	var d: Vector2 = prev - home
-	if absf(d.x) >= absf(d.y):
-		return 1 if d.x >= 0.0 else 3
-	return 2 if d.y >= 0.0 else 0
+	return BaseLayout.side_from_path(path, data)
 
 
 ## Ponto no mundo da base a `depth` da borda do lado, na posição `t` ao longo dele.
@@ -122,6 +118,9 @@ func setup(session: GameSession, effects: BattleEffects) -> void:
 	if _decals == null:
 		_decals = BattleEffects.Decals.new()
 		add_child(_decals)
+	if _audio == null:
+		_audio = BattleAudio.new()
+		add_child(_audio)
 	clear()
 	if not session.session_started.is_connected(clear):
 		session.session_started.connect(clear)
@@ -135,9 +134,12 @@ func clear() -> void:
 	_ambient.clear()
 	_rebels.clear()
 	_soldiers.clear()
+	_figure_side.clear()
 	_shot_timers.clear()
 	_levels.clear()
 	_last_hordes.clear()
+	if _audio != null:
+		_audio.stop_all()
 	if _effects != null:
 		_effects.clear()
 	if _decals != null:
@@ -171,6 +173,8 @@ func _process(delta: float) -> void:
 	var paused: bool = _session.clock.is_paused()
 	if _effects != null:
 		_effects.paused = paused
+	if _audio != null:
+		_audio.set_muted(paused or not is_visible_in_tree())
 	if paused:
 		return
 	_sync_left -= delta
@@ -182,6 +186,7 @@ func _process(delta: float) -> void:
 			f.step(delta)
 	_prune()
 	_shoot(delta)
+	_moan(delta)
 
 
 ## Acerta as figuras com o estado atual (chamado a cada SYNC_SECONDS; público para testes).
@@ -245,25 +250,66 @@ func _sync_defenders(state: GameState, data: GameData) -> void:
 			s.vanish_on_arrival = true
 			s.walk_to(BARRACKS_DOOR, false)
 		_soldiers.clear()
+		_figure_side.clear()
 		return
-	var side: int = _horde_side if not _alive(_zombies).is_empty() else (_raid_side if not _alive(_rebels).is_empty() else _rng.randi_range(0, 3))
 	while alive.size() > want:
 		var s: BattleFigure = alive.pop_back()
 		_kill(s)
 		_soldiers.erase(s)
+		_figure_side.erase(s)
 	while alive.size() < want:
 		var s: BattleFigure = _spawn(BattleFigure.Kind.SOLDIER, BARRACKS_DOOR + Vector2(_rng.randf_range(-12, 12), _rng.randf_range(-6, 6)))
 		s.speed = 70.0
 		_soldiers.append(s)
 		alive.append(s)
-	var i: int = 0
+	for f: BattleFigure in _figure_side.keys():
+		if not f in alive:
+			_figure_side.erase(f)
+	_assign_sides(alive, defender_sides(state, want))
+	var per_side: Array[Array] = [[], [], [], []]
 	for s: BattleFigure in alive:
-		var t: float = lerpf(110.0, 530.0, (i + 0.5) / alive.size())
-		var post: Vector2 = side_point(side, POST_LINE, t)
-		if s.target.distance_to(post) > 1.0:
-			s.walk_to(post)
-		s.look_at_ground = side_point(side, SPAWN_LINE, t)
-		i += 1
+		per_side[_figure_side[s]].append(s)
+	for side: int in BaseLayout.SIDES:
+		var group: Array = per_side[side]
+		for i: int in group.size():
+			var s: BattleFigure = group[i]
+			var t: float = lerpf(110.0, 530.0, (i + 0.5) / group.size())
+			var post: Vector2 = side_point(side, POST_LINE, t)
+			if s.target.distance_to(post) > 1.0:
+				s.walk_to(post)
+			s.look_at_ground = side_point(side, SPAWN_LINE, t)
+
+
+## Figuras de soldado por lado: na ronda, todas no lado com mais soldados; no ataque, na
+## proporção de quem guarda cada lado (os que estão a caminho já contam no destino).
+static func defender_sides(state: GameState, figures: int) -> Array[int]:
+	var have: Array[int] = SectorRules.counts(state.base)
+	var weights: Array[float] = []
+	for n: int in have:
+		weights.append(float(n))
+	if not DefenseRules.under_attack(state):
+		var best: int = have.find(have.max())
+		weights = [0.0, 0.0, 0.0, 0.0]
+		weights[best] = 1.0
+	return SectorRules.targets(weights, figures)
+
+
+## Mantém o lado das figuras que já estão nele; as que sobram vão para onde falta.
+func _assign_sides(alive: Array[BattleFigure], want: Array[int]) -> void:
+	var have: Array[int] = [0, 0, 0, 0]
+	var loose: Array[BattleFigure] = []
+	for s: BattleFigure in alive:
+		var side: int = _figure_side.get(s, -1)
+		if side >= 0 and have[side] < want[side]:
+			have[side] += 1
+		else:
+			loose.append(s)
+	for s: BattleFigure in loose:
+		for side: int in BaseLayout.SIDES:
+			if have[side] < want[side]:
+				_figure_side[s] = side
+				have[side] += 1
+				break
 
 
 ## Ajusta um grupo de inimigos ao número desejado: surgem de fora e avançam; os que
@@ -301,6 +347,8 @@ func _kill(f: BattleFigure) -> void:
 	var shooter: BattleFigure = _nearest(f, _alive(_soldiers) if f.kind != BattleFigure.Kind.SOLDIER else _enemies())
 	if shooter != null and _effects != null:
 		_effects.tracer(shooter.muzzle(), f.chest())
+		_sound(_shot_kind(shooter), shooter.position)
+	_sound(&"morte_zumbi" if f.kind == BattleFigure.Kind.ZOMBIE else &"morte_humano", f.position)
 	f.die()
 	_decals.blood(f.position, f.kind == BattleFigure.Kind.ZOMBIE)
 
@@ -328,8 +376,45 @@ func _shoot(delta: float) -> void:
 			if target != null:
 				s.look_at_ground = target.ground
 				_effects.tracer(s.muzzle(), target.chest() + Vector2(_rng.randf_range(-6, 6), _rng.randf_range(-6, 4)))
+				_sound(_shot_kind(s), s.position)
+				_sound(&"impacto", target.position, 0.4)
 			left = _rng.randf_range(0.5, 1.4)
 		_shot_timers[s] = left
+
+
+## Zumbis vivos gemem e rosnam de tempos em tempos: os da horda mais vezes (e mais
+## quanto maior a horda), os que só rondam a cerca de vez em quando.
+func _moan(delta: float) -> void:
+	if _audio == null:
+		return
+	var horde: Array[BattleFigure] = _alive(_zombies)
+	var zombies: Array[BattleFigure] = horde.duplicate()
+	zombies.append_array(_alive(_ambient))
+	if zombies.is_empty():
+		return
+	_moan_left -= delta
+	if _moan_left > 0.0:
+		return
+	var rng: RandomNumberGenerator = _audio.rng
+	if horde.is_empty():
+		_moan_left = rng.randf_range(4.0, 9.0)
+	else:
+		_moan_left = rng.randf_range(1.0, 3.0) / sqrt(maxf(1.0, horde.size() / 4.0))
+	var z: BattleFigure = zombies[rng.randi_range(0, zombies.size() - 1)]
+	_sound(&"zumbi_gemido" if rng.randf() < 0.7 else &"zumbi_grunhido", z.position)
+
+
+func _shot_kind(shooter: BattleFigure) -> StringName:
+	return &"tiro_rebelde" if shooter.kind == BattleFigure.Kind.REBEL else &"tiro_soldado"
+
+
+func _sound(kind: StringName, at: Vector2, chance: float = 1.0) -> void:
+	if _audio != null:
+		_audio.play(kind, at, chance)
+
+
+func audio() -> BattleAudio:
+	return _audio
 
 
 func _watch_damage(state: GameState) -> void:

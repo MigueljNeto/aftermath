@@ -99,7 +99,7 @@ static func base_area_scale(data: GameData) -> float:
 
 ## Casos de contágio esperados por dia com a ameaça atual (Go: ContagionPerDay).
 static func contagion_per_day(state: GameState, data: GameData) -> float:
-	if state.base.population <= 0:
+	if state.base.population <= 0 or state.base.shelter_civilians:
 		return 0.0
 	var protection: float = BaseQueries.effect_total(state.base, data, FacilityEffect.CONTAGION_PROTECTION)
 	return infected_near_base(state, data) * data.balance.contagion_rate * ResearchRules.contagion_factor(state.base) \

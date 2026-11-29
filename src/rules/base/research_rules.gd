@@ -53,7 +53,7 @@ static func is_done(base: BaseState, id: StringName) -> bool:
 static func rate(base: BaseState, data: GameData) -> float:
 	if base.research_active == &"":
 		return 0.0
-	return BaseQueries.effect_total(base, data, FacilityEffect.RESEARCH_PER_DAY)
+	return WorkRules.staffed_effect(base, data, FacilityEffect.RESEARCH_PER_DAY)
 
 
 ## Medicamentos por dia gastos pela pesquisa (entra no consumo diário).

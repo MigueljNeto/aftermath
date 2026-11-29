@@ -189,6 +189,7 @@ static func _tick_raid(state: GameState, data: GameData, r: RaidState) -> bool:
 	r.leg_progress = 0.0
 	if r.phase == RaidState.Phase.MARCHING:
 		r.phase = RaidState.Phase.ATTACKING
+		r.hours = 0 # o limite rebel_raid_hours conta só as horas de ataque, não a marcha
 		state.events.add(state.hour, "Os rebeldes atacam a base!", true)
 		return true
 	state.world.region(r.home_region).faction_soldiers += r.soldiers # voltou para casa
@@ -209,20 +210,22 @@ static func _retreat(state: GameState, r: RaidState) -> void:
 static func _fight(state: GameState, data: GameData, r: RaidState) -> void:
 	var b: BalanceConfig = data.balance
 	var base: BaseState = state.base
-	var defense: float = DefenseRules.force(state, data)
+	var side: int = SectorRules.raid_side(r, data)
+	var defense: float = DefenseRules.side_force(state, data, side)
 	var attack: float = r.soldiers * efficiency(data)
 	var ammo: float = base.stock.amount(ResourceType.Kind.AMMO)
 	if ammo > 0.0:
-		base.stock.set_amount(ResourceType.Kind.AMMO, maxf(0.0, ammo - b.ammo_per_fight_hour * base.soldiers.size()))
+		base.stock.set_amount(ResourceType.Kind.AMMO, maxf(0.0, ammo - b.ammo_per_fight_hour * SectorRules.ready_on(state, side).size()
+				* DefenseRules.ammo_multiplier(state, data)))
 	r.loss_acc += defense * b.human_kill_rate
 	while r.loss_acc >= 1.0 and r.soldiers > 0:
 		r.loss_acc -= 1.0
 		r.soldiers -= 1
 	var cut: float = BaseQueries.effect_total(base, data, FacilityEffect.HUMAN_DAMAGE_CUT)
-	DefenseRules.apply_losses(state, data, attack * b.human_kill_rate * b.fortified_damage * (1.0 - cut),
-			"Combate com os rebeldes")
+	DefenseRules.apply_losses(state, data, attack * b.human_kill_rate * b.fortified_damage * (1.0 - cut)
+			* DefenseRules.loss_multiplier(state, data, side), "Combate com os rebeldes")
 	var excess: float = attack - defense * b.capture_ratio
-	if excess <= 0.0:
+	if excess <= 0.0 or DefenseActions.active(state, DefenseActions.BARRICADE, side):
 		return
 	r.capture_acc += excess / b.capture_per_force
 	var n: int = int(r.capture_acc)
@@ -230,7 +233,7 @@ static func _fight(state: GameState, data: GameData, r: RaidState) -> void:
 		return
 	r.capture_acc -= n
 	_loot(state, data, n)
-	DefenseRules.add_damage(state, data, n)
+	DefenseRules.add_damage(state, data, n, side)
 
 
 ## Saque (Go: capture): por unidade de ruptura, uma fração do estoque de alimentos e munição,

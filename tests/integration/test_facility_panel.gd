@@ -29,8 +29,8 @@ func test_comeca_fechado_e_abre_com_a_instalacao() -> void:
 	assert_bool(_panel.visible).is_true()
 	assert_str(_label("Title").text).is_equal("Quartel")
 	assert_str(_label("LevelLabel").text).is_equal("Nível 1 de 5")
-	assert_str(_label("EffectsLabel").text).contains("Capacidade de soldados: 40 → 60")
-	assert_str(_label("DetailsLabel").text).contains("Soldados: 24 de 40")
+	assert_str("\n".join(_panel.effects_lines())).contains("Capacidade de soldados: 40 → 60")
+	assert_str("\n".join(_panel.details_lines())).contains("Soldados: 24 de 40")
 
 
 func test_melhorar_pelo_botao() -> void:
@@ -57,8 +57,8 @@ func test_instalacao_inoperante_mostra_restaurar() -> void:
 	_panel.show_facility(&"workshop")
 	assert_str(_label("LevelLabel").text).is_equal("Inoperante: precisa ser restaurada")
 	assert_str(_button("UpgradeButton").text).is_equal("Restaurar")
-	assert_str(_label("CostLabel").text).contains("60 materiais, 20 combustível")
-	assert_str(_label("EffectsLabel").text).contains("Soldados equipados por dia: 0 → 3")
+	assert_str((_panel.get_node("%CostRow") as Control).tooltip_text).contains("60 materiais, 20 combustível")
+	assert_str("\n".join(_panel.effects_lines())).contains("Soldados equipados por dia: 0 → 3")
 
 
 func test_recrutar_so_no_quartel() -> void:
@@ -78,7 +78,7 @@ func test_atualiza_quando_o_estado_muda() -> void:
 	_panel.show_facility(&"shelter")
 	_session.simulation.advance_hours(12) # chega 1 sobrevivente
 	_panel.refresh()
-	assert_str(_label("DetailsLabel").text).contains("Sobreviventes: 181 de 200")
+	assert_str("\n".join(_panel.details_lines())).contains("Sobreviventes: 181 de 200")
 
 
 func test_fechar() -> void:
