@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Salvar no meio de uma expedição (com acontecimento pendente e sorteios) dá o
-## mesmo resultado que jogar direto (ADR-025).
+## mesmo resultado que jogar direto.
 
 
 func _play(sim: Simulation, hours: int) -> void:

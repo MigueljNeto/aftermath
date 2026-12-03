@@ -1,14 +1,14 @@
 extends GdUnitTestSuite
 ## Coerência do mapa global (data/world/world.tres) e fidelidade à proposta aprovada.
 
-## Rendimento diário dos bairros no Go × 10 dias (aprovado), somado por região.
+## Rendimento diário dos bairros no Go × 10 dias, somado por região.
 const REGION_STOCK: Dictionary = {
-	"military": [0, 0, 240, 0, 0], # só o combustível: o resto já rende para o posto (Q1)
+	"military": [0, 0, 240, 0, 0], # só o combustível: o resto já rende para o posto
 	"industrial": [20, 200, 140, 0, 40],
 	"commercial": [120, 120, 60, 60, 20],
 	"hospital": [20, 40, 20, 200, 0],
 	"residential": [160, 60, 20, 40, 0],
-	"outskirts": [140, 100, 40, 20, 40], # estoque inicial dos rebeldes (Q7)
+	"outskirts": [140, 100, 40, 20, 40], # estoque inicial dos rebeldes
 }
 
 const REGION_THREAT: Dictionary = {

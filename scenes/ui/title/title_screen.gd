@@ -1,6 +1,6 @@
 class_name TitleScreen
 extends Control
-## Tela inicial (J4, docs/proposta-fluxo-j4.md, aprovada): título e lema por cima da
+## Tela inicial: título e lema por cima da
 ## base escurecida; Continuar (o save mais recente), Nova partida, Carregar partida e
 ## Sair do jogo. Só mostra e avisa: quem age é Main.
 
@@ -28,7 +28,8 @@ func _ready() -> void:
 	content.add_theme_constant_override("separation", 10)
 	var title := ModalFrame.label("AFTERMATH", 0, Palette.AMBER, false)
 	title.name = "Title"
-	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_font_override("font", UiTheme.title_font())
+	title.add_theme_font_size_override("font_size", 44)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var motto := ModalFrame.label(MOTTO, 13, Fmt.COLOR_MUTED, false)
 	motto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

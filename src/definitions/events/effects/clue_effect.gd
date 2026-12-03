@@ -1,6 +1,6 @@
 class_name ClueEffect
 extends EventEffect
-## Chance de encontrar uma pista ainda não encontrada (Q10).
+## Chance de encontrar uma pista ainda não encontrada.
 
 @export_range(0.0, 1.0) var chance: float = 1.0
 

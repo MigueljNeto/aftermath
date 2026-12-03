@@ -9,7 +9,7 @@ var locations: Dictionary[StringName, LocationState] = {}
 var version: int = 0
 
 
-## Mundo inicial. Conhecimento aprovado: só a região da base (com seus locais).
+## Mundo inicial. Conhecimento inicial: só a região da base (com seus locais).
 static func from_definition(def: WorldDefinition, hour: int) -> WorldState:
 	var w := WorldState.new()
 	for r: RegionDefinition in def.regions:

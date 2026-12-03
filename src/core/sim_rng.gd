@@ -1,6 +1,6 @@
 class_name SimRng
 extends RefCounted
-## Aleatoriedade determinística e salvável da simulação (ADR-023).
+## Aleatoriedade determinística e salvável da simulação.
 ##
 ## Envolve RandomNumberGenerator (PCG32). A mesma semente NÃO reproduz as
 ## sequências do Go (math/rand), por isso os testes não comparam números com o Go.
@@ -20,6 +20,11 @@ static func with_seed(seed_value: int) -> SimRng:
 ## Número em [0, 1).
 func randf() -> float:
 	return _rng.randf()
+
+
+## Número em [from, to).
+func randf_range(from: float, to: float) -> float:
+	return from + (to - from) * _rng.randf()
 
 
 ## Inteiro em [from, to], inclusive.

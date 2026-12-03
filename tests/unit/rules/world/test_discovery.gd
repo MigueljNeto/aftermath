@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Conhecimento inicial ("só a base", aprovado) e regras de revelação.
+## Conhecimento inicial e regras de revelação.
 
 var _data: GameData
 var _state: WorldState

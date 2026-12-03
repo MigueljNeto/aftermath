@@ -13,12 +13,12 @@ var knowledge: Knowledge = Knowledge.UNKNOWN
 var infection: float = 0.0
 ## Infectados (fracionário: a dinâmica da Fase 5 move frações a cada hora).
 var infected: float = 0.0
-## Fração acumulada de sobreviventes que viram infectados (Fase 5).
+## Fração acumulada de sobreviventes que viram infectados.
 var survivor_acc: float = 0.0
 var survivors: int = 0
 var controller: Faction.Kind = Faction.Kind.NONE
 var faction_soldiers: int = 0
-## Hora da última atualização (regiões dormentes, ADR-021). Sem uso até a Fase 5.
+## Hora da última atualização (regiões dormentes). Sem uso até a Fase 5.
 var last_updated_hour: int = 0
 
 

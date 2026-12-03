@@ -82,7 +82,7 @@ static func leg_hours(e: ExpeditionState, data: GameData) -> int:
 ## Infectados por célula de 4×4 tiles na região (Go: combate por célula).
 static func density(region_id: StringName, world_state: WorldState, data: GameData) -> float:
 	var def: RegionDefinition = data.world.region(region_id)
-	var cells: float = float(def.bounds.get_area()) / data.balance.cell_tiles
+	var cells: float = float(def.area()) / data.balance.cell_tiles
 	return world_state.region(region_id).infected / cells
 
 
@@ -107,7 +107,7 @@ static func average_training(members: Array[SoldierState]) -> float:
 
 
 ## Estimativa para planejar: horas de ida e volta (com coleta), perdas esperadas e
-## suprimentos sugeridos (com a margem aprovada). Usa só rotas conhecidas.
+## suprimentos sugeridos. Usa só rotas conhecidas.
 ## Devolve {"hours": int (-1 sem caminho), "losses": float, "supplies": ResourceBag}.
 static func estimate(state: GameState, data: GameData, destination: StringName, members: Array[SoldierState],
 		objective: ExpeditionState.Objective) -> Dictionary:
@@ -141,6 +141,17 @@ static func estimate(state: GameState, data: GameData, destination: StringName, 
 			force, training, b, kps)
 	losses += site.x * b.travel_attrition * site_hours
 	kills += site.y * site_hours
+	var horde: HordeState = HordeRules.gathering_at(state, destination)
+	if objective == ExpeditionState.Objective.STRIKE and horde != null:
+		# Contra o tamanho final da horda (pessimista: ela cresce até a chegada), com desgaste integral.
+		site_hours = b.horde_strike_hours
+		var left: float = horde.target
+		for _i: int in b.horde_strike_hours:
+			var fight: Vector2 = _hour_of_combat(left, force, training, b, kps)
+			fight.x = maxf(0.0, left - fight.y - force) * b.field_loss_rate * (1.0 - 0.5 * training) if left > 0.0 else 0.0
+			left = maxf(0.0, left - fight.y)
+			losses += fight.x
+			kills += fight.y
 	var total_hours: float = travel_hours + site_hours
 	var days: float = total_hours / 24.0
 	var upkeep: ResourceBag = b.soldier_upkeep.to_bag().scale(n * days)
@@ -221,7 +232,7 @@ static func map_position(e: ExpeditionState, data: GameData) -> Vector2:
 static func most_prepared(soldiers: Array[SoldierState], b: BalanceConfig) -> Array[SoldierState]:
 	var out: Array[SoldierState] = soldiers.duplicate()
 	out.sort_custom(func(a: SoldierState, c: SoldierState) -> bool:
-		var ea: float = ExpeditionCombat.efficiency(a.training, a.equipment, true, b)
-		var ec: float = ExpeditionCombat.efficiency(c.training, c.equipment, true, b)
+		var ea: float = ExpeditionCombat.soldier_efficiency(a, true, b)
+		var ec: float = ExpeditionCombat.soldier_efficiency(c, true, b)
 		return ea > ec if not is_equal_approx(ea, ec) else a.id < c.id)
 	return out

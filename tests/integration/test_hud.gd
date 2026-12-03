@@ -19,12 +19,10 @@ func _instance(path: String) -> Node:
 func test_barra_mostra_estoque_capacidade_e_saldo() -> void:
 	var bar: ResourceBar = _instance("res://scenes/ui/hud/resource_bar.tscn")
 	bar.setup(_session)
-	var texts: PackedStringArray = []
-	for label: Node in bar.find_children("*", "Label", true, false):
-		texts.append((label as Label).text)
-	assert_array(Array(texts)).contains(["Alimentos", "120 / 500", "Munição", "80 / 500"])
+	assert_str(bar.amount_text(ResourceType.Kind.FOOD)).is_equal("120/500")
+	assert_str(bar.amount_text(ResourceType.Kind.AMMO)).is_equal("80/500")
 	var food_net: float = BaseQueries.daily_balance(_session.state().base, _session.data).net().amount(ResourceType.Kind.FOOD)
-	assert_array(Array(texts)).contains(["%s por dia" % Fmt.signed(food_net)])
+	assert_str(bar.balance_text(ResourceType.Kind.FOOD)).contains(Fmt.signed(food_net))
 
 
 func test_dica_detalha_o_saldo() -> void:

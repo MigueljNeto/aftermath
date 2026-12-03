@@ -1,27 +1,56 @@
 class_name RebelRules
 extends RefCounted
-## Rebeldes (Fase 5c; Go: internal/sim/rebels.go e tickRaids/tickWarfare em warfare.go):
-##   - recrutam 1 soldado por dia em cada região controlada com população acima do mínimo;
-##   - a partir do dia 10, uma vez por dia (12:00) e uma incursão de cada vez, mandam 40%
-##     dos soldados contra a base se esse grupo (mín. 10, menor que a guarnição) superar
-##     1,5 × a defesa;
+## Rebeldes:
+##   - ficam inativos até o jogador avistar a região deles ou até eles encontrarem a base
+##     (dia `rebel_wake_day`); a partir daí recrutam e, depois de alguns dias, atacam;
+##   - recrutam soldados por dia em cada região controlada com população acima do mínimo;
+##   - uma vez por dia (12:00), uma incursão de cada vez e com descanso depois de cada uma,
+##     mandam uma fração dos soldados contra a base se esse grupo (mín. 10, menor que a
+##     guarnição) superar uma proporção da defesa;
 ##   - a incursão marcha pelas rotas; na base, troca baixas com os defensores (quem está
 ##     na base sofre só 60% do dano, menos com fortificação); a força que passa de 1,5 × a
-##     defesa saqueia alimentos e munição (para o estoque rebelde, Q7) e danifica a base;
+##     defesa saqueia alimentos e munição (para o estoque rebelde) e danifica a base;
 ##   - recua com metade das baixas ou depois de 48 h e, em casa, volta para a guarnição.
 ## Sem expansão territorial por enquanto (decisão de 2026-11-15).
 
 
 static func tick(state: GameState, data: GameData) -> void:
-	if state.hour_of_day() == 0:
+	if not is_awake(state):
+		_try_wake(state, data)
+	if state.hour_of_day() == 0 and is_awake(state):
 		_recruit(state, data)
 	var kept: Array[RaidState] = []
 	for r: RaidState in state.raids:
 		if _tick_raid(state, data, r):
 			kept.append(r)
+		else:
+			state.raid_rest_until = state.hour + data.balance.rebel_raid_rest_days * 24
 	state.raids = kept
-	if state.hour_of_day() == 12 and state.hour / 24 >= data.balance.rebel_raid_from_day:
+	if state.hour_of_day() == 12 and is_awake(state) and state.hour >= state.raid_rest_until:
 		try_raid(state, data)
+
+
+static func is_awake(state: GameState) -> bool:
+	return state.rebels_awake_hour >= 0
+
+
+## Desperta os rebeldes quando o jogador avista a região deles ou no dia em que eles
+## encontram a base.
+static func _try_wake(state: GameState, data: GameData) -> void:
+	var home: StringName = home_region(state, data)
+	if home == &"":
+		return
+	var sighted: bool = state.world.region(home).is_known()
+	if not sighted and state.day() < data.balance.rebel_wake_day:
+		return
+	state.rebels_awake_hour = state.hour
+	state.raid_rest_until = state.hour + data.balance.rebel_first_raid_days * 24
+	state.world.version += 1
+	if sighted:
+		state.events.add(state.hour, "Avistamos os rebeldes em %s. Agora eles também sabem da base." %
+				data.world.region(home).display_name, true)
+	else:
+		state.events.add(state.hour, "Batedores rebeldes foram vistos perto da base: eles nos encontraram.", true)
 
 
 ## Região rebelde de origem (a primeira controlada pelos rebeldes; &"" se nenhuma).
@@ -88,7 +117,13 @@ static func try_raid(state: GameState, data: GameData) -> RaidState:
 static func launch(state: GameState, data: GameData, party: int) -> RaidState:
 	var home: StringName = home_region(state, data)
 	var start: StringName = _first_location(home, data)
-	var result: Dictionary = WorldQueries.shortest_path(start, data.world.home_location, data.world, data.balance)
+	# alvo: a base ou um posto, com a mesma chance (ADR-066; sem postos, sem sorteio)
+	var target_post: StringName = &""
+	if not state.posts.is_empty():
+		var pick: int = state.rng.randi_range(0, state.posts.size())
+		target_post = state.posts[pick - 1].location_id if pick > 0 else &""
+	var goal: StringName = target_post if target_post != &"" else data.world.home_location
+	var result: Dictionary = WorldQueries.shortest_path(start, goal, data.world, data.balance)
 	var path: Array[StringName] = result["path"]
 	if start == &"" or path.is_empty():
 		return null
@@ -100,9 +135,10 @@ static func launch(state: GameState, data: GameData, party: int) -> RaidState:
 	r.start_soldiers = party
 	r.home_region = home
 	r.path = path
+	r.target_post = target_post
 	state.raids.append(r)
 	state.world.version += 1
-	state.events.add(state.hour, "Rebeldes partem em incursão contra a base com %d soldados!" % party, true)
+	state.events.add(state.hour, "Rebeldes partem em incursão contra %s com %d soldados!" % [_raid_target(r, data), party], true)
 	return r
 
 
@@ -144,7 +180,15 @@ static func _tick_raid(state: GameState, data: GameData, r: RaidState) -> bool:
 	r.hours += 1
 	state.world.version += 1
 	if r.phase == RaidState.Phase.ATTACKING:
-		_fight(state, data, r)
+		if r.target_post != &"":
+			var post: PostState = PostRules.post_at(state, r.target_post)
+			if post == null:
+				state.events.add(state.hour, "Os rebeldes tomaram o local e voltam com %d soldados." % r.soldiers, false)
+				_retreat(state, r)
+				return true
+			PostDefense.raid_hour(state, data, post, r)
+		else:
+			_fight(state, data, r)
 		if r.soldiers <= 0:
 			state.events.add(state.hour, "A incursão rebelde foi destruída.", false)
 			return false
@@ -160,7 +204,10 @@ static func _tick_raid(state: GameState, data: GameData, r: RaidState) -> bool:
 	r.leg_progress = 0.0
 	if r.phase == RaidState.Phase.MARCHING:
 		r.phase = RaidState.Phase.ATTACKING
-		state.events.add(state.hour, "Os rebeldes atacam a base!", true)
+		r.hours = 0 # o limite rebel_raid_hours conta só as horas de ataque, não a marcha
+		state.events.add(state.hour, "Os rebeldes atacam %s!" % _raid_target(r, data), true)
+		if r.target_post != &"":
+			PostDefense.offer(state, data, &"post_raid", r.id, r.target_post)
 		return true
 	state.world.region(r.home_region).faction_soldiers += r.soldiers # voltou para casa
 	return false
@@ -180,20 +227,22 @@ static func _retreat(state: GameState, r: RaidState) -> void:
 static func _fight(state: GameState, data: GameData, r: RaidState) -> void:
 	var b: BalanceConfig = data.balance
 	var base: BaseState = state.base
-	var defense: float = DefenseRules.force(state, data)
+	var side: int = SectorRules.raid_side(r, data)
+	var defense: float = DefenseRules.side_force(state, data, side)
 	var attack: float = r.soldiers * efficiency(data)
 	var ammo: float = base.stock.amount(ResourceType.Kind.AMMO)
 	if ammo > 0.0:
-		base.stock.set_amount(ResourceType.Kind.AMMO, maxf(0.0, ammo - b.ammo_per_fight_hour * base.soldiers.size()))
+		base.stock.set_amount(ResourceType.Kind.AMMO, maxf(0.0, ammo - b.ammo_per_fight_hour * SectorRules.ready_on(state, side).size()
+				* DefenseRules.ammo_multiplier(state, data)))
 	r.loss_acc += defense * b.human_kill_rate
 	while r.loss_acc >= 1.0 and r.soldiers > 0:
 		r.loss_acc -= 1.0
 		r.soldiers -= 1
 	var cut: float = BaseQueries.effect_total(base, data, FacilityEffect.HUMAN_DAMAGE_CUT)
-	DefenseRules.apply_losses(state, data, attack * b.human_kill_rate * b.fortified_damage * (1.0 - cut),
-			"Combate com os rebeldes")
+	DefenseRules.apply_losses(state, data, attack * b.human_kill_rate * b.fortified_damage * (1.0 - cut)
+			* DefenseRules.loss_multiplier(state, data, side), "Combate com os rebeldes")
 	var excess: float = attack - defense * b.capture_ratio
-	if excess <= 0.0:
+	if excess <= 0.0 or DefenseActions.active(state, DefenseActions.BARRICADE, side):
 		return
 	r.capture_acc += excess / b.capture_per_force
 	var n: int = int(r.capture_acc)
@@ -201,11 +250,11 @@ static func _fight(state: GameState, data: GameData, r: RaidState) -> void:
 		return
 	r.capture_acc -= n
 	_loot(state, data, n)
-	DefenseRules.add_damage(state, data, n)
+	DefenseRules.add_damage(state, data, n, side)
 
 
 ## Saque (Go: capture): por unidade de ruptura, uma fração do estoque de alimentos e munição,
-## com teto por recurso; vai para o estoque rebelde (Q7).
+## com teto por recurso; vai para o estoque rebelde.
 static func _loot(state: GameState, data: GameData, n: int) -> void:
 	var b: BalanceConfig = data.balance
 	var stolen: PackedStringArray = []
@@ -222,6 +271,12 @@ static func _loot(state: GameState, data: GameData, n: int) -> void:
 	if not stolen.is_empty() and (state.base.last_loot_warning < 0 or state.hour - state.base.last_loot_warning >= 12):
 		state.base.last_loot_warning = state.hour
 		state.events.add(state.hour, "Rebeldes saquearam a base: %s." % " e ".join(stolen), true)
+
+
+static func _raid_target(r: RaidState, data: GameData) -> String:
+	if r.target_post == &"":
+		return "a base"
+	return "o posto %s" % data.world.location(r.target_post).display_name
 
 
 static func _first_location(region_id: StringName, data: GameData) -> StringName:

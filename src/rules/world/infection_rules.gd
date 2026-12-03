@@ -1,6 +1,6 @@
 class_name InfectionRules
 extends RefCounted
-## Infecção dinâmica (Fase 5a, docs/proposta-mundo-vivo-fase5.md). Regras do Go
+## Infecção dinâmica. Regras do Go
 ## (internal/sim/dynamics.go e combat.go) na escala de região:
 ##   - espalhamento: uma fração de cada região vai para as vizinhas (o total se conserva);
 ##   - atração: regiões sem humanos vizinhas de uma região com humanos (controle de uma
@@ -78,7 +78,7 @@ static func _infect_survivors(state: GameState, data: GameData) -> void:
 static func refresh_levels(state: GameState, data: GameData) -> void:
 	for def: RegionDefinition in data.world.regions:
 		var r: RegionState = state.world.region(def.id)
-		r.infection = minf(1.0, r.infected / (def.bounds.get_area() * data.balance.max_infected_per_tile))
+		r.infection = minf(1.0, r.infected / (def.area() * data.balance.max_infected_per_tile))
 
 
 ## Região da base (onde fica o local de origem das expedições).
@@ -88,12 +88,18 @@ static func base_region(data: GameData) -> StringName:
 
 ## Infectados perto da base (Go: ZoneThreat dentro de ThreatRadius).
 static func infected_near_base(state: GameState, data: GameData) -> float:
-	return state.world.region(base_region(data)).infected * data.balance.base_threat_share
+	return state.world.region(base_region(data)).infected * data.balance.base_threat_share * base_area_scale(data)
+
+
+## Fator de área da região da base: 1 no mundo fixo; a perto da base conta a densidade.
+static func base_area_scale(data: GameData) -> float:
+	var def: RegionDefinition = data.world.region(base_region(data))
+	return data.balance.base_region_ref_area / maxf(1.0, def.area()) if def != null else 1.0
 
 
 ## Casos de contágio esperados por dia com a ameaça atual (Go: ContagionPerDay).
 static func contagion_per_day(state: GameState, data: GameData) -> float:
-	if state.base.population <= 0:
+	if state.base.population <= 0 or state.base.shelter_civilians:
 		return 0.0
 	var protection: float = BaseQueries.effect_total(state.base, data, FacilityEffect.CONTAGION_PROTECTION)
 	return infected_near_base(state, data) * data.balance.contagion_rate * ResearchRules.contagion_factor(state.base) \

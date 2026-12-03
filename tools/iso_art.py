@@ -954,6 +954,25 @@ def it_sandbags_y(rng):
     return s
 
 
+def it_gate(rng):
+    """Portão do posto ocupado (ADR-066, nível 3): dois pilares de concreto, cancela listrada."""
+    s = item_canvas(40, 8, 30)
+    for px in (0, 32):
+        box(s, px, 1, 0, 8, 6, 24, flat(C["concrete"], 1.05), concrete(C["concrete"], LIGHT["left"], rng, 8),
+            concrete(C["concrete"], LIGHT["right"], rng, 8))
+    box(s, 8, 3, 14, 24, 2, 3, flat(C["paint"], 1.0),
+        lambda a, b: C["paint"] if (int(a) // 4) % 2 else shade((220, 220, 210), LIGHT["left"]),
+        flat(C["paint"], LIGHT["right"]))
+    return s
+
+
+def it_post_flag(rng):
+    """Mastro com a bandeira do posto ocupado."""
+    s = item_canvas(18, 4, 50)
+    flag(s, 0, 1)
+    return s
+
+
 def fence(s, length, along):
     for i in range(0, length + 1, 16):
         px, py = (i, 0) if along == "x" else (0, i)
@@ -1016,6 +1035,7 @@ DECOR = {
     "sandbags_x": (it_sandbags_x, 32, 6, False), "sandbags_y": (it_sandbags_y, 6, 32, False),
     "fence_x": (it_fence_x, 64, 2, False), "fence_y": (it_fence_y, 2, 64, False),
     "helipad": (it_helipad, 64, 64, True), "oil_stain": (it_oil_stain, 20, 14, True),
+    "gate": (it_gate, 40, 8, False), "post_flag": (it_post_flag, 18, 4, False),
 }
 
 
@@ -1054,22 +1074,25 @@ FACILITY_TILES = {"barracks": (2, 1), "shelter": (2, 5), "farm": (13, 1), "works
 GATE_POS = (288, 22)
 
 # Decoração: (nome, x, y) em unidades do mundo = posição do pé (canto sul da área).
+# Nada pode cobrir os pontos onde os moradores param (residents_layer.gd: portas, fogueira,
+# fileiras da Horta, postos do portão e pátio).
 BASE_LAYOUT = [
     # acampamento (quadrante nordeste)
-    ("tent", 446, 196), ("tent", 494, 196), ("tent", 542, 196), ("tent", 470, 246), ("tent", 530, 246),
+    # barracas fora da roda da fogueira e da faixa de trabalho da Horta (as figuras ficam visíveis)
+    ("tent", 404, 206), ("tent", 428, 176), ("tent", 452, 236), ("tent", 488, 278),
     ("campfire", 512, 224), ("crates", 590, 210), ("barrels", 590, 250), ("tree", 600, 160), ("bush", 420, 270),
     # pátio de veículos e heliponto (quadrante sudeste)
-    ("truck", 486, 530), ("truck", 486, 562), ("jeep", 520, 505), ("generator", 600, 470), ("barrels", 600, 500),
-    ("tires", 596, 432), ("tree", 590, 400), ("target", 560, 500),
+    ("truck", 486, 530), ("truck", 486, 562), ("jeep", 520, 505), ("generator", 592, 522), ("barrels", 600, 500),
+    ("tires", 564, 488), ("tree", 590, 400), ("target", 560, 500),
     # entre as instalações
-    ("crates", 230, 132), ("barrels", 240, 230), ("generator", 206, 236), ("wreck_car", 40, 580),
-    ("tires", 60, 470), ("dead_tree", 56, 540), ("bush", 230, 450), ("crates", 236, 560), ("barrels", 236, 600),
+    ("crates", 214, 136), ("barrels", 208, 270), ("generator", 160, 276), ("wreck_car", 40, 580),
+    ("tires", 60, 470), ("dead_tree", 56, 540), ("bush", 230, 450), ("crates", 360, 560), ("barrels", 232, 512),
     # postes ao longo das ruas
     ("lamp", 96, 300), ("lamp", 224, 300), ("lamp", 96, 380), ("lamp", 224, 380),
     ("lamp", 300, 96), ("lamp", 300, 224), ("lamp", 380, 96), ("lamp", 380, 224),
     ("lamp", 420, 300), ("lamp", 548, 380), ("lamp", 300, 460), ("lamp", 380, 548),
     # portões: barreiras, sacos de areia e torres
-    ("barrier", 640 - 32, 330), ("watchtower", 606, 296), ("watchtower", 606, 400),
+    ("barrier", 640 - 32, 330), ("watchtower", 606, 296), ("watchtower", 606, 380),
     ("sandbags_x", 120, 330), ("sandbags_y", 330, 120),
 ]
 GROUND_DECOR = [("helipad", 590, 590), ("oil_stain", 330, 330), ("oil_stain", 500, 300), ("oil_stain", 300, 520)]

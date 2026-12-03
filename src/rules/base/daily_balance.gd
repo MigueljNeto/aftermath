@@ -1,9 +1,9 @@
 class_name DailyBalance
 extends RefCounted
 ## Saldo diário da base, por recurso. Go: sim.Balance (internal/sim/economy.go).
-## Ainda sem a janela de gastos de combate (Fase 4/5).
+## Ainda sem a janela de gastos de combate.
 
-## Produção da base: posto + instalações produtoras (Q1, opção d).
+## Produção da base: posto + instalações produtoras.
 var production := ResourceBag.new()
 ## Manutenção das instalações.
 var upkeep := ResourceBag.new()

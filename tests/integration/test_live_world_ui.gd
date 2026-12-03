@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Interface do mundo vivo (Fase 5b): hordas no mapa, defesa na Central e derrota.
+## Interface do mundo vivo: hordas no mapa, defesa na Central e derrota.
 
 var _main: Node
 var _session: GameSession
@@ -22,7 +22,7 @@ func test_horda_aparece_no_mapa_e_abre_o_painel() -> void:
 	assert_str((panel.get_node("%Title") as Label).text).is_equal("Horda")
 	var body: String = (panel.get_node("%Body") as Label).text
 	assert_str(body).contains("Origem: Complexo Hospitalar")
-	assert_str(body).contains("Chega à base em ≈ ")
+	assert_str(body).contains("Chega ao alvo em ≈ ")
 
 
 func test_central_mostra_a_defesa_e_a_horda() -> void:
@@ -31,8 +31,7 @@ func test_central_mostra_a_defesa_e_a_horda() -> void:
 	_main.call(&"show_screen", ScreenTabs.OPS)
 	ops.show_tab(OperationsScreen.Tab.SOLDIERS)
 	var lines: String = "\n".join(ops.soldiers.defense_lines())
-	assert_str(lines).contains("Defesa da base: força ")
-	assert_str(lines).contains("de Complexo Hospitalar: chega em ≈ ")
+	assert_str(lines).contains("Horda se reunindo em Complexo Hospitalar: 0%")
 	_session.state().base.stock.set_amount(ResourceType.Kind.AMMO, 0.0)
 	assert_str("\n".join(ops.soldiers.defense_lines())).contains("Sem munição")
 

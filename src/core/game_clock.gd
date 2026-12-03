@@ -1,15 +1,16 @@
 class_name GameClock
 extends RefCounted
 ## Converte tempo real em ticks de simulação (1 tick = 1 hora de jogo).
-## Porte direto de `sim.Clock` (internal/sim/clock.go, ADR-009).
+## Porte direto de `sim.Clock` (internal/sim/clock.go).
 ##
 ## Começa pausado; ao despausar, retoma na última velocidade usada. É estado da
 ## sessão (não da partida): não é salvo, e um jogo carregado começa pausado.
 
 const MAX_SPEED: int = 3
 
-## Horas de jogo por segundo real em cada velocidade (índice 0 = pausado).
-const HOURS_PER_SECOND: Array[float] = [0.0, 2.0, 6.0, 24.0]
+## Horas de jogo por segundo real em cada velocidade (índice 0 = pausado): um dia leva
+## 120 s, 40 s e 10 s. O Go usava 2, 6 e 24 h/s (dias de 12 s na velocidade 1).
+const HOURS_PER_SECOND: Array[float] = [0.0, 0.2, 0.6, 2.4]
 
 var _speed: int = 0
 var _last: int = 1
@@ -60,6 +61,22 @@ func slower() -> void:
 		set_speed(_speed - 1)
 	elif _speed == 0 and _last > 1:
 		_last -= 1
+
+
+## Pausa e zera a fração da hora (outra partida começa na hora cheia).
+func reset() -> void:
+	_speed = 0
+	_acc = 0.0
+
+
+## Minuto (0–59) da hora em curso: a fração acumulada até o próximo tick. Só para mostrar.
+func minute() -> int:
+	return clampi(floori(_acc * 60.0), 0, 59)
+
+
+## Fração (0–1) da hora em curso. Só para mostrar (o grupo do herói andando entre ticks).
+func fraction() -> float:
+	return clampf(_acc, 0.0, 1.0)
 
 
 ## Recebe segundos reais e devolve quantos ticks devem ser executados.

@@ -65,7 +65,7 @@ static func soldiers_in_training(base: BaseState) -> int:
 ## Soldados por dia que a oficina pode equipar agora (0 se não há quem equipar).
 ## Go: workshopDemand.
 static func workshop_demand(base: BaseState, data: GameData) -> float:
-	var rate: float = effect_total(base, data, FacilityEffect.EQUIP_PER_DAY)
+	var rate: float = WorkRules.staffed_effect(base, data, FacilityEffect.EQUIP_PER_DAY)
 	if rate <= 0.0:
 		return 0.0
 	for s: SoldierState in base.soldiers:
@@ -74,12 +74,16 @@ static func workshop_demand(base: BaseState, data: GameData) -> float:
 	return 0.0
 
 
-## Produção diária (Q1, opção d): a do posto (cenário) + a das instalações produtoras.
-## As expedições trarão recursos à parte (Fase 4).
+## Produção diária: a do posto (cenário) + a das instalações produtoras, cada uma
+## rendendo pelos trabalhadores que tem (WorkRules).
+## As expedições trarão recursos à parte.
+## Com os civis recolhidos no abrigo (ordem de defesa), a produção para.
 static func production(base: BaseState, data: GameData) -> ResourceBag:
-	var bag: ResourceBag = data.scenario.base_production.to_bag()
+	if base.shelter_civilians:
+		return ResourceBag.new()
+	var bag: ResourceBag = data.scenario.base_production.to_bag().scale(WorkRules.factor(base, data, WorkRules.POST))
 	for kind: ResourceType.Kind in ResourceType.all():
-		var extra: float = effect_total(base, data, FacilityEffect.production_stat(kind))
+		var extra: float = WorkRules.staffed_effect(base, data, FacilityEffect.production_stat(kind))
 		bag.set_amount(kind, bag.amount(kind) + extra)
 	return bag
 
@@ -95,6 +99,10 @@ static func daily_balance(base: BaseState, data: GameData) -> DailyBalance:
 	var ration: float = 1.0 - rationing(base, data)
 	var consumption: ResourceBag = data.balance.civilian_upkeep.to_bag().scale(base.population * ration)
 	consumption = consumption.add(data.balance.soldier_upkeep.to_bag().scale(base.soldiers.size()))
+	# Turno noturno: quem trabalha à noite come mais (ADR-057).
+	var night_food: float = data.balance.civilian_upkeep.food * WorkRules.night_workers(base, data) \
+			* data.balance.night_shift_food * ration
+	consumption.set_amount(ResourceType.Kind.FOOD, consumption.amount(ResourceType.Kind.FOOD) + night_food)
 	consumption.set_amount(ResourceType.Kind.MATERIALS, consumption.amount(ResourceType.Kind.MATERIALS)
 			+ workshop_demand(base, data) * data.balance.materials_per_equip)
 	consumption.set_amount(ResourceType.Kind.AMMO, consumption.amount(ResourceType.Kind.AMMO)

@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Tela inicial e volta a ela (J4, docs/proposta-fluxo-j4.md).
+## Tela inicial e volta a ela.
 
 var _main: Node
 var _session: GameSession

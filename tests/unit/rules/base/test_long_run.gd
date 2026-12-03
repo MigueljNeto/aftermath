@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
-## 30 dias sem ações (critério da Fase 2; ver ADR-013 do Go, "balanceamento verificado").
+## 30 dias sem ações (critério da Fase 2; ver do Go, "balanceamento verificado").
 ## Medido em 2026-11-09 (semente 2026): sem ações, a comida zera no dia 19 e a fome
 ## começa no dia 20; com a Horta no nível 2, não há fome. As margens abaixo deixam
 ## espaço para pequenos ajustes, mas pegam mudanças de comportamento.
-## Economia da base isolada: o fixture padrão desliga o mundo vivo (Fase 5).
+## Economia da base isolada: o fixture padrão desliga o mundo vivo.
 
 const DAYS: int = 30
 

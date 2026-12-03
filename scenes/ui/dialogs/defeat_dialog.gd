@@ -1,23 +1,24 @@
 class_name DefeatDialog
 extends Control
-## Fim de jogo (Q9): a base caiu. Mostra o dia e um resumo, e oferece nova partida,
-## carregar um save e voltar ao menu principal (J4).
+## Fim de jogo: a base caiu. Mostra o dia e um resumo, e oferece nova partida,
+## carregar um save e voltar ao menu principal.
 
 signal new_game_requested
 signal load_requested
 signal main_menu_requested
 
-const WIDTH: float = 520.0
+const WIDTH: float = 560.0
 
 var _session: GameSession
-var _summary: Label
+var _top: EndSummary
+var _summary: String = ""
 
 
 func _ready() -> void:
 	var content: VBoxContainer = ModalFrame.build(self, WIDTH)
-	content.add_child(ModalFrame.label("A base caiu", 22))
-	_summary = ModalFrame.label("")
-	content.add_child(_summary)
+	content.add_theme_constant_override("separation", 12)
+	_top = EndSummary.new("A base caiu", &"skull", Palette.BAD)
+	content.add_child(_top)
 	var again := Button.new()
 	again.name = "NewGameButton"
 	again.text = "Nova partida"
@@ -34,8 +35,7 @@ func _ready() -> void:
 	main_menu.text = "Menu principal"
 	main_menu.focus_mode = Control.FOCUS_NONE
 	main_menu.pressed.connect(func() -> void: main_menu_requested.emit())
-	for b: Button in [again, load_button, main_menu]:
-		content.add_child(b)
+	content.add_child(EndSummary.buttons([main_menu, load_button, again]))
 	visible = false
 
 
@@ -51,17 +51,17 @@ func setup(session: GameSession) -> void:
 func show_defeat() -> void:
 	var state: GameState = _session.state()
 	var base: BaseState = state.base
-	var lines: PackedStringArray = []
-	lines.append("Dia %d, %02d:00." % [state.day(), state.hour_of_day()])
-	if base.facility_level(&"barracks") == 0 and base.facility_level(&"shelter") == 0:
-		lines.append("O Quartel e o Abrigo foram destruídos.")
-	else:
-		lines.append("Não restou ninguém na base.")
-	lines.append("Sobreviventes: %d · soldados: %d · expedições enviadas: %d" % [base.population,
-			base.soldiers.size() + ExpeditionQueries.soldiers_away(state), state.expeditions.size()])
-	_summary.text = "\n".join(lines)
+	var reason: String = "O Quartel e o Abrigo foram destruídos." \
+			if base.facility_level(&"barracks") == 0 and base.facility_level(&"shelter") == 0 \
+			else "Não restou ninguém na base."
+	var soldiers: int = base.soldiers.size() + ExpeditionQueries.soldiers_away(state)
+	_summary = "\n".join(["Dia %d, %02d:00." % [state.day(), state.hour_of_day()], reason,
+			"Sobreviventes: %d · soldados: %d · expedições enviadas: %d" % [base.population, soldiers,
+			state.expeditions.size()]])
+	_top.show_summary(state, reason, [[&"people", "Sobreviventes", str(base.population), ""],
+			[&"soldier", "Soldados", str(soldiers), ""], [&"objective", "Expedições", str(state.expeditions.size()), ""]])
 	visible = true
 
 
 func summary_text() -> String:
-	return _summary.text
+	return _summary

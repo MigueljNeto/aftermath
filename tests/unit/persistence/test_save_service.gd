@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## SaveService: formato versionado, erros claros e "salvar no meio" (ADR-025).
+## SaveService: formato versionado, erros claros e "salvar no meio".
 
 const TEST_SLOT: String = "teste_unitario"
 

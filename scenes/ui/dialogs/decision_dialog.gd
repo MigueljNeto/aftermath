@@ -1,7 +1,7 @@
 class_name DecisionDialog
 extends Control
-## Diálogo de decisão de um acontecimento de expedição (Fase 4b). Abre sozinho
-## quando uma expedição pede decisão (o tempo já está pausado, Q3) e mostra, para
+## Diálogo de decisão de um acontecimento de expedição. Abre sozinho
+## quando uma expedição pede decisão (o tempo já está pausado) e mostra, para
 ## cada opção, os efeitos e as baixas estimadas (OptionEstimate). Com várias
 ## decisões pendentes, mostra uma de cada vez.
 
@@ -15,6 +15,7 @@ var _expedition_id: int = -1
 var _content: VBoxContainer
 var _header: Label
 var _status: Label
+var _supplies: VBoxContainer
 var _event_title: Label
 var _text: Label
 var _options: VBoxContainer
@@ -22,13 +23,28 @@ var _options: VBoxContainer
 
 func _ready() -> void:
 	_content = ModalFrame.build(self, WIDTH)
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 4)
+	card.add_child(info)
 	_header = ModalFrame.label("", 0, Palette.AMBER)
+	_header.add_theme_font_override("font", UiTheme.bold())
+	var status_row := HBoxContainer.new()
+	status_row.add_theme_constant_override("separation", 6)
+	status_row.add_child(Icons.rect(Icons.texture(&"soldier")))
 	_status = ModalFrame.label("", 13, Fmt.COLOR_MUTED)
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	status_row.add_child(_status)
+	_supplies = VBoxContainer.new()
+	for node: Control in [_header, status_row, _supplies]:
+		info.add_child(node)
 	_event_title = ModalFrame.label("", 22)
 	_text = ModalFrame.label("")
 	_options = VBoxContainer.new()
-	_options.add_theme_constant_override("separation", 10)
-	for node: Control in [_header, _status, _event_title, _text, HSeparator.new(), _options]:
+	_options.add_theme_constant_override("separation", 8)
+	for node: Control in [card, _event_title, _text, SectionTitle.make("O que fazer?"), _options]:
 		_content.add_child(node)
 	visible = false
 
@@ -79,7 +95,7 @@ func choose(option_index: int) -> String:
 func losses_texts() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for row: Node in _options.get_children():
-		out.append((row.get_node("Losses") as Label).text)
+		out.append((row.find_child("Losses", true, false) as Label).text)
 	return out
 
 
@@ -89,8 +105,13 @@ func _show(e: ExpeditionState) -> void:
 	var world: WorldState = _session.state().world
 	var ev: EventDefinition = data.event(e.pending_event)
 	_header.text = "%s · %s" % [ExpeditionText.title(e), ExpeditionText.phase(e, data, world)]
-	_status.text = "%s · %s\nLeva: %s" % [ExpeditionText.soldiers(e), ExpeditionText.position(e, data, world),
-			ExpeditionText.supplies(e)]
+	_status.text = "%s · %s" % [ExpeditionText.soldiers(e), ExpeditionText.position(e, data, world)]
+	for child: Node in _supplies.get_children():
+		_supplies.remove_child(child)
+		child.queue_free()
+	var chips: HFlowContainer = ModalFrame.resource_chips(e.supplies, true)
+	chips.tooltip_text = "Leva: " + ExpeditionText.supplies(e)
+	_supplies.add_child(chips)
 	_event_title.text = ev.title
 	_text.text = ev.text
 	for child: Node in _options.get_children():
@@ -104,23 +125,27 @@ func _show(e: ExpeditionState) -> void:
 
 func _option_row(option: EventOption, index: int, losses: float, e: ExpeditionState) -> Control:
 	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
+	row.add_theme_constant_override("separation", 3)
 	var button := Button.new()
 	button.name = "Choose"
 	button.text = "%d. %s" % [index + 1, option.label]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.focus_mode = Control.FOCUS_NONE
+	button.tooltip_text = "Tecla %d" % (index + 1)
 	button.pressed.connect(func() -> void: choose(index))
 	row.add_child(button)
+	var info := HBoxContainer.new()
+	info.add_theme_constant_override("separation", 12)
 	var summary: String = option.summary()
-	if summary != "":
-		var effects := ModalFrame.label(summary, 13, Fmt.COLOR_MUTED)
-		effects.name = "Effects"
-		row.add_child(effects)
+	var effects := ModalFrame.label(summary, 13, Fmt.COLOR_MUTED)
+	effects.name = "Effects"
+	effects.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(effects)
 	var loss_label := ModalFrame.label(ExpeditionText.losses(losses, e.members.size()), 13,
-			ExpeditionText.losses_color(losses))
+			ExpeditionText.losses_color(losses), false)
 	loss_label.name = "Losses"
-	row.add_child(loss_label)
+	info.add_child(loss_label)
+	row.add_child(info)
 	if not EventRunner.is_available(option, e):
 		button.disabled = true
 		row.add_child(ModalFrame.label("Requer nos suprimentos: %s" % option.requires_supplies.to_bag().describe(),

@@ -1,6 +1,6 @@
 class_name EventRunner
 extends RefCounted
-## Dispara acontecimentos e aplica a opção escolhida (ADR-022).
+## Dispara acontecimentos e aplica a opção escolhida.
 
 
 ## Acontecimentos de viagem possíveis no trecho atual.

@@ -9,15 +9,21 @@ static func efficiency(training: float, equipment: float, has_ammo: bool, b: Bal
 	return e if has_ammo else e * b.no_ammo_efficiency
 
 
-static func force(members: Array[SoldierState], has_ammo: bool, b: BalanceConfig) -> float:
+## Eficácia de um soldado do jogador: a do Go vezes o bônus da patente (ADR-054).
+## `hero_bonus` soma ao bônus da patente (ADR-060).
+static func soldier_efficiency(s: SoldierState, has_ammo: bool, b: BalanceConfig, hero_bonus: float = 0.0) -> float:
+	return efficiency(s.training, s.equipment, has_ammo, b) * (RankRules.multiplier(s, b) + hero_bonus)
+
+
+static func force(members: Array[SoldierState], has_ammo: bool, b: BalanceConfig, hero_bonus: float = 0.0) -> float:
 	var f: float = 0.0
 	for s: SoldierState in members:
-		f += efficiency(s.training, s.equipment, has_ammo, b)
+		f += soldier_efficiency(s, has_ammo, b, hero_bonus)
 	return f
 
 
 ## Uma hora de combate de campo contra `here` infectados da região. Devolve os abates.
-## `loss_multiplier`: desgaste da viagem (aprovado 0,5) ou 1 nos combates de acontecimentos.
+## `loss_multiplier`: desgaste da viagem ou 1 nos combates de acontecimentos.
 static func field_hour(ctx: EffectContext, region_id: StringName, here: float, loss_multiplier: float) -> float:
 	var b: BalanceConfig = ctx.data.balance
 	var e: ExpeditionState = ctx.expedition
@@ -32,6 +38,26 @@ static func field_hour(ctx: EffectContext, region_id: StringName, here: float, l
 	var excess: float = maxf(0.0, here - kills - f)
 	var training: float = ExpeditionQueries.average_training(e.members)
 	apply_losses(ctx, excess * b.field_loss_rate * (1.0 - 0.5 * training) * loss_multiplier)
+	return kills
+
+
+## Uma hora de combate contra uma horda que se reúne (expedição "Combater horda"): como o
+## combate de campo, com desgaste integral; os abates saem da horda. Devolve os abates.
+static func horde_hour(ctx: EffectContext, h: HordeState) -> float:
+	var b: BalanceConfig = ctx.data.balance
+	var e: ExpeditionState = ctx.expedition
+	if h.count <= 0.0 or e.members.is_empty():
+		return 0.0
+	var has_ammo: bool = e.supplies.amount(ResourceType.Kind.AMMO) > 0.0
+	var f: float = force(e.members, has_ammo, b)
+	var kills: float = minf(h.count, f * ResearchRules.kills_per_soldier(ctx.state.base, b))
+	if has_ammo:
+		_spend(e, ResourceType.Kind.AMMO, kills * b.ammo_per_kill)
+	e.report.kills += kills
+	HordeRules.hit(ctx.state, h, kills)
+	var excess: float = maxf(0.0, h.count - f)
+	var training: float = ExpeditionQueries.average_training(e.members)
+	apply_losses(ctx, excess * b.field_loss_rate * (1.0 - 0.5 * training))
 	return kills
 
 
@@ -93,8 +119,10 @@ static func apply_losses(ctx: EffectContext, expected: float) -> void:
 
 
 static func kill_one(e: ExpeditionState) -> void:
-	e.members.remove_at(e.rng.randi_range(0, e.members.size() - 1))
+	var s: SoldierState = e.members[e.rng.randi_range(0, e.members.size() - 1)]
+	e.members.erase(s)
 	e.report.deaths += 1
+	e.report.fallen.append(s.full_name())
 
 
 static func _spend(e: ExpeditionState, kind: ResourceType.Kind, amount: float) -> void:

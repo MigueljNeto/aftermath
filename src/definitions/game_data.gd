@@ -9,6 +9,7 @@ const FACILITIES_DIR: String = "res://data/facilities"
 const DEFAULT_WORLD: String = "res://data/world/world.tres"
 const EVENTS_DIR: String = "res://data/events"
 const CLUES_DIR: String = "res://data/clues"
+const HEROES_DIR: String = "res://data/heroes"
 
 var balance: BalanceConfig
 var scenario: ScenarioDefinition
@@ -16,6 +17,9 @@ var world: WorldDefinition
 var events: Array[EventDefinition] = []
 var clues: Array[ClueDefinition] = []
 var _facilities: Dictionary[StringName, FacilityDefinition] = {}
+var heroes: Dictionary[StringName, HeroDefinition] = {}
+## Cidade procedural da partida (null no mundo fixo): o grupo do herói anda pelas ruas dela.
+var city: CityLayout = null
 
 
 ## Carrega as definições padrão de res://data.
@@ -36,6 +40,10 @@ static func load_default() -> GameData:
 		if file.ends_with(".tres"):
 			var clue: ClueDefinition = load(CLUES_DIR.path_join(file))
 			data.clues.append(clue)
+	for file: String in ResourceLoader.list_directory(HEROES_DIR):
+		if file.ends_with(".tres"):
+			var hero: HeroDefinition = load(HEROES_DIR.path_join(file))
+			data.heroes[hero.id] = hero
 	return data
 
 

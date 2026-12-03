@@ -1,6 +1,6 @@
 class_name WorldDefinition
 extends Resource
-## O mapa global como dados (ADR-021): regiões, tipos de local, locais e rotas.
+## O mapa global como dados: regiões, tipos de local, locais e rotas.
 ## Nenhuma região é uma cena; o mapa é desenhado a partir destes dados.
 
 ## Tamanho do mapa em tiles (a cidade do Go).
@@ -11,6 +11,10 @@ extends Resource
 @export var location_types: Array[LocationTypeDefinition] = []
 @export var locations: Array[LocationDefinition] = []
 @export var routes: Array[RouteDefinition] = []
+## Vitória "Zona segura": quantas regiões com infecção Baixa (sempre incluindo a da
+## base) e por quantos dias seguidos. Cada cidade traz a sua meta.
+@export var safe_regions_needed: int = 4
+@export var safe_hold_days: int = 7
 
 
 func region(id: StringName) -> RegionDefinition:

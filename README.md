@@ -5,11 +5,9 @@ uma base fixa com instalações que evoluem, um mapa estratégico de regiões e
 expedições automatizadas com decisões. Feito em Godot 4 + GDScript; o projeto
 Godot fica na raiz do repositório.
 
-Plano, arquitetura e situação: `docs/migracao-godot.md`; decisões: `docs/decisions.md`
-(ADR-017 em diante); conteúdo aprovado das fases 3 e 4: `docs/proposta-mundo-fase3.md` e
-`docs/proposta-expedicoes-fase4.md`. A versão original em Go/Ebitengine (referência das
-regras) está no histórico do git, commit `7247017`; os comentários que citam
-`internal/sim/*.go` se referem a ela.
+Decisões: `docs/decisions.md`; narrativa: `docs/narrativa.md`. A versão original em
+Go/Ebitengine (referência das regras) está no histórico do git, commit `7247017`; os
+comentários que citam `internal/sim/*.go` se referem a ela.
 
 ## Requisitos
 
@@ -35,21 +33,29 @@ Opções depois de `--` (validação automatizada):
 | `--seed N` | semente da partida |
 | `--upgrade ID` | ordena a melhoria/restauração da instalação (repetível): `barracks`, `shelter`, `farm`, `workshop`, `logistics` |
 | `--recruit` | ordena um recrutamento |
+| `--hero ID` | põe o herói na base no início (repetível), por exemplo `commander` |
 | `--hours N` | simula N horas antes de mostrar |
 | `--speed S` | velocidade inicial (0 = pausado, 1–3) |
 | `--select ID` | abre o painel da instalação |
 | `--screen map` | começa no mapa global (`base` é o padrão; `ops` = Central de Operações) |
-| `--zoom Z` | zoom inicial da base (1 a 2,5) |
+| `--zoom Z` | zoom inicial da base (1 a 2,5); com `--screen map`, zoom do mapa global |
+| `--tutorial N` | mostra a introdução guiada no passo N (1 a 9) |
+| `--city N` | partida numa cidade procedural de semente N (sem a opção, as capturas usam o mundo fixo; "Nova partida" sempre gera uma cidade) |
 | `--level ID=N` | põe a instalação no nível N no início (validação visual) |
 | `--ops-tab N` | aba da Central: 0 expedições, 1 soldados, 2 relatórios, 3 acontecimentos, 4 pesquisa, 5 recursos |
+| `--launch ID` | envia uma expedição (Recolher, com os mais preparados e a sugestão) para o local; com `--hours`, a decisão do caminho e o relatório de volta abrem como no jogo |
+| `--choose N` | responde com a opção N (a partir de 0) a cada decisão durante as horas simuladas |
+| `--plan ID` | abre a janela de planejamento de expedição para o local (use `--explore ID` antes se ele for desconhecido) |
 | `--dismiss-reports` | fecha os relatórios de volta que abririam (para capturas da Central) |
 | `--explore ID` | revela um local do mapa global (repetível), por exemplo `central_hospital` |
 | `--reveal-all` | revela todo o mapa global |
+| `--attack QUEM` | põe atacando a base agora: `horde`, `raid` ou `both` (ver o combate na tela da base) |
 | `--select-map ID` | seleciona uma região (`hospital`) ou um local (`central_supermarket`) no mapa |
 | `--load SLOT` | carrega um save antes das outras opções (`manual_1`…`manual_5`, `auto_1`…`auto_3`, `quick`) |
 | `--save SLOT` | salva depois das outras opções e das horas simuladas |
 | `--menu` | abre o menu de pausa |
 | `--saves MODO` | abre a janela de saves: `save` ou `load` |
+| `--dialog QUAL` | abre uma janela para conferir o visual: `victory`, `defeat` ou `confirm` |
 | `--title` | mostra a tela inicial mesmo com outras opções |
 | `--screenshot ARQ` | salva a tela em PNG e encerra (sem salvamento automático) |
 
@@ -58,8 +64,9 @@ Exemplo: `godot --path . -- --upgrade barracks --recruit --hours 30 --select bar
 ## Testes
 
 ```sh
-tools/run_tests.sh                # todos
+tools/run_tests.sh                # todos (mostra só falhas e o resumo)
 tools/run_tests.sh res://tests/unit/core
+tools/run_tests.sh -v             # saída completa do gdUnit4
 ```
 
 Os testes usam o gdUnit4 (em `addons/gdUnit4`) e rodam sem janela. O código de saída é
@@ -72,7 +79,7 @@ verificam dados inválidos são esperadas. O script grava os saves dos testes em
 | Ação | Entrada |
 |---|---|
 | Pausar / retomar o tempo | Espaço · botão Retomar/Pausar |
-| Velocidade do tempo | `+` / `-` · botões 1, 2, 3 (2, 6 e 24 horas de jogo por segundo) |
+| Velocidade do tempo | `+` / `-` · botões 1, 2, 3 (um dia de jogo em 120, 40 e 10 s) |
 | Selecionar instalação | clique esquerdo no prédio (abre o painel) |
 | Fechar o painel | Esc · botão Fechar · clique no pátio vazio |
 | Menu (salvar, carregar, nova partida, menu principal, sair) | Esc com nada aberto · botão Menu |
@@ -107,13 +114,13 @@ addons/         gdUnit4 (testes) e YATI (importador do Tiled), versões fixadas
 
 ## Tema da interface
 
-- Cores em `scenes/ui/theme/palette.gd`; estilos em `scenes/ui/theme/ui_theme.gd` (ADR-035).
+- Cores em `scenes/ui/theme/palette.gd`; estilos em `scenes/ui/theme/ui_theme.gd`.
 - Depois de mudar qualquer um dos dois, gere o tema do projeto:
   `godot --headless --path . -s res://tools/build_theme.gd` (o teste `test_ui_theme` avisa se esquecer).
 
 ## Arte e mapa da base
 
-Pixel art isométrica 2:1 (ADR-036), toda gerada por `tools/iso_art.py` (determinística,
+Pixel art isométrica 2:1, toda gerada por `tools/iso_art.py` (determinística,
 requer Pillow): `python3 -I tools/iso_art.py .` e depois `godot --headless --path . --import`.
 
 - Instalações: `assets/base/facilities/<id>_<nível>.png`, níveis 0 (ruína) a 5, área de

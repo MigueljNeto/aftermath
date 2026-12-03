@@ -1,9 +1,9 @@
 class_name SaveService
 extends RefCounted
-## Salva e restaura a partida como JSON versionado (ADR-025).
+## Salva e restaura a partida como JSON versionado.
 ##
-## Formato: {"save_version": int, "meta": {...} (opcional), "state": GameState.to_dict()}.
-## `meta` é um resumo para a lista de saves (J1, docs/proposta-salvamento-j1.md) e é
+## Formato: {"save_version": int, "meta": {...} (opcional), "state": GameState.to_dict}.
+## `meta` é um resumo para a lista de saves e é
 ## ignorado ao carregar. Quando o formato mudar, SAVE_VERSION sobe e uma migração da
 ## versão anterior é adicionada em `_migrate`. Saves de versões futuras são recusados.
 

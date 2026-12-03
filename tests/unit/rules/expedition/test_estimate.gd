@@ -1,6 +1,5 @@
 extends GdUnitTestSuite
-## Estimativa para planejar, conferida com a tabela aprovada (docs/proposta-expedicoes-fase4.md,
-## seção 4, opção B: perdas da viagem × 0,5, já com o atendimento médico).
+## Estimativa para planejar, conferida com a tabela aprovada (perdas da viagem × 0,5, já com o atendimento médico).
 
 
 func _estimate(destination: StringName, n: int) -> Dictionary:

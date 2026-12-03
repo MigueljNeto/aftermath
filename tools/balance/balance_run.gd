@@ -1,6 +1,6 @@
 class_name BalanceRun
 extends RefCounted
-## Uma partida simulada com um jogador automático (J3a): roda até `days` dias (ou a
+## Uma partida simulada com um jogador automático: roda até `days` dias (ou a
 ## derrota) e mede o que o relatório compara entre estratégias e ajustes.
 
 ## Dias em que soldados e sobreviventes são anotados.
@@ -36,6 +36,12 @@ var defense_deaths: int = 0
 var facility_levels: int = 0
 var research_done: int = 0
 var refused: int = 0
+var victory_day: int = -1
+## Patentes (ADR-054): promoções na partida, mais missões de um soldado vivo e
+## soldados vivos acima de Recruta no fim.
+var promotions: int = 0
+var top_missions: int = 0
+var ranked_end: int = 0
 
 
 static func run(strategy_obj: BalanceStrategy, data: GameData, seed_value_: int, days: int) -> BalanceRun:
@@ -91,6 +97,14 @@ static func run(strategy_obj: BalanceStrategy, data: GameData, seed_value_: int,
 		r.facility_levels += f.level
 	r.research_done = final.base.research_done.size()
 	r.refused = strategy_obj.refused
+	r.victory_day = final.victory_hour / 24 + 1 if final.victory_hour >= 0 else -1
+	var alive: Array[SoldierState] = final.base.soldiers.duplicate()
+	for e: ExpeditionState in final.expeditions:
+		alive.append_array(e.members)
+	for s: SoldierState in alive:
+		r.top_missions = maxi(r.top_missions, s.missions)
+		if RankRules.rank(s, data.balance) > 0:
+			r.ranked_end += 1
 	return r
 
 
@@ -101,6 +115,8 @@ func _read_event(e: GameLog.Entry, day: int) -> void:
 		first_raid_attack = day
 	elif e.text.begins_with("Ruptura na defesa") or e.text.begins_with("A defesa da base foi rompida"):
 		breaches += 1
+	if e.text.contains(" promovido a "):
+		promotions += 1
 	if e.text.contains("soldado(s) morto(s)"):
 		var parts: PackedStringArray = e.text.split(": ")
 		if parts.size() >= 2:

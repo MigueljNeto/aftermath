@@ -1,6 +1,6 @@
 class_name ExpeditionRules
 extends RefCounted
-## O andamento das expedições, hora a hora (docs/proposta-expedicoes-fase4.md, aprovada).
+## O andamento das expedições, hora a hora.
 ##
 ## Ordem de uma hora: consumo → desgaste (combate de campo do Go × 0,5) →
 ## perda total? → situações (comida, munição, metade do grupo) → espera, movimento
@@ -55,8 +55,10 @@ static func _tick(ctx: EffectContext) -> void:
 	var e: ExpeditionState = ctx.expedition
 	_consume(ctx)
 	var region: StringName = ExpeditionQueries.current_region(e, ctx.data)
-	ExpeditionCombat.field_hour(ctx, region, ExpeditionQueries.density(region, ctx.state.world, ctx.data),
-			ctx.data.balance.travel_attrition)
+	var escorted: bool = e.objective == ExpeditionState.Objective.CONVOY and PartyRules.escorting(ctx.state, ctx.data, e)
+	if not escorted:
+		ExpeditionCombat.field_hour(ctx, region, ExpeditionQueries.density(region, ctx.state.world, ctx.data),
+				ctx.data.balance.travel_attrition)
 	if e.members.is_empty():
 		_lose(ctx)
 		return
@@ -121,6 +123,9 @@ static func _travel(ctx: EffectContext) -> void:
 		# Recuou antes de sair do lugar (ainda na base): chega na hora.
 		_deliver(ctx)
 		return
+	if not e.leg_event_rolled and e.objective == ExpeditionState.Objective.CONVOY \
+			and PartyRules.escorting(ctx.state, ctx.data, e):
+		e.leg_event_rolled = true # escoltado pelo grupo do herói: sem acontecimentos de viagem
 	if not e.leg_event_rolled:
 		e.leg_event_rolled = true
 		var route: RouteDefinition = ExpeditionQueries.leg_route(e, ctx.data.world)
@@ -144,6 +149,7 @@ static func _travel(ctx: EffectContext) -> void:
 	ctx.note("Chegada a %s." % ctx.data.world.location(here).display_name)
 	if e.phase == ExpeditionState.Phase.OUTBOUND and e.position_index == e.path.size() - 1:
 		e.phase = ExpeditionState.Phase.AT_DESTINATION
+		OpportunityRules.claim(ctx)
 	elif e.phase == ExpeditionState.Phase.RETURNING and e.position_index == 0:
 		_deliver(ctx)
 
@@ -153,6 +159,14 @@ static func _travel(ctx: EffectContext) -> void:
 static func _at_destination(ctx: EffectContext) -> void:
 	var e: ExpeditionState = ctx.expedition
 	var loc: LocationDefinition = ctx.data.world.location(e.destination)
+	if e.objective == ExpeditionState.Objective.STRIKE:
+		_strike(ctx)
+		return
+	if e.objective == ExpeditionState.Objective.CONVOY:
+		ConvoyRules.arrive(ctx)
+		turn_back(e, ctx.data)
+		ctx.note("Início da volta.")
+		return
 	if not e.arrival_done:
 		e.arrival_done = true
 		var ev: EventDefinition = EventRunner.arrival_event(loc.type_id, ctx.data)
@@ -171,6 +185,30 @@ static func _at_destination(ctx: EffectContext) -> void:
 		if e.site_hours_left == 0:
 			collect(ctx, 1.0, &"")
 		return
+	turn_back(e, ctx.data)
+	ctx.note("Início da volta.")
+
+
+## "Combater horda": no lugar do acontecimento de chegada e da coleta, combate a horda
+## que se reúne no destino por algumas horas (ou até ela partir ou acabar) e volta.
+static func _strike(ctx: EffectContext) -> void:
+	var e: ExpeditionState = ctx.expedition
+	if not e.arrival_done:
+		e.arrival_done = true
+		e.collection_settled = true
+		e.site_hours_left = ctx.data.balance.horde_strike_hours
+		ctx.note("Combate com a horda (até %d h)." % e.site_hours_left)
+	var h: HordeState = HordeRules.gathering_at(ctx.state, e.destination)
+	if e.site_hours_left > 0 and h != null and h.count > 0.0:
+		var kills: float = ExpeditionCombat.horde_hour(ctx, h)
+		e.strike_kills += kills
+		e.site_hours_left -= 1
+		if e.members.is_empty() or e.site_hours_left > 0:
+			return
+	elif h == null:
+		ctx.note("Não há mais horda reunida aqui.")
+	ctx.note("Combate com a horda encerrado: %d infectados abatidos." % roundi(e.strike_kills))
+	e.site_hours_left = 0
 	turn_back(e, ctx.data)
 	ctx.note("Início da volta.")
 
@@ -224,6 +262,10 @@ static func _deliver(ctx: EffectContext) -> void:
 	var base: BaseState = ctx.state.base
 	for s: SoldierState in e.members:
 		base.soldiers.append(s)
+		var promotion: String = RankRules.complete_mission(s, ctx.state.hour, "Expedição %d" % e.id, ctx.data.balance)
+		if promotion != "":
+			ctx.note(promotion)
+			ctx.state.events.add(ctx.state.hour, promotion, false)
 	var returned: int = e.members.size()
 	# Os soldados agora pertencem só à base (nada de o mesmo objeto em dois lugares:
 	# o save os separaria e a partida carregada divergiria).
@@ -249,6 +291,8 @@ static func _deliver(ctx: EffectContext) -> void:
 	e.phase = ExpeditionState.Phase.RETURNED
 	e.report.finished_hour = ctx.state.hour
 	ctx.note("Retorno à base com %d soldado(s). Trazido: %s." % [returned, e.report.delivered.describe_whole()])
+	if not e.report.fallen.is_empty():
+		ctx.note("Mortos: %s." % ", ".join(e.report.fallen))
 	if arriving < e.survivors:
 		ctx.note("%d sobrevivente(s) não couberam no abrigo." % (e.survivors - arriving))
 	ctx.state.events.add(ctx.state.hour, "Expedição %d voltou: %d de %d soldados, %s." % [e.id, returned,
@@ -260,4 +304,6 @@ static func _lose(ctx: EffectContext) -> void:
 	e.phase = ExpeditionState.Phase.LOST
 	e.report.finished_hour = ctx.state.hour
 	ctx.note("Todos os soldados morreram. A expedição foi perdida.")
+	if not e.report.fallen.is_empty():
+		ctx.note("Mortos: %s." % ", ".join(e.report.fallen))
 	ctx.state.events.add(ctx.state.hour, "Expedição %d perdida: nenhum soldado sobreviveu." % e.id, true)

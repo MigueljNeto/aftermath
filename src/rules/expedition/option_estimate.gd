@@ -1,8 +1,7 @@
 class_name OptionEstimate
 extends RefCounted
 ## Baixas estimadas de cada opção de um acontecimento, mostradas antes da decisão
-## (Fase 4b; achado de balanceamento da 4a: combates de acontecimento são letais
-## para grupos pequenos e novos).
+## (combates de acontecimento podem ser letais para grupos pequenos e novos).
 ##
 ## A opção é aplicada numa CÓPIA da partida, com as mesmas regras:
 ## - combates (infectados ou rebeldes) são resolvidos como seriam de verdade;

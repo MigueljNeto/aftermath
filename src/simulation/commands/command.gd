@@ -1,6 +1,6 @@
 class_name Command
 extends RefCounted
-## Ordem do jogador (ADR-008/024). A interface nunca altera o estado: cria um
+## Ordem do jogador. A interface nunca altera o estado: cria um
 ## comando e pede à Simulation que o aplique. `validate` também é usado pela
 ## interface para desabilitar botões e explicar o motivo, então regra e
 ## interface nunca divergem.

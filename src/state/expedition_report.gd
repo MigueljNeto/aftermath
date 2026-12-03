@@ -20,6 +20,8 @@ var discovered: Array[StringName] = []
 var decisions: Array[String] = []
 var clues: Array[StringName] = []
 var lines: Array[String] = []
+## Nomes dos soldados mortos, em ordem.
+var fallen: Array[String] = []
 
 
 func add_line(hour: int, text: String) -> void:
@@ -38,7 +40,7 @@ func to_dict() -> Dictionary:
 		"member_ids": member_ids.duplicate(), "deaths": deaths, "saved": StateIO.encode_float(saved), "kills": StateIO.encode_float(kills),
 		"supplies_taken": supplies_taken.to_dict(), "delivered": delivered.to_dict(),
 		"survivors_delivered": survivors_delivered, "discovered": discovered_list,
-		"decisions": decisions.duplicate(), "clues": clue_list, "lines": lines.duplicate(),
+		"decisions": decisions.duplicate(), "clues": clue_list, "lines": lines.duplicate(), "fallen": fallen.duplicate(),
 	}
 
 
@@ -96,4 +98,10 @@ static func from_dict(d: Dictionary) -> ExpeditionReport:
 		r.clues.append(StringName(s))
 	var line_strings: Array[String] = line_list
 	r.lines = line_strings
+	var fallen_list: Variant = StateIO.string_list(d.get("fallen", []))
+	if fallen_list == null:
+		push_error("ExpeditionReport: fallen inválido")
+		return null
+	var fallen_strings: Array[String] = fallen_list
+	r.fallen = fallen_strings
 	return r

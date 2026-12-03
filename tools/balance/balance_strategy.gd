@@ -1,6 +1,6 @@
 class_name BalanceStrategy
 extends RefCounted
-## Jogador automático para o balanceamento (J3a, docs/proposta-balanceamento-j3.md).
+## Jogador automático para o balanceamento.
 ## Só usa os comandos da interface (validados pela Simulation) e as consultas do
 ## planejador; nada em src/ conhece estas classes. As subclasses ligam ou desligam
 ## as partes: obras, recrutamento, expedições e pesquisa.

@@ -64,7 +64,7 @@ func test_validacao_da_melhoria() -> void:
 	assert_str(sim.apply(UpgradeFacilityCommand.new(&"barracks"))).is_equal(UpgradeFacilityCommand.ERR_MAX_LEVEL)
 
 
-## Porte de TestBuildFacility: no conceito da base fixa, "construir" virou restaurar (Q4).
+## Porte de TestBuildFacility: no conceito da base fixa, "construir" virou restaurar.
 func test_restaurar_instalacao_inoperante() -> void:
 	var sim := Fixtures.rich_sim()
 	sim.advance_hours(1) # o armazém limita o estoque farto a 500

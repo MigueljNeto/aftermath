@@ -1,6 +1,6 @@
 class_name Simulation
 extends RefCounted
-## Coordena a passagem do tempo e aplica os comandos (ADR-019, ADR-023, ADR-024).
+## Coordena a passagem do tempo e aplica os comandos.
 ##
 ## Não é um Node: pode ser criada e avançada em testes sem cena. Dentro do tick,
 ## as regras são chamadas diretamente, em ordem fixa. Os sinais servem só para
@@ -14,10 +14,14 @@ signal day_passed(day: int)
 signal changed
 ## Um acontecimento foi registrado.
 signal event_logged(entry: GameLog.Entry)
-## Uma expedição espera a decisão do jogador (Q3: a interface pausa o tempo).
+## Uma expedição espera a decisão do jogador.
 signal decision_required(expedition_id: int)
-## A base caiu (Q9): a partida acabou.
+## O grupo do herói fez contato e espera a decisão (lutar ou recuar).
+signal contact_required
+## A base caiu: a partida acabou.
 signal defeated
+## A cidade ficou segura pelo tempo da meta (uma vez por partida; o jogo continua).
+signal won
 
 var state: GameState
 var data: GameData
@@ -31,11 +35,12 @@ func _init(initial_state: GameState, game_data: GameData) -> void:
 ## Avança 1 hora de jogo. Ordem: base (a mesma do Go, internal/sim/tick.go:
 ## economia → obras → recrutamento → treinamento → sobreviventes → fome → oficina)
 ## → infecção no mundo e contágio na base (5a) → hordas e defesa da base (5b) →
-## rebeldes e incursões (5c) → expedições. Com a base perdida (Q9), não avança.
+## rebeldes e incursões (5c) → vitória (zona segura) → expedições → grupo do herói → postos. Com a base perdida, não avança.
 func tick() -> void:
 	if state.defeated:
 		return
 	var logged: int = state.events.entries.size()
+	var had_contact: bool = _has_contact()
 	state.hour += 1
 	var shortage: int = EconomyRules.apply_hour(state, data)
 	var food_out: bool = (shortage & EconomyRules.FOOD_OUT) != 0
@@ -51,12 +56,21 @@ func tick() -> void:
 	HordeRules.tick(state, data)
 	DefenseRules.tick(state, data)
 	RebelRules.tick(state, data)
+	DefenseRules.tick_orders(state, data)
 	if DefenseRules.is_defeated(state):
 		state.defeated = true
 		state.events.add(state.hour, "A base caiu.", true)
 		defeated.emit()
+	elif VictoryRules.tick(state, data):
+		won.emit()
 	var waiting: Array[int] = _pending_ids()
+	OpportunityRules.tick(state, data)
+	ConvoyRules.tick(state, data)
 	ExpeditionRules.tick_all(state, data)
+	PackRules.tick(state, data)
+	BlockRules.tick(state, data)
+	PartyRules.tick(state, data)
+	PostRules.tick(state, data)
 	_emit_new_events(logged)
 	hour_passed.emit(state.hour)
 	if state.hour_of_day() == 0:
@@ -65,6 +79,8 @@ func tick() -> void:
 	for id: int in _pending_ids():
 		if not id in waiting:
 			decision_required.emit(id)
+	if not had_contact and _has_contact():
+		contact_required.emit()
 
 
 ## Avança várias horas (testes e a opção --hours).
@@ -91,7 +107,11 @@ func apply(command: Command) -> String:
 
 ## Há alguma expedição esperando decisão?
 func has_pending_decision() -> bool:
-	return not ExpeditionQueries.pending(state).is_empty()
+	return not ExpeditionQueries.pending(state).is_empty() or _has_contact()
+
+
+func _has_contact() -> bool:
+	return state.party != null and state.party.has_contact()
 
 
 func _pending_ids() -> Array[int]:

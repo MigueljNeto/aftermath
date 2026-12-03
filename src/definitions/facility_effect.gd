@@ -29,7 +29,7 @@ const DEFENSE_LOSS_CUT: StringName = &"defense_loss_cut"
 const BREACH_RESISTANCE: StringName = &"breach_resistance"
 const HUMAN_DAMAGE_CUT: StringName = &"human_damage_cut"
 ## Produção diária de um recurso: "production_" + ID do recurso (ResourceType.id_of),
-## por exemplo &"production_food". Ver production_stat().
+## por exemplo &"production_food". Ver production_stat.
 const PRODUCTION_PREFIX: String = "production_"
 const KNOWN_STATS: Array[StringName] = [SOLDIER_CAPACITY, TRAINING_BONUS, HOUSING_CAPACITY,
 		CONTAGION_PROTECTION, EQUIP_PER_DAY, STORAGE_BONUS, RATIONING,

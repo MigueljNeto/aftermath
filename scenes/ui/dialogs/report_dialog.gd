@@ -4,9 +4,9 @@ extends Control
 ## Abre quando a expedição termina; não pausa o tempo. Com várias, uma de cada vez.
 ## O histórico completo dos relatórios fica na aba Relatórios da Central de Operações.
 ## Fechar marca o relatório como visto (ExpeditionState.report_seen, salvo com a
-## partida): um relatório não visto reaparece depois de carregar (J1).
+## partida): um relatório não visto reaparece depois de carregar.
 
-const WIDTH: float = 600.0
+const WIDTH: float = 640.0
 
 var _session: GameSession
 ## Expedições encerradas, ainda não vistas, esperando a vez (a aberta não fica aqui).
@@ -14,31 +14,15 @@ var _queue: Array[int] = []
 var _expedition_id: int = -1
 var _content: VBoxContainer
 var _title: Label
-var _summary: Label
-var _diary: Label
+var _view: ReportView
 
 
 func _ready() -> void:
 	_content = ModalFrame.build(self, WIDTH)
-	var header := HBoxContainer.new()
 	_title = ModalFrame.label("", 22, Color.WHITE, false)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var close := Button.new()
-	close.name = "CloseButton"
-	close.text = "Fechar"
-	close.focus_mode = Control.FOCUS_NONE
-	close.pressed.connect(close_report)
-	header.add_child(_title)
-	header.add_child(close)
-	_summary = ModalFrame.label("")
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 200)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_diary = ModalFrame.label("", 12, Fmt.COLOR_MUTED)
-	_diary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_diary)
-	for node: Control in [header, _summary, HSeparator.new(), ModalFrame.label("Diário", 14), scroll]:
-		_content.add_child(node)
+	ModalFrame.header(_content, _title, close_report)
+	_view = ReportView.new(180.0)
+	_content.add_child(_view)
 	visible = false
 
 
@@ -55,7 +39,7 @@ func expedition_id() -> int:
 
 
 func summary_text() -> String:
-	return _summary.text
+	return _view.summary_text()
 
 
 func close_report() -> void:
@@ -96,6 +80,5 @@ func _show_next() -> void:
 	var lost: bool = e.phase == ExpeditionState.Phase.LOST
 	_title.text = "%s %s" % [ExpeditionText.title(e), "perdida" if lost else "voltou"]
 	_title.add_theme_color_override("font_color", Fmt.COLOR_BAD if lost else Palette.TEXT_BRIGHT)
-	_summary.text = "\n".join(ExpeditionText.report_summary(e, data, world))
-	_diary.text = "\n".join(e.report.lines)
+	_view.show_report(e, data, world)
 	visible = true

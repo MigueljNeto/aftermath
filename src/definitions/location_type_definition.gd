@@ -5,7 +5,7 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export_multiline var description: String
-## Se uma expedição pode recolher recursos aqui (Fase 4).
+## Se uma expedição pode recolher recursos aqui.
 @export var lootable: bool = true
 @export_group("Marcador no mapa (provisório)")
 ## Até haver ícones de pixel art, o mapa desenha um círculo com esta cor e símbolo.

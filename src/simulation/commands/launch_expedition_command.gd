@@ -8,6 +8,7 @@ const ERR_NO_ROUTE: String = "não há rota conhecida até o destino"
 const ERR_SOLDIER: String = "soldado indisponível"
 const ERR_DUPLICATE: String = "soldado repetido"
 const ERR_NEGATIVE: String = "suprimentos inválidos"
+const ERR_NO_HORDE: String = "não há horda se reunindo neste local"
 
 var destination: StringName
 var objective: ExpeditionState.Objective
@@ -46,6 +47,8 @@ func validate(state: GameState, data: GameData) -> String:
 			found = found or s.id == id
 		if not found:
 			return ERR_SOLDIER
+	if objective == ExpeditionState.Objective.STRIKE and HordeRules.gathering_at(state, destination) == null:
+		return ERR_NO_HORDE
 	if not supplies.covers(ResourceBag.new()):
 		return ERR_NEGATIVE
 	return Command.affordable(state.base.stock, supplies)

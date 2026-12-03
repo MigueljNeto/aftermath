@@ -12,12 +12,28 @@ extends RefCounted
 ##   BadLabel      motivo de recusa, aviso
 ##   ModalPanel    painel de janela modal (borda âmbar no topo)
 ##   PrimaryButton ação principal (âmbar cheio)
+##   ValueLabel    número em destaque (barra do topo, linhas de valor)
+##   SmallLabel    rótulo miúdo e apagado (capacidade, hora de um aviso)
+##   TopBar        faixa de metal no topo da tela
+##   BarPanel      contêiner sem moldura (dentro da TopBar)
+##   Card          cartão de aviso ou dica (moldura sem rebites)
+##   TopTab        aba da barra do topo (cheia de âmbar quando marcada)
+##   IconButton    botão só com ícone
+##
+## Fontes: Chakra Petch (texto) e Saira Stencil One (títulos), em assets/ui/fonts (OFL).
+## Molduras: texturas de 9 fatias de tools/ui_art.py em assets/ui/frames.
 
 const FONT_SIZE: int = 15
+const FONT_REGULAR: String = "res://assets/ui/fonts/ChakraPetch-Regular.ttf"
+const FONT_BOLD: String = "res://assets/ui/fonts/ChakraPetch-SemiBold.ttf"
+const FONT_TITLE: String = "res://assets/ui/fonts/SairaStencilOne-Regular.ttf"
+const FRAMES: String = "res://assets/ui/frames/%s.png"
 
 
 static func build() -> Theme:
 	var t := Theme.new()
+	var regular: Font = load(FONT_REGULAR)
+	t.default_font = regular
 	t.default_font_size = FONT_SIZE
 	_labels(t)
 	_panels(t)
@@ -27,6 +43,16 @@ static func build() -> Theme:
 	_inputs(t)
 	_misc(t)
 	return t
+
+
+static func bold() -> Font:
+	var font: Font = load(FONT_BOLD)
+	return font
+
+
+static func title_font() -> Font:
+	var font: Font = load(FONT_TITLE)
+	return font
 
 
 static func box(bg: Color, border: Color = Color.TRANSPARENT, width: int = 0, margin: int = 0) -> StyleBoxFlat:
@@ -41,14 +67,32 @@ static func box(bg: Color, border: Color = Color.TRANSPARENT, width: int = 0, ma
 	return sb
 
 
+## Moldura de 9 fatias: `edge` px de borda na textura, `h`/`v` de margem do conteúdo.
+static func frame(name: String, edge: int, h: int, v: int) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	var tex: Texture2D = load(FRAMES % name)
+	sb.texture = tex
+	sb.set_texture_margin_all(edge)
+	sb.content_margin_left = h
+	sb.content_margin_right = h
+	sb.content_margin_top = v
+	sb.content_margin_bottom = v
+	return sb
+
+
 static func _labels(t: Theme) -> void:
 	t.set_color(&"font_color", &"Label", Palette.TEXT)
 	t.set_color(&"font_shadow_color", &"Label", Color.TRANSPARENT)
-	_variation(t, &"TitleLabel", &"Label", {&"font_color": Palette.TEXT_BRIGHT}, 19)
-	_variation(t, &"SectionLabel", &"Label", {&"font_color": Palette.AMBER}, 13)
+	_variation(t, &"TitleLabel", &"Label", {&"font_color": Palette.TEXT_BRIGHT}, 22)
+	t.set_font(&"font", &"TitleLabel", title_font())
+	_variation(t, &"SectionLabel", &"Label", {&"font_color": Palette.AMBER}, 12)
+	t.set_font(&"font", &"SectionLabel", bold())
 	_variation(t, &"AccentLabel", &"Label", {&"font_color": Palette.AMBER}, 0)
 	_variation(t, &"MutedLabel", &"Label", {&"font_color": Palette.MUTED}, 13)
 	_variation(t, &"BadLabel", &"Label", {&"font_color": Palette.BAD}, 13)
+	_variation(t, &"ValueLabel", &"Label", {&"font_color": Palette.TEXT_BRIGHT}, 17)
+	t.set_font(&"font", &"ValueLabel", bold())
+	_variation(t, &"SmallLabel", &"Label", {&"font_color": Palette.MUTED}, 11)
 
 
 static func _variation(t: Theme, name: StringName, base: StringName, colors: Dictionary, size: int) -> void:
@@ -61,36 +105,30 @@ static func _variation(t: Theme, name: StringName, base: StringName, colors: Dic
 
 
 static func _panels(t: Theme) -> void:
-	var panel: StyleBoxFlat = box(Palette.PANEL, Palette.BORDER, 1, 6)
+	var panel: StyleBoxTexture = frame("panel", 6, 14, 12)
 	t.set_stylebox(&"panel", &"PanelContainer", panel)
 	t.set_stylebox(&"panel", &"Panel", panel)
 	t.set_type_variation(&"ModalPanel", &"PanelContainer")
-	# StyleBoxFlat tem uma só cor de borda: âmbar escuro, mais grossa no topo.
-	var modal: StyleBoxFlat = box(Palette.PANEL, Palette.AMBER_DIM, 1, 6)
-	modal.border_width_top = 3
-	modal.shadow_color = Color(0, 0, 0, 0.5)
-	modal.shadow_size = 12
-	t.set_stylebox(&"panel", &"ModalPanel", modal)
-	var tooltip: StyleBoxFlat = box(Palette.PANEL, Palette.AMBER_DIM, 1, 6)
-	t.set_stylebox(&"panel", &"TooltipPanel", tooltip)
+	t.set_stylebox(&"panel", &"ModalPanel", frame("modal", 6, 14, 12))
+	var card: StyleBoxTexture = frame("card", 3, 10, 6)
+	t.set_type_variation(&"Card", &"PanelContainer")
+	t.set_stylebox(&"panel", &"Card", card)
+	t.set_stylebox(&"panel", &"TooltipPanel", card)
 	t.set_color(&"font_color", &"TooltipLabel", Palette.TEXT)
-	t.set_stylebox(&"panel", &"PopupMenu", tooltip)
+	t.set_stylebox(&"panel", &"PopupMenu", card)
+	t.set_type_variation(&"TopBar", &"PanelContainer")
+	var bar: StyleBoxTexture = frame("topbar", 0, 8, 0)
+	bar.texture_margin_bottom = 2
+	t.set_stylebox(&"panel", &"TopBar", bar)
+	t.set_type_variation(&"BarPanel", &"PanelContainer")
+	t.set_stylebox(&"panel", &"BarPanel", StyleBoxEmpty.new())
 
 
 static func _buttons(t: Theme) -> void:
-	var normal: StyleBoxFlat = box(Palette.RAISED, Palette.BORDER, 1)
-	normal.set_content_margin_all(6)
-	normal.content_margin_left = 12
-	normal.content_margin_right = 12
-	var hover: StyleBoxFlat = normal.duplicate()
-	hover.bg_color = Palette.RAISED_HOVER
-	hover.border_color = Palette.AMBER
-	var pressed: StyleBoxFlat = normal.duplicate()
-	pressed.bg_color = Palette.AMBER_DIM
-	pressed.border_color = Palette.AMBER
-	var disabled: StyleBoxFlat = normal.duplicate()
-	disabled.bg_color = Palette.PANEL
-	disabled.border_color = Palette.BORDER_DIM
+	var normal: StyleBoxTexture = frame("button", 3, 12, 6)
+	var hover: StyleBoxTexture = frame("button_hover", 3, 12, 6)
+	var pressed: StyleBoxTexture = frame("button_pressed", 3, 12, 6)
+	var disabled: StyleBoxTexture = frame("button_disabled", 3, 12, 6)
 	for type: StringName in [&"Button", &"OptionButton", &"MenuButton"]:
 		t.set_stylebox(&"normal", type, normal)
 		t.set_stylebox(&"hover", type, hover)
@@ -98,38 +136,85 @@ static func _buttons(t: Theme) -> void:
 		t.set_stylebox(&"hover_pressed", type, pressed)
 		t.set_stylebox(&"disabled", type, disabled)
 		t.set_stylebox(&"focus", type, StyleBoxEmpty.new())
+		t.set_font(&"font", type, bold())
 		t.set_color(&"font_color", type, Palette.TEXT)
 		t.set_color(&"font_hover_color", type, Palette.TEXT_BRIGHT)
 		t.set_color(&"font_pressed_color", type, Palette.TEXT_BRIGHT)
 		t.set_color(&"font_hover_pressed_color", type, Palette.TEXT_BRIGHT)
 		t.set_color(&"font_focus_color", type, Palette.TEXT)
 		t.set_color(&"font_disabled_color", type, Palette.DISABLED)
+		t.set_color(&"icon_disabled_color", type, Color(1, 1, 1, 0.35))
 	t.set_type_variation(&"PrimaryButton", &"Button")
-	var primary: StyleBoxFlat = normal.duplicate()
-	primary.bg_color = Palette.AMBER
-	primary.border_color = Palette.AMBER
-	var primary_hover: StyleBoxFlat = primary.duplicate()
-	primary_hover.bg_color = Palette.AMBER.lightened(0.15)
-	var primary_pressed: StyleBoxFlat = primary.duplicate()
-	primary_pressed.bg_color = Palette.AMBER.darkened(0.2)
-	t.set_stylebox(&"normal", &"PrimaryButton", primary)
-	t.set_stylebox(&"hover", &"PrimaryButton", primary_hover)
-	t.set_stylebox(&"pressed", &"PrimaryButton", primary_pressed)
-	t.set_stylebox(&"hover_pressed", &"PrimaryButton", primary_pressed)
+	t.set_stylebox(&"normal", &"PrimaryButton", frame("primary", 3, 12, 8))
+	t.set_stylebox(&"hover", &"PrimaryButton", frame("primary_hover", 3, 12, 8))
+	t.set_stylebox(&"pressed", &"PrimaryButton", frame("primary_pressed", 3, 12, 8))
+	t.set_stylebox(&"hover_pressed", &"PrimaryButton", frame("primary_pressed", 3, 12, 8))
+	t.set_stylebox(&"disabled", &"PrimaryButton", frame("button_disabled", 3, 12, 8))
+	t.set_font_size(&"font_size", &"PrimaryButton", 16)
 	for key: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color",
 			&"font_focus_color"]:
 		t.set_color(key, &"PrimaryButton", Palette.ON_AMBER)
-	# CheckBox: sem caixa de fundo, só o ícone e o texto.
-	for key: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled", &"focus"]:
-		t.set_stylebox(key, &"CheckBox", StyleBoxEmpty.new())
+	t.set_type_variation(&"IconButton", &"Button")
+	for key: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var sb: StyleBoxTexture = (t.get_stylebox(key, &"Button") as StyleBoxTexture).duplicate()
+		sb.set_content_margin_all(3)
+		t.set_stylebox(key, &"IconButton", sb)
+	t.set_type_variation(&"TopTab", &"Button")
+	var tab: StyleBoxFlat = box(Color.TRANSPARENT, Color.TRANSPARENT, 0)
+	tab.content_margin_left = 12
+	tab.content_margin_right = 12
+	var tab_hover: StyleBoxFlat = tab.duplicate()
+	tab_hover.bg_color = Palette.RAISED_HOVER
+	var tab_on: StyleBoxFlat = tab.duplicate()
+	tab_on.bg_color = Palette.AMBER
+	t.set_stylebox(&"normal", &"TopTab", tab)
+	t.set_stylebox(&"hover", &"TopTab", tab_hover)
+	t.set_stylebox(&"pressed", &"TopTab", tab_on)
+	t.set_stylebox(&"hover_pressed", &"TopTab", tab_on)
+	t.set_color(&"font_color", &"TopTab", Palette.MUTED)
+	t.set_color(&"font_hover_color", &"TopTab", Palette.TEXT_BRIGHT)
+	t.set_color(&"font_pressed_color", &"TopTab", Palette.ON_AMBER)
+	t.set_color(&"font_hover_pressed_color", &"TopTab", Palette.ON_AMBER)
+	# CheckBox: sem caixa de fundo, só o ícone e o texto. CheckButton: interruptor.
+	for type: StringName in [&"CheckBox", &"CheckButton"]:
+		for key: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled", &"focus"]:
+			t.set_stylebox(key, type, StyleBoxEmpty.new())
+		t.set_font(&"font", type, bold())
+		t.set_color(&"font_color", type, Palette.TEXT)
+		t.set_color(&"font_hover_color", type, Palette.TEXT_BRIGHT)
+		t.set_color(&"font_pressed_color", type, Palette.TEXT_BRIGHT)
+		t.set_color(&"font_hover_pressed_color", type, Palette.TEXT_BRIGHT)
+		t.set_color(&"font_disabled_color", type, Palette.DISABLED)
+		t.set_constant(&"h_separation", type, 8)
 	t.set_icon(&"unchecked", &"CheckBox", check_icon(false, false))
 	t.set_icon(&"checked", &"CheckBox", check_icon(true, false))
 	t.set_icon(&"unchecked_disabled", &"CheckBox", check_icon(false, true))
 	t.set_icon(&"checked_disabled", &"CheckBox", check_icon(true, true))
-	t.set_color(&"font_color", &"CheckBox", Palette.TEXT)
-	t.set_color(&"font_hover_color", &"CheckBox", Palette.TEXT_BRIGHT)
-	t.set_color(&"font_pressed_color", &"CheckBox", Palette.TEXT_BRIGHT)
-	t.set_color(&"font_hover_pressed_color", &"CheckBox", Palette.TEXT_BRIGHT)
+	for rtl: String in ["", "_mirrored"]:
+		t.set_icon(&"unchecked" + rtl, &"CheckButton", switch_icon(false, false))
+		t.set_icon(&"checked" + rtl, &"CheckButton", switch_icon(true, false))
+		t.set_icon(&"unchecked_disabled" + rtl, &"CheckButton", switch_icon(false, true))
+		t.set_icon(&"checked_disabled" + rtl, &"CheckButton", switch_icon(true, true))
+
+
+## Interruptor (32 × 16 px, pixel art): trilho escuro com o pino à esquerda; ligado = âmbar à direita.
+static func switch_icon(on: bool, disabled: bool) -> ImageTexture:
+	const W: int = 32
+	const H: int = 16
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	img.fill(Color.TRANSPARENT)
+	var rail: Color = Palette.AMBER_DIM if on else Palette.BG_DEEP
+	var edge: Color = Palette.BORDER_DIM if disabled else (Palette.AMBER if on else Palette.MUTED)
+	for y: int in range(1, H - 1):
+		for x: int in range(1, W - 1):
+			var border: bool = x == 1 or y == 1 or x == W - 2 or y == H - 2
+			img.set_pixel(x, y, edge if border else rail)
+	var knob: Color = Palette.DISABLED if disabled else (Palette.AMBER if on else Palette.TEXT)
+	var x0: int = W - 14 if on else 4
+	for y: int in range(4, H - 4):
+		for x: int in range(x0, x0 + 10):
+			img.set_pixel(x, y, knob)
+	return ImageTexture.create_from_image(img)
 
 
 ## Ícone de caixa de seleção (16 px, pixel art): moldura cáqui; marcada = âmbar com ✓.
@@ -174,6 +259,7 @@ static func _tabs(t: Theme) -> void:
 	panel.border_width_top = 1
 	t.set_stylebox(&"panel", &"TabContainer", panel)
 	t.set_stylebox(&"tabbar_background", &"TabContainer", StyleBoxEmpty.new())
+	t.set_font(&"font", &"TabContainer", bold())
 	t.set_color(&"font_selected_color", &"TabContainer", Palette.AMBER)
 	t.set_color(&"font_unselected_color", &"TabContainer", Palette.MUTED)
 	t.set_color(&"font_hovered_color", &"TabContainer", Palette.TEXT_BRIGHT)

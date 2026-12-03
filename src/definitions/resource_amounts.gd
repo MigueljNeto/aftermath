@@ -1,7 +1,7 @@
 class_name ResourceAmounts
 extends Resource
 ## Quantidades de recursos editáveis no inspetor (custos, consumo…).
-## Na simulação, use `to_bag()`: ResourceBag é o tipo de trabalho.
+## Na simulação, use `to_bag`: ResourceBag é o tipo de trabalho.
 
 @export var food: float = 0.0
 @export var materials: float = 0.0

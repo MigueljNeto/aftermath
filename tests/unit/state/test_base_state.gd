@@ -12,9 +12,9 @@ func test_cenario_inicial_vem_do_go() -> void:
 		assert_float(s.equipment).is_equal(0.3) # StartEquipment
 	assert_int(b.facility_level(&"barracks")).is_equal(1)
 	assert_int(b.facility_level(&"shelter")).is_equal(1)
-	assert_int(b.facility_level(&"workshop")).is_equal(0) # Q4: começa inoperante
+	assert_int(b.facility_level(&"workshop")).is_equal(0) # começa inoperante
 	assert_int(b.facility_level(&"logistics")).is_equal(0)
-	assert_int(b.facility_level(&"farm")).is_equal(0) # Q1 (d): Horta começa inoperante
+	assert_int(b.facility_level(&"farm")).is_equal(0) # Horta começa inoperante
 
 
 func test_soldados_tem_ids_unicos() -> void:

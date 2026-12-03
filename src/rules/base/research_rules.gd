@@ -1,6 +1,6 @@
 class_name ResearchRules
 extends RefCounted
-## Pesquisa (Fase 5d; Go: internal/sim/facilities_ext.go). Um projeto de cada vez; trocar
+## Pesquisa. Um projeto de cada vez; trocar
 ## perde o progresso. O Centro de pesquisa dá 3 pontos por dia por nível; enquanto há
 ## projeto, gasta 0,5 medicamento por ponto (no consumo diário, como no Go) e, sem
 ## medicamentos, para. Cada projeto concluído traz uma vantagem permanente.
@@ -53,7 +53,7 @@ static func is_done(base: BaseState, id: StringName) -> bool:
 static func rate(base: BaseState, data: GameData) -> float:
 	if base.research_active == &"":
 		return 0.0
-	return BaseQueries.effect_total(base, data, FacilityEffect.RESEARCH_PER_DAY)
+	return WorkRules.staffed_effect(base, data, FacilityEffect.RESEARCH_PER_DAY)
 
 
 ## Medicamentos por dia gastos pela pesquisa (entra no consumo diário).

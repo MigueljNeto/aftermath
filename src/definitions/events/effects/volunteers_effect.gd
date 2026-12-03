@@ -12,8 +12,8 @@ func apply(ctx: EffectContext) -> void:
 		n = mini(n, region.survivors)
 		region.survivors -= n
 	for _i: int in n:
-		var s := SoldierState.make(ctx.state.base.next_soldier_id, 0.0, 0.0)
-		ctx.state.base.next_soldier_id += 1
+		var s: SoldierState = ctx.state.base.new_soldier(0.0, 0.0)
+		s.add_history(ctx.state.hour, "Entrou como voluntário na Expedição %d." % ctx.expedition.id)
 		ctx.expedition.members.append(s)
 		ctx.expedition.report.member_ids.append(s.id)
 	ctx.note("%d voluntário(s) se juntam à expedição como soldados." % n)

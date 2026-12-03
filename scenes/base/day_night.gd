@@ -1,7 +1,6 @@
 class_name DayNight
 extends CanvasModulate
-## Ciclo de dia e noite da tela da base (etapa 4 da repaginação, aprovado em
-## 2026-11-15): dia nublado das 7 h às 18 h, crepúsculo até as 20 h, noite até as 5 h e
+## Ciclo de dia e noite da tela da base (etapa 4 da repaginação): dia nublado das 7 h às 18 h, crepúsculo até as 20 h, noite até as 5 h e
 ## amanhecer até as 7 h. Escurece a cena (CanvasModulate; a interface fica em
 ## CanvasLayer e não escurece) e avisa quanto as luzes devem acender (`night`).
 ## Só visual: não muda regras.

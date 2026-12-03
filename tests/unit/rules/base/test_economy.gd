@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## e TestLogisticsExpandsStorageAndRations (facilities_ext_test.go).
 
 
-## Porte de TestDailyBalance. A produção é a do posto (Q1, opção d): os valores do Go.
+## Porte de TestDailyBalance. A produção é a do posto: os valores do Go.
 func test_saldo_diario_inicial() -> void:
 	var sim := Fixtures.new_sim()
 	var base: BaseState = sim.state.base

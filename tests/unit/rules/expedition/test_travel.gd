@@ -123,7 +123,7 @@ func test_decisao_pausa_so_a_propria_expedicao() -> void:
 
 
 func test_recuo_antes_de_sair_volta_direto_para_a_base() -> void:
-	# Achado do J3a: recuar antes de a expedição andar (ainda na base, progresso 0)
+	# Recuar antes de a expedição andar (ainda na base, progresso 0)
 	# a deixava "voltando" no índice 0, e o índice ia a −1 no tick seguinte.
 	var sim := Fixtures.calm_sim()
 	var e: ExpeditionState = Fixtures.launch(sim, &"avenue_fuel_station")

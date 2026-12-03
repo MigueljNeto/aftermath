@@ -1,14 +1,15 @@
 extends SceneTree
-## Relatório de balanceamento (J3a, docs/proposta-balanceamento-j3.md): roda cada
+## Relatório de balanceamento: roda cada
 ## estratégia automática em várias sementes e mostra, por métrica, a mediana e a faixa
 ## (mínimo–máximo). Uso:
-##   godot --headless --path . -s res://tools/balance_report.gd -- [--seeds 20] [--days 60]
+##   godot --headless --path. -s res://tools/balance_report.gd -- [--seeds 20] [--days 60]
 ##       [--strategy parado|construtor|explorador|equilibrado] (repetível; padrão: todas)
-##       [--set chave=valor ...]   (troca um número, para comparar; ver apply_override:
+##       [--set chave=valor...]   (troca um número, para comparar; ver apply_override:
 ##                                  campo do BalanceConfig, campo.recurso (ex.:
 ##                                  recruit_cost.ammo), producao.recurso (posto) ou
 ##                                  instalacao:efeito (ex.: farm:production_food, por nível))
 ##       [--runs]                  (também imprime uma linha por partida)
+##       [--city]                  (cada semente gera a sua cidade, ADR-051)
 ##
 ## Métricas de dia ("acontece no dia"): "mediana [mín–máx] (k/n)", em que k/n é em
 ## quantas partidas aconteceu; quando não acontece, conta como depois do último dia.
@@ -21,6 +22,7 @@ const DAY_METRICS: Array[Array] = [
 	["medicine_out", "Remédio < 1 caso (dia)"],
 	["first_horde_attack", "1ª horda ataca (dia)"],
 	["first_raid_attack", "1ª incursão ataca (dia)"],
+	["victory_day", "Vitória Zona segura (dia)"],
 ]
 ## Métricas de quantidade.
 const COUNT_METRICS: Array[Array] = [
@@ -45,6 +47,9 @@ const COUNT_METRICS: Array[Array] = [
 	["facility_levels", "Soma dos níveis (fim)"],
 	["research_done", "Pesquisas concluídas"],
 	["refused", "Comandos recusados"],
+	["promotions", "Promoções"],
+	["top_missions", "Mais missões (um soldado)"],
+	["ranked_end", "Graduados vivos no fim"],
 ]
 
 
@@ -54,6 +59,8 @@ func _init() -> void:
 	var chosen: PackedStringArray = []
 	var overrides: Dictionary[String, float] = {}
 	var per_run: bool = false
+	## Cada semente gera também a sua cidade (ADR-051) em vez do mundo fixo.
+	var city: bool = false
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for i: int in args.size():
 		var next: String = args[i + 1] if i + 1 < args.size() else ""
@@ -69,6 +76,8 @@ func _init() -> void:
 				overrides[pair[0]] = pair[1].to_float()
 			"--runs":
 				per_run = true
+			"--city":
+				city = true
 	var data: GameData = GameData.load_default()
 	for key: String in overrides:
 		var error: String = apply_override(data, key, overrides[key])
@@ -88,9 +97,12 @@ func _init() -> void:
 		for seed_value: int in range(1, seeds + 1):
 			var script: GDScript = template.get_script()
 			var strategy: BalanceStrategy = script.new()
-			runs.append(BalanceRun.run(strategy, data, seed_value, days))
+			var run_data: GameData = data
+			if city:
+				run_data = _city_data(seed_value, overrides)
+			runs.append(BalanceRun.run(strategy, run_data, seed_value, days))
 		results[template.id()] = runs
-	print("Balanceamento: %d semente(s) (1–%d), até %d dias, %.1f s" % [seeds, seeds, days,
+	print("Balanceamento%s: %d semente(s) (1–%d), até %d dias, %.1f s" % [" (cidades)" if city else "", seeds, seeds, days,
 			(Time.get_ticks_msec() - started) / 1000.0])
 	print(table(results, strategies, days))
 	if per_run:
@@ -100,6 +112,14 @@ func _init() -> void:
 						id_, r.seed_value, str(r.defeat_day) if r.defeat_day > 0 else "não", r.food_out,
 						r.soldiers_at, r.expeditions_sent, r.expeditions_lost])
 	quit(0)
+
+
+static func _city_data(seed_value: int, overrides: Dictionary[String, float]) -> GameData:
+	var pair: Array = CityWorld.data_for(seed_value)
+	var d: GameData = pair[0]
+	for key: String in overrides:
+		apply_override(d, key, overrides[key])
+	return d
 
 
 ## Troca um número das definições (só nesta execução). Devolve "" ou o erro.

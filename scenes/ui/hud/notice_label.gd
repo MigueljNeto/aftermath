@@ -1,6 +1,6 @@
 class_name NoticeLabel
 extends PanelContainer
-## Aviso breve no HUD (J1: "Partida salva"). Some sozinho depois de alguns segundos;
+## Aviso breve no HUD. Some sozinho depois de alguns segundos;
 ## não entra no registro de acontecimentos.
 
 const SECONDS: float = 2.5
@@ -11,6 +11,7 @@ var _timer: Timer
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme_type_variation = &"Card"
 	_label = Label.new()
 	_label.name = "Text"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
